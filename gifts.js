@@ -85,7 +85,7 @@ function occs(){const o=gfData.occasions||{};return Object.keys(o).map(id=>Objec
 function occ(oid){const o=(gfData.occasions||{})[oid];return o?Object.assign({id:oid},o):null;}
 function secsOf(o){const s=(o&&o.secs)||{};return Object.keys(s).map(id=>Object.assign({id},s[id])).sort((a,b)=>(a.order||0)-(b.order||0));}
 function groups(){
-  const S=gfData.groups||{};const out=GF_GROUPS.map((g,i)=>Object.assign({id:g[0],emoji:g[1],name:g[2],order:i},S[g[0]]||{}));
+  const S=gfData.groups||{};const out=GF_GROUPS.map((g,i)=>{const a=(g[0]==="mom"||g[0]==="dad")&&typeof haAdult==="function"?haAdult(g[0],""):"";return Object.assign({id:g[0],emoji:g[1],name:a?a+"'s side":g[2],order:i},S[g[0]]||{});});   // 🏡 HHNAMES: a household's "Wendy's side"
   Object.keys(S).forEach(id=>{if(!GF_GROUPS.some(g=>g[0]===id))out.push(Object.assign({id,order:99},S[id]));});
   return out.filter(g=>!g.gone).sort((a,b)=>(a.order||0)-(b.order||0));
 }
@@ -158,7 +158,7 @@ function occBar(){
 function emptyView(){
   const t=today(),y=+t.slice(0,4)+((t.slice(5)>"12-25")?1:0);
   return '<div class="gf-card gf-start"><div style="font-size:40px">🎄</div><div class="gf-h2">Christmas '+y+'</div>'+
-    '<div class="gf-sub">Every kid is already on the list. Add anyone else, give each person a budget, and track every present — what you planned, what you paid, where it\'s hidden and which paper it\'s in.</div>'+
+    '<div class="gf-sub">'+((typeof hhWords==="function"&&hhWords())?'Add the people you buy for':'Every kid is already on the list. Add anyone else')/* 🏡 HHWORDS */+', give each person a budget, and track every present — what you planned, what you paid, where it\'s hidden and which paper it\'s in.</div>'+
     '<button class="gf-big" onclick="gfStartOcc(\'christmas\')">Start Christmas '+y+'</button>'+
     '<div style="margin-top:10px"><button class="gf-tool" onclick="gfNewOcc()">Or start a birthday or another occasion</button></div></div>';
 }
@@ -318,7 +318,7 @@ function othersView(o){   // 🎁 From others: one card per giver
 function fromField(f){   // the present's sheet
   const pick=(v,lbl,on)=>'<button class="gf-pick'+(on?" on":"")+'" onclick="gfFromPick('+esc(JSON.stringify(v))+')">'+esc(lbl)+'</button>';
   let h='<div class="gf-f wide"><span>🎁 Who\'s buying it?</span><div class="gf-picks">'+pick("","🏠 Us",!f.from)+givers(f.from).map(p=>pick(p.id,p.name,f.from===p.id)).join("")+'</div>'+
-    '<input value="'+esc(f.fromNew||"")+'" placeholder="Someone not on your list? Type their name" oninput="gfSet(\'fromNew\',this.value)" style="margin-top:4px"></div>';
+    '<input value="'+esc(f.fromNew||"")+'" placeholder="Someone else buying it, not on your list yet? Type their name" oninput="gfSet(\'fromNew\',this.value)" style="margin-top:4px"></div>';   // GIFTADDP (2026-11-29): reads as the BUYER's name, not who it's for
   if(f.from)h+='<div class="gf-f wide"><span>🎁 '+esc(giverName(f.from))+' is buying it — it doesn\'t count in your money or your lists. 🏠 Us puts it back where it was.</span>'+tickBtns(f,k=>"gfFromFormTick('"+k+"')")+'</div>';
   return h;
 }
@@ -375,7 +375,7 @@ function gfFromTextNo(){gfTextOffer=null;gfDraw();}
 const GF_VIEWS=[["people","👨‍👩‍👧 People"],["even","⚖️ Even"],["wrap","🎀 To wrap"],["where","📍 Where"],["coming","📦 Coming"],["shop","🛍 Shop"],["closet","🗄 Stash"],["going","🚗 Going"],["eve","🌙 Eve"],["receipts","🧾 Receipts"]];
 const GF_SELECTABLE=["person","wrap","where","coming","shop","closet","going"];
 function viewNav(){
-  return '<div class="gf-views">'+GF_VIEWS.map(v=>'<button class="gf-vw'+((gfView===v[0]||(gfView==="person"&&v[0]==="people"))?" on":"")+'" onclick="gfGo(\''+v[0]+'\')">'+v[1]+'</button>').join("")+
+  return '<div class="gf-views">'+GF_VIEWS.filter(v=>v[0]!=="even"||roster().length/* 🧹 HHDEADENDS D11: Even compares the kids */).map(v=>'<button class="gf-vw'+((gfView===v[0]||(gfView==="person"&&v[0]==="people"))?" on":"")+'" onclick="gfGo(\''+v[0]+'\')">'+v[1]+'</button>').join("")+
     (gfView==="others"||fromOthers(curOcc()).length?'<button class="gf-vw'+(gfView==="others"?" on":"")+'" onclick="gfGo(\'others\')">🎁 From others</button>':'')+   // FROMOTHERS: only when someone else is buying something
     '<button class="gf-vw add" onclick="gfRcptNew()">📸 Add a receipt</button>'+
     (GF_SELECTABLE.indexOf(gfView)>=0?'<button class="gf-vw sel'+(gfSelOn?" on":"")+'" onclick="gfSelToggle()">'+(gfSelOn?"✕ Done picking":"☑ Select")+'</button>':'')+'</div>';
@@ -578,7 +578,7 @@ function eveDone(oid,key){return !!(((gfData.eve||{})[oid]||{}).done||{})[key];}
 function eveLines(oid){const L=(((gfData.eve||{})[oid]||{}).lines)||{};return Object.keys(L).map(id=>Object.assign({id},L[id])).sort((a,b)=>(a.order||0)-(b.order||0));}
 function eveView(o){
   const all=items(o.id).filter(live),out=all.filter(it=>atHome(it)&&["here","wrapped","out","given"].indexOf(it.status)>=0),under=out.filter(it=>it.status==="out"||it.status==="given");   // JOURNEY: home presents only; tick = 🎄 under the tree
-  let h=intro("Christmas Eve: walk the house spot by spot and tick each present as it goes under the tree. Presents going somewhere else are on 🚗 Going. Then the jobs, the counts per kid, and your own list.");
+  let h=intro("Christmas Eve: walk the house spot by spot and tick each present as it goes under the tree. Presents going somewhere else are on 🚗 Going. Then the jobs, "+(kids().length?"the counts per kid, ":"")+"and your own list.");   // 🧹 HHDEADENDS D11
   // the gather list
   const opened=under.filter(it=>it.status==="out");
   h+='<div class="gf-card"><div class="gf-ghd"><span>🎄 Gather — '+under.length+' of '+out.length+' under the tree</span>'+(opened.length?'<button class="gf-tool" onclick="gfOpened(\''+opened.map(it=>it.id).join(",")+'\')">✅ All opened</button>':'')+'</div><div class="gf-bd">';
@@ -597,7 +597,7 @@ function eveView(o){
   h+='</div></div>';
   // counts per kid, per section
   const S=secsOf(o);
-  h+='<div class="gf-card" style="overflow-x:auto"><div class="gf-ghd"><span>🧮 Count check</span></div><table class="gf-even"><tr><th></th>'+kids().map(p=>'<th>'+esc(p.name)+'</th>').join("")+'</tr>'+
+  if(kids().length)/* 🧹 HHDEADENDS D11: a count per kid */h+='<div class="gf-card" style="overflow-x:auto"><div class="gf-ghd"><span>🧮 Count check</span></div><table class="gf-even"><tr><th></th>'+kids().map(p=>'<th>'+esc(p.name)+'</th>').join("")+'</tr>'+
     S.map(s=>'<tr><th>'+esc((s.emoji||"")+" "+s.name)+'</th>'+kids().map(p=>{const L=all.filter(it=>it.sec===s.id&&pidsOf(it).indexOf(p.id)>=0);const u=L.filter(it=>it.status==="out"||it.status==="given").length;return '<td><b>'+u+'</b> / '+L.length+'</td>';}).join("")+'</tr>').join("")+
     '</table><div class="gf-sub" style="margin:4px 14px 10px">Out / planned for each kid.</div></div>';
   // her own lines
@@ -622,6 +622,7 @@ function forPicker(){
   const f=gfEdit.form;let h='<div class="gf-f wide"><span>For (tap everyone it\'s for — two or more = 🤝 shared)</span><div class="gf-picks">';
   groups().forEach(g=>{people().filter(p=>(p.group||"other")===g.id).forEach(p=>{const on=f.pids.indexOf(p.id)>=0;
     h+='<button class="gf-pick'+(on?" on":"")+'" style="'+(on?"background:"+esc(p.color||"#0f172a")+";border-color:"+esc(p.color||"#0f172a"):"")+'" onclick="gfTogglePid(\''+esc(p.id)+'\')">'+esc(p.name)+'</button>';});});
+  if(gfEdit.kind==="item")h+=addpBtn();   // GIFTADDP: ➕ Add a person at the end of the present's For row (not ↪ Move)
   return h+'</div></div>';
 }
 function secPicker(oid){
@@ -682,7 +683,8 @@ function occSheet(){   // OCCFIX (2026-11-20): editing an occasion shows its Sec
   return h+'</div>';
 }
 const SHEETS={spot:["📍 Put in…",spotSheet],gsecs:["Sections",grpSecsSheet],even:["⚖️ When is a kid behind?",evenSheet],item:["Present",itemSheet],move:["↪ Move to…",moveSheet],person:["Person",personSheet],budget:["💲 Budget",budgetSheet],group:["Group",groupSheet],occ:["Occasion",occSheet],rcpt:["Receipt",rcptSheet]};
-function sheet(){return gfEdit?'<div id="gf-sheet" onclick="if(event.target.id===\'gf-sheet\')gfCancel()"><div class="gf-sh">'+sheetInner()+'</div></div>':"";}
+function sheet(){if(addpLive())return addpSheets();   // GIFTADDP: the pop-up underneath + ➕ Add a person on top
+  return gfEdit?'<div id="gf-sheet" onclick="if(event.target.id===\'gf-sheet\')gfCancel()"><div class="gf-sh">'+sheetInner()+'</div></div>':"";}
 function sheetInner(){   // what's inside the pop-up (SHEETINPLACE redraws only this when the same pop-up stays open)
   const S=SHEETS[gfEdit.kind];const id=gfEdit.id;
   const title=gfEdit.kind==="move"||gfEdit.kind==="budget"||gfEdit.kind==="even"||gfEdit.kind==="spot"?S[0]:(id?"✏️ "+S[0]:"➕ New "+S[0].toLowerCase());
@@ -731,7 +733,8 @@ function gfSecBudget(sid,v){if(gfEdit&&gfEdit.form.secs)gfEdit.form.secs[sid]=v;
 function gfEachBudget(sid,v){if(gfEdit&&gfEdit.form.each)gfEdit.form.each[sid]=v;}   // GIFTTUNE 4
 function gfSecEdit(i,k,v){if(gfEdit&&gfEdit.form.secs[i])gfEdit.form.secs[i][k]=v;}
 function gfSecAdd(){if(!gfEdit)return;gfEdit.form.secs.push({id:null,emoji:"🎁",name:""});gfDraw();}
-function gfCancel(){gfEdit=null;gfDraw();}
+function gfCancel(){if(addpLive()){gfEdit=gfUnder;gfUnder=null;gfDraw();return;}   // GIFTADDP: closing the person form goes back, nothing written
+  gfEdit=null;gfDraw();}
 function names(pids){return pids.map(x=>(person(x)||{}).name||"?").join(" + ")||"no one";}
 function gfSave(){
   if(!gfEdit)return;const {kind,id,form:f}=gfEdit;
@@ -772,6 +775,7 @@ function gfSave(){
     if(!id)up.ts=Date.now();
     const cur=node("people")[pid]=Object.assign({},node("people")[pid]||{});Object.keys(up).forEach(k=>{if(up[k]==null)delete cur[k];else cur[k]=up[k];});
     write("gifts/people/"+pid,up,"update");log((id?"Edited person: ":"Added person: ")+name);
+    if(!id&&addpLive())return addpBack(pid);   // GIFTADDP: back to the receipt / present underneath, the new person picked
   }else if(kind==="budget"){
     const b=num(f.budget),rec={};if(b!=null)rec.budget=b;
     if(f.secs){const s={};Object.keys(f.secs).forEach(k=>{const v=num(f.secs[k]);if(v!=null)s[k]=v;});if(Object.keys(s).length)rec.sec=s;}
@@ -1001,7 +1005,7 @@ function rcptLoad(f,d,oid){   // Claude's answer → the form; what she already 
 function dataParts(url){const m=/^data:([^;,]+);base64,(.*)$/.exec(String(url||""));return m?{type:m[1],b64:m[2]}:null;}
 async function gfRcptRead(){
   const E=gfEdit;if(!E||E.kind!=="rcpt")return;const f=E.form,key=claudeKey(),oid=curOcc();
-  if(!key){f.msg="Reading needs the family Claude key (Admin ▸ Settings ▸ ✨ AI key). You can still type it in below.";return gfDraw();}
+  if(!key){f.msg="Reading needs the family Claude key ("+(typeof hhKeyWhere==="function"?hhKeyWhere():"Admin ▸ Settings ▸ ✨ AI key")+"). You can still type it in below.";/* 🧹 HHDEADENDS D4 */return gfDraw();}
   if(!f.files.length){f.msg="Add a photo or a PDF first.";return gfDraw();}
   f.busy=true;f.msg="";gfDraw();
   try{
@@ -1082,7 +1086,7 @@ function rcptSheet(){
     if(!(r.useIdea&&idea)){
       h+='<div class="gf-picks">';groups().forEach(g=>{people().filter(p=>(p.group||"other")===g.id).forEach(p=>{const on=r.pids.indexOf(p.id)>=0;
         h+='<button class="gf-pick'+(on?" on":"")+'" style="'+(on?"background:"+esc(p.color||"#0f172a")+";border-color:"+esc(p.color||"#0f172a"):"")+'" onclick="gfRcPid('+i+',\''+esc(p.id)+'\')">'+esc(p.name)+'</button>';});});
-      h+='<button class="gf-pick'+(!r.nog&&!r.pids.length?" on":"")+'" onclick="gfRcNone('+i+')">🗄 No one yet</button><button class="gf-pick'+(r.nog?" on":"")+'" onclick="gfRcNog('+i+')">✕ Not a gift</button></div>';
+      h+='<button class="gf-pick'+(!r.nog&&!r.pids.length?" on":"")+'" onclick="gfRcNone('+i+')">🗄 No one yet</button><button class="gf-pick'+(r.nog?" on":"")+'" onclick="gfRcNog('+i+')">✕ Not a gift</button>'+addpBtn(i)+'</div>';   // GIFTADDP
       if(!r.nog&&r.pids.length)h+='<div class="gf-picks">'+rcSecs(o,r).map(s=>'<button class="gf-pick'+(r.sec===s.id?" on":"")+'" onclick="gfRcSec('+i+',\''+esc(s.id)+'\')">'+esc((s.emoji||"")+" "+s.name)+'</button>').join("")+'</div>';
     }
     if(!r.nog&&I.length)h+='<select class="gf-sel" style="margin-top:6px" onchange="gfRcIdea('+i+',this.value)"><option value="">'+(r.idea?"Not one of my ideas":"Or it\'s one of my 💭 ideas…")+'</option>'+I.map(it=>'<option value="'+esc(it.id)+'"'+(it.id===r.idea?" selected":"")+'>'+esc(it.name)+(pidsOf(it).length?' — '+esc(names(pidsOf(it))):'')+'</option>').join("")+'</select>';
@@ -1669,12 +1673,12 @@ function secsFor(o,pids){const g=grpOfPids(pids);return g==="kids"?secsOf(o):grp
 function grpSecFix(f){const S=secsFor(occ(f.occ),f.pids);if(!S.some(s=>s.id===f.sec))f.sec=(S[0]&&S[0].id)||"";}   // a new person → their group's first section
 function rcSecs(o,r){const S=secsFor(o,r.pids);if(!S.some(s=>s.id===r.sec))r.sec=(S[0]&&S[0].id)||"";return S;}   // a receipt line's chips follow its person
 function grpTabs(){const P=people();return groups().filter(g=>g.id!=="kids"&&P.some(p=>(p.group||"other")===g.id));}
-function curGrp(){return gfGrp!=="kids"&&grpTabs().some(g=>g.id===gfGrp)?gfGrp:"kids";}
+function curGrp(){return gfGrp!=="kids"&&grpTabs().some(g=>g.id===gfGrp)?gfGrp:((!roster().length&&grpTabs()[0])?grpTabs()[0].id:"kids");}   // 🧹 HHDEADENDS D11: no kids — the first group with people
 function grpOpen(el){let here=false;try{here=!!(el&&el.querySelector&&el.querySelector("#gf-page"));}catch(e){}if(!here)gfGrp="kids";}
 function grpBar(){
   const cur=curGrp(),K=groups().find(g=>g.id==="kids")||{emoji:"👧",name:"Kids"};
   const b=(id,g)=>'<button class="gf-grp'+(cur===id?" on":"")+'" onclick="gfGroup(\''+esc(id)+'\')">'+esc((g.emoji?g.emoji+" ":"")+g.name)+'</button>';
-  return '<div class="gf-grps">'+b("kids",K)+grpTabs().map(g=>b(g.id,g)).join("")+'<button class="gf-grp add" onclick="gfNewGroup()">＋ Group</button></div>';
+  return '<div class="gf-grps">'+(roster().length?b("kids",K):'')/* 🧹 HHDEADENDS D11 */+grpTabs().map(g=>b(g.id,g)).join("")+'<button class="gf-grp add" onclick="gfNewGroup()">＋ Group</button></div>';
 }
 function grpSecLine(g){
   if(g.id==="kids")return "";
@@ -1716,6 +1720,56 @@ Object.assign(window,{gfGroup,gfGrpSecs});
 const GRP_TEST={secsFor,grpSecs,grpTabs,cur:()=>curGrp(),set:g=>{gfGrp=g;},open:grpOpen};
 // GIFTS_GROUPS_END
 
+// GIFTADDP_START — ➕ Add a person from inside a receipt or a present (her ask 2026-11-29: "when you add a receipt, I would like to
+// add a button to add a person that would allow you to do all the things to add a person and pick the group, etc. … instead of no
+// one yet or not a gift there would also be an add a person, and it would be … another pop-up on top of this one … and then it would
+// go into what is currently in your receipt … and then you're able to do everything"; her "Yes, build both" 2026-11-29). The live
+// incident: a receipt had no way to add someone new, so she saved a present as 🗄 No one yet, then typed the new name into the only
+// name box on the present — the one under 🎁 Who's buying it? — which made them the GIVER, and it never showed on their page.
+//   · a receipt line's picker (after ✕ Not a gift) and the present's "For" row end with ➕ Add a person (not ↪ Move's).
+//   · it opens the SAME add-person form (personSheet: name, group, paper, birthday, sizes, notes) as a second pop-up on top. The
+//     pop-up underneath is held exactly as it was (gfUnder) and its box is never rebuilt, so its photos, lines, picks and scroll stay.
+//   · Save = today's add-person save, unchanged (ONE update gifts/people/<pid> + its "Added person: …" log line); then back to the
+//     pop-up underneath with the new person picked on THAT line (✕ Not a gift off; the section chips follow their group, rcSecs) or
+//     in the present's pids. Cancel / ✕ / tapping outside = back, nothing written. An empty name stops on "Needs a name", as today.
+//   · Mom's Gifts only, like ＋ Person: Dad's shared view has its own pop-up (gdSheetInner) and never shows it.
+let gfUnder=null;   // the receipt / present pop-up held underneath while the person form is on top
+let addpOpening=false;   // true only inside gfAddPerson, while gfNewPerson builds and draws the form
+// ADDPSTALE (hub review 2026-11-29: a 🎁 reminder tapped on Home Base runs gfRemGo → gfEdit=null with the person form on top; the
+// held receipt then went on being drawn on top of nothing and every later draw of Gifts threw until a reload): the stack is real
+// ONLY while the open pop-up is the NEW-person form ➕ Add a person opened. Anything else closed or replaced it (gfEdit null, or any
+// other pop-up) → the held one is dropped, nothing written, and Gifts draws exactly as before GIFTADDP. Every read goes through here.
+function addpLive(){const E=gfEdit;if(gfUnder&&!(E&&E.kind==="person"&&!E.id&&(E.addp||addpOpening)))gfUnder=null;return gfUnder;}
+function addpBtn(i){return '<button class="gf-pick" onclick="gfAddPerson('+(i==null?'':i)+')">➕ Add a person</button>';}
+function gfAddPerson(i){
+  if(!gfEdit||addpLive())return;const k=gfEdit.kind;
+  if(k==="rcpt"){if(!rcR(i))return;if(gfEdit.form.busy||gfEdit.form.adding){toast("Still reading — one moment");return;}}   // Claude's read could swap the lines underneath
+  else if(k!=="item")return;
+  gfUnder=gfEdit;addpOpening=true;try{gfNewPerson();}finally{addpOpening=false;}gfEdit.addp={line:k==="rcpt"?i:null};
+}
+function addpBack(pid){   // the person is saved: back to the pop-up underneath, the new person picked where she tapped
+  const line=(gfEdit.addp||{}).line;gfEdit=gfUnder;gfUnder=null;toast("✓ Saved");
+  if(gfEdit.kind==="rcpt"){const r=rcR(line);if(r&&r.pids.indexOf(pid)<0)return gfRcPid(line,pid);}
+  else if(gfEdit.kind==="item"&&gfEdit.form.pids.indexOf(pid)<0)return gfTogglePid(pid);   // the present: into pids, its section + paper as a tap does
+  gfDraw();
+}
+function addpTopHtml(){return '<div id="gf-top" onclick="if(event.target.id===\'gf-top\')gfCancel()" style="position:fixed;inset:0;background:rgba(15,23,42,.3);z-index:301;display:flex;align-items:flex-end;justify-content:center"><div class="gf-sh">'+sheetInner()+'</div></div>';}
+function addpSheets(){   // a full rebuild: the pop-up underneath, then the person form on top
+  const top=gfEdit,under=gfUnder;let base="";gfEdit=under;gfUnder=null;
+  try{base=sheet();}finally{gfEdit=top;gfUnder=under;}
+  return base+addpTopHtml();
+}
+function addpTop(){   // the in-place redraw (SHEETINPLACE): add, redraw or take away the top pop-up; the one underneath is not touched
+  let el=null;try{el=gfRoot.querySelector&&gfRoot.querySelector("#gf-top");}catch(e){}
+  if(!gfUnder){if(el){if(el.remove)el.remove();else if(el.parentNode)el.parentNode.removeChild(el);}return;}
+  let sh=null;try{sh=el&&el.querySelector&&el.querySelector(".gf-sh");}catch(e){}
+  if(sh){const keep=sh.scrollTop||0;sh.innerHTML=sheetInner();if((sh.scrollTop||0)!==keep){try{sh.scrollTop=keep;}catch(e){}}return;}
+  if(gfRoot.insertAdjacentHTML)gfRoot.insertAdjacentHTML("beforeend",addpTopHtml());
+}
+Object.assign(window,{gfAddPerson});
+const ADDP_TEST={under:()=>gfUnder,btn:addpBtn};
+// GIFTADDP_END
+
 function gfDraw(){
   if(!gfRoot)return;
   let body;
@@ -1732,12 +1786,14 @@ function gfDraw(){
   // on a receipt still bounced to the top): putting the scroll back after rebuilding the pop-up isn't enough on every browser (a
   // phone/iPad browser can reset it after the rebuild). So while the SAME pop-up stays open, the pop-up itself is never rebuilt:
   // the page behind it and the pop-up's insides are redrawn in place, and the pop-up box — and its scroll — simply stays.
-  const shKey=gfEdit?gfEdit.kind+":"+(gfEdit.id||""):"";let shTop=0;
+  const shE=addpLive()||gfEdit;   // GIFTADDP: while ➕ Add a person is on top, the pop-up underneath keeps its key (ADDPSTALE: a stale one is dropped)
+  const shKey=shE?shE.kind+":"+(shE.id||""):"";let shTop=0;
   const page=gfAh+'<div class="gf-wrap"><div class="gf-title">🎁 Gifts</div>'+body+'</div>'+selBar();
   let pageEl=null,shEl=null;try{pageEl=gfRoot.querySelector&&gfRoot.querySelector("#gf-page");shEl=gfRoot.querySelector&&gfRoot.querySelector("#gf-sheet .gf-sh");}catch(e){}
   if(gfEdit&&shKey&&shKey===gfShKey&&pageEl&&shEl){
-    const keep=shEl.scrollTop||0;pageEl.innerHTML=page;shEl.innerHTML=sheetInner();
+    const keep=shEl.scrollTop||0;pageEl.innerHTML=page;if(!gfUnder)shEl.innerHTML=sheetInner();   // GIFTADDP: the pop-up underneath is left as it is
     if((shEl.scrollTop||0)!==keep){try{shEl.scrollTop=keep;}catch(e){}}
+    addpTop();   // GIFTADDP: the person form on top
     return;
   }
   try{const old=document.querySelector&&document.querySelector(".gf-sh");if(old&&shKey&&shKey===gfShKey)shTop=old.scrollTop||0;}catch(e){}
@@ -1835,5 +1891,5 @@ window.renderGifts=function(el,ah){
 };
 Object.assign(window,{gfFromPick,gfFromFormTick,gfFromTick,gfFromText,gfFromToldAll,gfFromTextNo,gfTagsToggle,gfSplitMode,gfSplitSet,gfPack,gfOpened,gfGivenAt,gfSpotPick,gfSendTo,gfBringIn,gfShareSet,gfShareSize,gfGo,gfSelToggle,gfPick,gfBulk,gfBulkIds,gfGather,gfEveTick,gfLineAdd,gfLineTick,gfLineDel,gfLinesCopy,gfEvenEdit,gfNeed,gfStartOcc,gfPickOcc,gfOpenPerson,gfBack,gfNewItem,gfEditItem,gfMove,gfSet,gfSetDraw,gfTogglePid,gfSecBudget,gfEachBudget,gfSecEdit,gfSecAdd,gfCancel,gfSave,gfDelete,gfNext,gfNewPerson,gfEditPerson,gfBudget,gfGroupBudget,gfNewGroup,gfNewOcc,gfOccEdit});
 window._gfTest={allItems,ours,fromOthers,othersFor,tally,giveAt,atHome,nextOf,reminders:(t,h)=>giftReminders(t,h),held,evenData,behind,evenSet,sel:()=>gfSel,selOn:()=>gfSelOn,data:()=>gfData,setData:d=>{gfData=d||{};gfLoaded=true;},people,groups,occs,secsOf,items,personTot,groupTot,occTot,left,share,curOcc,
-  setOcc:o=>{gfOcc=o;},view:()=>gfView,edit:()=>gfEdit,draw:gfDraw,setRoot:(el,ah)=>{gfRoot=el;gfAh=ah||"";},reset:()=>{gfTextOffer=null;gfGrp="kids";gfOcc=null;gfView="people";gfPid=null;gfEdit=null;gfRcOpen=null;gfOthersOpen=null;},rc:RC_TEST,oc:OCC_TEST,gr:GRP_TEST};
+  setOcc:o=>{gfOcc=o;},view:()=>gfView,edit:()=>gfEdit,draw:gfDraw,setRoot:(el,ah)=>{gfRoot=el;gfAh=ah||"";},reset:()=>{gfTextOffer=null;gfGrp="kids";gfOcc=null;gfView="people";gfPid=null;gfEdit=null;gfRcOpen=null;gfOthersOpen=null;gfUnder=null;},rc:RC_TEST,oc:OCC_TEST,gr:GRP_TEST,ap:ADDP_TEST};   // GIFTADDP: gfUnder · ap
 })();
