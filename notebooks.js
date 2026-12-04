@@ -1128,6 +1128,31 @@
   }
   // NB_NUMSTAGE_END
 
+  // NB_SHAPESTAGE_START — 🔷 ⭐ Shapes Path follows the kid's REAL stage, and the Shape of the Day comes from the unit's own cards
+  // (one source). Her "Yes, start them", 2026-12-01, to "Notebook follows the real stage" and "Shape of the Day from the one source".
+  // ctx.shapeStage (index.html NB_SHAPESTAGE_WIRE) = {stage, label, names: the unit's shapes for stages 1..N, in the unit's order}.
+  // Only with ⭐ Shapes Path on: the list = those names (a shape with no drawing left out), then the kid's own drill shapes not on
+  // it (not parked); the ones being learned still open the week. No ctx.shapeStage or the switch off = byte for byte as before.
+  // More: NOTES_notebook_hub_blocks.md § NB_SHAPESTAGE.
+  function shapeStageDrawable(nm) {   // juSvgShape has a real drawing (asking never leaves a "no drawing" warning behind)
+    var had = Object.prototype.hasOwnProperty.call(JU_UNKNOWN_SHAPES, nm), okDraw = juSvgShape(nm).indexOf("NO DRAWING") < 0;
+    if (!okDraw && !had) delete JU_UNKNOWN_SHAPES[nm];
+    return okDraw;
+  }
+  function shapeStageCur(cur, ctx, lv) {
+    var S = ctx && ctx.shapeStage;
+    if (!cur || !lv || !lv.nbShapesAhead || !S || !Array.isArray(S.names)) return cur;
+    var list = [];
+    S.names.forEach(function (v) { var nm = String(v == null ? "" : v).trim(); if (nm && list.indexOf(nm) < 0 && shapeStageDrawable(nm)) list.push(nm); });
+    if (!list.length) return cur;
+    var sh = (ctx.masteryItems || []).filter(function (it) { return it && String(it.subject || "").trim().toLowerCase() === "shapes"; });
+    var nmOf = function (it) { return String(it.prompt || "").trim(); };
+    sh.forEach(function (it) { var nm = nmOf(it); if (nm && it.status !== "parked" && list.indexOf(nm) < 0) list.push(nm); });   // a shape Mom added by hand still counts
+    var learning = sh.filter(function (it) { return it.status === "introduction"; }).map(nmOf).filter(function (nm, i, a) { return list.indexOf(nm) >= 0 && a.indexOf(nm) === i; });
+    return Object.assign({}, cur, { shapes: list, shapesLearning: learning, shapesStage: S.stage });
+  }
+  // NB_SHAPESTAGE_END
+
   // Resolve the week's per-day focus for each subject, folding review of struggled-with
   // items (cur.flag) ahead of new material. Returns subject -> array(dayCount) of
   // { idx, review } where idx points into cur[subject]. Up to JU_REVIEW_CAP review slots
@@ -2119,6 +2144,7 @@
     }
     var weekDates = ctx.weekDates || "";
     var cur = numStageCur((ctx.curriculum && !pkCurricLevel(lv)) ? ctx.curriculum : pkCurriculum(ctx.masteryItems, lv, T.curOpt, ctx.letterSounds), ctx);   // NB_NUMSTAGE: a kid on the 🧮 path → the stage's numbers + one ten
+    cur = shapeStageCur(cur, ctx, lv);   // NB_SHAPESTAGE: ⭐ Shapes Path on + a kid on the 🔷 path → the real stage's shapes
 
     var dates = weekData.dates || {};
     var days = nbCalendarDays(dates, DAY_ORDER.filter(function (d) { return dates.hasOwnProperty(d) && dates[d]; }));   // NBDAYORDER
@@ -2173,6 +2199,7 @@
     var P = Object.assign({}, T.P, { lowerFirst: !!lv.nbLowercase });   // little letters: the ABC cards show the little one big
     var lnum = lntWeek(ctx, days);   // NBLADNUM: this week's Number thinking questions from the number ladder (one per school day in days), or null → nothing new prints
     if (lnum) css += LNT_CSS_PK;   // NBLADNUM
+    var mplay = mpWeek(ctx, days, kidId, weekNum); if (mplay) css += MP_CSS;   // NB_MATHPLAY: the weekly Math play page (a kid on the 🧮 path, its switch on), else null → nothing new
 
     var parts = [juHtmlHead(weekNum, T.book, css, T.fonts)];
     parts.push(nbTag(ctx, juPageCover(weekNum, weekDates, curSum, T, picks, lv), "week", "Cover"));   // NBT_TODAY: each page's day + name (tablet only)
@@ -2187,6 +2214,7 @@
     (ctx.units || []).forEach(function (ins) { nbTagUnit(ctx, ins, unitInsertPages(ins, weekNum, uT)).forEach(function (p) { parts.push(p); }); });
     spellNbPages(ctx, uT).forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE
     if (lnum) parts.push(nbTag(ctx, lntPkPage(weekNum, weekDates, lnum, P), "week", "Number thinking"));   // NBLADNUM: last in the book, so no page moves
+    if (mplay) parts.push(nbTag(ctx, mpPage(weekNum, weekDates, mplay, P, ctx), "week", "Math play"));   // NB_MATHPLAY: last, so no page moves · any time this week on the tablet
     parts.push("</body>\n</html>");
     var student = parts.join("\n");
 
@@ -2195,6 +2223,7 @@
     var parent = juHtmlHead(weekNum, T.guideTitle, css, T.fonts) + "\n" +
       guide(weekNum, weekDates, curSum, ctx.teachNotes || "", pkCountPicGuide(T, countPic), picks, lv) + "\n</body>\n</html>";   // NB_COUNTPIC
     if (lnum) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + lntPkAnswers(weekNum, weekDates, lnum, T) + "\n</body>\n</html>";   // NBLADNUM: the answers, last in the guide
+    if (mplay) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + mpAnswers(weekNum, weekDates, mplay, T) + "\n</body>\n</html>";   // NB_MATHPLAY: what a right one looks like, last in the guide
     if (fdr) parent = fdGuideNote(parent, fdr.notes);   // NB_FOLLOWDRILL: the guide's plain line
 
     var out = { student: student, parent: parent };
@@ -2899,9 +2928,10 @@
   // Pre-K / K and 1st-grade notebooks ctx.ladders.number (slice 4, the block right after this one); every other notebook prints what it printed before. Later slices put the other items on the pages.
   //  • A ladder climbs: the items of the kid's level in order (`o`), then the next level in the ladder's own order. It never wraps
   //    and never starts over; past the last level → `end`.
-  //  • The number ladder's 4th- and 6th-grade rungs are not in the file — they are the question banks Mom keeps on the Notebook
-  //    tab (data.haveElsewhere). Reaching one STOPS the ladder and says so ("next is the 4th-grade question bank"); it is never
-  //    skipped. Mom sets the next level when the child is done with the bank.
+  //  • The number ladder's 4th- and 6th-grade rungs (data.haveElsewhere) are, for a kid WITH their own Number Reasoning bank, the
+  //    question bank Mom keeps on the Notebook tab: reaching one STOPS the ladder and says so ("next is the 4th-grade question
+  //    bank"); it is never skipped, and Mom sets the next level when the bank is done. NT_SHARED46 (2026-12-02): the file now has
+  //    shared 4th / 6th rungs too, used only when the caller asks — ladTrack(kind, data, { shared: true }) — for a kid with no bank.
   //  • An optional stage (level optStages + item opt:true, always at the END of its level) is left out unless the kid's opt is on.
   //  • The place: cur = { week, lv, from, adv, opt } — the week it was built for, where that week started (level + 0-based index
   //    in the level's list), how many items it took, and whether the optional stage was on then. The same week built again → the same items (the rule of juNumberStart /
@@ -2932,14 +2962,16 @@
   function ladByO(a, b) { return (a.o || 0) - (b.o || 0); }
   // The ladder's data → { kind, order:[lv], levels:{ lv:{ lv, label, bank, items:[item + id] } } }, or null for data of the wrong
   // shape. Items with no text (number) or no questions (reading) are dropped.
-  function ladTrack(kind, data) {
+  function ladTrack(kind, data, o) {   // NT_SHARED46: o = { shared: true } → the file's own 4th / 6th rungs, not the bank rungs
     if (LADDER_KINDS.indexOf(kind) < 0 || !data || typeof data !== "object" || !data.levels || typeof data.levels !== "object") return null;
     var levels = data.levels, order = [], lv = {};
     if (kind === "number") {
       var banks = (data.haveElsewhere && typeof data.haveElsewhere === "object") ? data.haveElsewhere : {};
+      var shared = !!(o && o.shared);   // NT_SHARED46
       (Array.isArray(data.order) ? data.order : Object.keys(levels)).forEach(function (k) {
         var L = levels[k];
-        if (L && typeof L === "object") {
+        if (banks[k] && !shared) { lv[k] = { lv: k, label: ladWord(k), bank: true, items: [] }; order.push(k); }   // NT_SHARED46: a bank rung, as before, even now the file has it
+        else if (L && typeof L === "object") {
           var its = Object.keys(L.items || {}).map(function (id) { return Object.assign({ id: id }, L.items[id]); })
             .filter(function (it) { return it && it.text; }).sort(ladByO);
           lv[k] = { lv: k, label: L.label || ladWord(k), bank: false, items: its };
@@ -3231,7 +3263,7 @@
   // The pages: { child:[page html], parent:[page html], pair } or null. opts = { lv (the suggested level), kidName }.
   function ladderPlacementPages(kind, data, opts) {
     opts = opts || {};
-    var track = ladTrack(kind, data), pr = track ? ladderPlacementPair(track, opts.lv) : null;
+    var track = ladTrack(kind, data, opts.shared ? { shared: true } : null), pr = track ? ladderPlacementPair(track, opts.lv) : null;   // NT_SHARED46: opts.shared — a kid with no bank
     if (!pr) return null;
     var lvs = (pr.levels || [pr.lo, pr.hi]).filter(Boolean), kidName = opts.kidName || "", child = [], parent = [];
     var nameLine = '<div class="lp-line"><span>Name</span><span>Date</span></div>';
@@ -3887,6 +3919,526 @@
     return bits[0] + bits.slice(1).map(function (b, k) { var x = w.items[k], t = nbSayText(x && x.item, b); return (t ? '<div class="lnt-q" data-nb-say="' + nbTagAttr(t) + '">' : '<div class="lnt-q">') + b; }).join("");
   }
   // NBLADTAB_SAY_END
+  // NB_MATHPLAY_START — 🎲 the weekly "Math play" page (Pre-K / K) and its first asks, "Make it" (number sense slice 6). Her words
+  // 2026-12-01: "start these New Pre-K pages and decks: … the weekly "Make it" page"; plan §6a: "One math ask per school day, on the
+  // weekly 'Math play' page". Only a kid ON the 🧮 Math Fluency Path with the page switched on (ctx.mathPlay, index.html
+  // NB_MATHPLAY_WIRE) gets it; anyone else = nothing here runs, every page byte for byte. New ask kinds join MP_KINDS with
+  // mpAddKind() in their own block AFTER this one — the engine never changes. More: NOTES_notebook_hub_blocks.md § NB_MATHPLAY.
+  var MP_FORMS = ["make", "show", "place", "explain"];   // the notebook's forms; never the drill's "say"
+  var MP_MOST = 5;                                        // one ask per school day, at most five
+  var MP_SIZES = { s: 64, m: 96, l: 130, xl: 192 };       // px of drawing room each height class is promised (a kind's art fits it)
+  // measured 2026-12-01 in every Pre-K look: the asks' column is 883 px; each ask's box costs 46 px (words row, padding,
+  // border) + 8 px gap; 20 px stay spare for a kind whose words take two lines → the art k asks may share:
+  function mpRoom(k) { return 883 + 8 - 20 - k * 54; }
+  var MP_LOOK = { dark: "var(--ju-dark)", deep: "var(--ju-deep)", mid: "var(--ju-mid)", light: "var(--ju-light)", pale: "var(--ju-pale)", ink: "var(--ink)" };
+  var MP_KINDS = MP_KINDS || [];
+  // A kind: { id, tag, form, strands:[…], stages:[lo, hi], value(card) → its number or null, build(value, info, rnd, C) →
+  // { ask (HTML words), say (plain words), work (HTML: the child's area, NOTHING filled in), guide (one line for the grown-up),
+  // size: "s" | "m" | "l" | "xl", shows: [the numbers the page prints] } }. info = { stage, label, current, cardStage, shift }.
+  function mpAddKind(k) {
+    if (!k || typeof k.id !== "string" || !k.id || typeof k.value !== "function" || typeof k.build !== "function") return false;
+    if (MP_FORMS.indexOf(k.form) < 0 || !Array.isArray(k.strands) || !k.strands.length) return false;
+    MP_KINDS = MP_KINDS || [];
+    if (MP_KINDS.some(function (x) { return x.id === k.id; })) return false;
+    MP_KINDS.push(k);
+    return true;
+  }
+  function mpHash(s) { var h = 2166136261; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function mpRand(s) { var a = mpHash(s) | 0; return function () { a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function mpShuffle(a, rnd) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  var MP_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
+  // stage 4's Count by 10s words: her yes 2026-12-02, "Yes, add the tens" (a stage-4 kid holds 30, 40 … 100 without the 21–100 pack)
+  var MP_DECADES = ["thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety", "one hundred"];
+  // a card's own number: "7" (Numbers) · "seven" / "thirty" (Counting) · "10 + 4" (Teen numbers) → 14; anything else → null
+  function mpCardNum(c) {
+    var s = String((c && c.name) || "").trim().toLowerCase(), m;
+    if (/^\d+$/.test(s)) return parseInt(s, 10);
+    if (MP_WORDS.indexOf(s) > 0) return MP_WORDS.indexOf(s);
+    if (MP_DECADES.indexOf(s) >= 0) return 30 + 10 * MP_DECADES.indexOf(s);
+    m = /^10 \+ (\d)$/.exec(s);
+    return m ? 10 + parseInt(m[1], 10) : null;
+  }
+  // ── the art (the notebook's own SVG, drawn in the look's colours with dark outlines, so it reads in black-and-white print) ──
+  // a five-frame (rows 1) or ten-frame (rows 2) with `fill` dots printed (0 = an empty frame for the child)
+  function mpFrame(rows, fill, cell, C) {
+    var p = 3, w = 5 * cell, h = rows * cell, s = '<svg class="mp-svg" width="' + (w + 2 * p) + '" height="' + (h + 2 * p) + '" viewBox="0 0 ' + (w + 2 * p) + ' ' + (h + 2 * p) + '" aria-hidden="true">' +
+      '<rect x="' + p + '" y="' + p + '" width="' + w + '" height="' + h + '" rx="4" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2.6"/>';
+    for (var c = 1; c < 5; c++) s += '<line x1="' + (p + c * cell) + '" y1="' + p + '" x2="' + (p + c * cell) + '" y2="' + (p + h) + '" style="stroke:' + C.dark + ';stroke-width:1.6"/>';
+    if (rows > 1) s += '<line x1="' + p + '" y1="' + (p + cell) + '" x2="' + (p + w) + '" y2="' + (p + cell) + '" style="stroke:' + C.dark + ';stroke-width:1.6"/>';
+    for (var i = 0; i < fill; i++) s += '<circle cx="' + (p + (i % 5 + 0.5) * cell) + '" cy="' + (p + (Math.floor(i / 5) + 0.5) * cell) + '" r="' + (cell * 0.3).toFixed(1) + '" style="fill:' + C.deep + ';stroke:' + C.dark + ';stroke-width:1.5"/>';
+    return s + '</svg>';
+  }
+  // the ten-frames an amount needs (two for 11–20), the first filled before the second
+  function mpTens(two, fill, cell, C, stack) {
+    return two ? '<span class="mp-frames' + (stack ? ' mp-stack' : '') + '">' + mpFrame(2, Math.min(fill, 10), cell, C) + mpFrame(2, Math.max(0, fill - 10), cell, C) + '</span>' : mpFrame(2, fill, cell, C);
+  }
+  var MP_PICS = {
+    balloons: function (C) { return '<ellipse cx="22" cy="17" rx="12.5" ry="15" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2.2"/><path d="M19.5 33.5 L22 31.5 L24.5 33.5 Z" style="fill:#fff;stroke:' + C.dark + ';stroke-width:1.6;stroke-linejoin:round"/><path d="M22 33.5 q-3 4 0 6.5 q3 3 0 5" style="fill:none;stroke:' + C.mid + ';stroke-width:1.6"/>'; },
+    stars: function (C) { var pts = []; for (var i = 0; i < 10; i++) { var r = i % 2 ? 8.2 : 19, a = -Math.PI / 2 + i * Math.PI / 5; pts.push((22 + r * Math.cos(a)).toFixed(1) + "," + (24 + r * Math.sin(a)).toFixed(1)); } return '<polygon points="' + pts.join(" ") + '" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2.2;stroke-linejoin:round"/>'; },
+    fish: function (C) { return '<path d="M31 22 L42 13 L42 31 Z" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2.2;stroke-linejoin:round"/><ellipse cx="19" cy="22" rx="15" ry="10.5" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2.2"/><circle cx="11.5" cy="20" r="1.9" style="fill:' + C.dark + '"/>'; },
+    hearts: function (C) { return '<path d="M22 39 C 6 28, 3 15, 12 10.5 C 17 8, 21 11, 22 14.5 C 23 11, 27 8, 32 10.5 C 41 15, 38 28, 22 39 Z" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2.2;stroke-linejoin:round"/>'; },
+    flowers: function (C) { var p = ""; for (var i = 0; i < 5; i++) { var an = -Math.PI / 2 + i * 2 * Math.PI / 5; p += '<circle cx="' + (22 + 10 * Math.cos(an)).toFixed(1) + '" cy="' + (21 + 10 * Math.sin(an)).toFixed(1) + '" r="7.5" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2"/>'; } return p + '<circle cx="22" cy="21" r="5.5" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2"/><path d="M22 34 L22 44" style="fill:none;stroke:' + C.mid + ';stroke-width:2"/>'; },
+    balls: function (C) { return '<circle cx="22" cy="23" r="17" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2.2"/><path d="M5.5 19 C 14 25, 30 25, 38.5 19" style="fill:none;stroke:' + C.dark + ';stroke-width:1.8"/><path d="M6 29 C 15 34, 29 34, 38 29" style="fill:none;stroke:' + C.dark + ';stroke-width:1.8"/>'; },
+    apples: function (C) { return '<path d="M22 15 C 14 9, 5 14, 7 26 C 9 37, 17 42, 22 39 C 27 42, 35 37, 37 26 C 39 14, 30 9, 22 15 Z" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2.2;stroke-linejoin:round"/><path d="M22 15 L23.5 6.5" style="fill:none;stroke:' + C.dark + ';stroke-width:2"/><path d="M23.5 9.5 C 27 5, 31.5 5.5, 33 7.5 C 30 11, 26.5 11.5, 23.5 9.5 Z" style="fill:#fff;stroke:' + C.mid + ';stroke-width:1.6"/>'; }
+  };
+  var MP_PIC_KEYS = ["balloons", "stars", "fish", "hearts", "apples", "flowers", "balls"];   // seven, so numbers ten apart never share a picture
+  function mpPicRows(key, m, C) {
+    var per = m > 10 ? Math.ceil(m / 2) : m, rows = Math.ceil(m / per), slot = 52, w = per * slot - 8, h = rows * 46 + (rows - 1) * 4, s = "";
+    for (var i = 0; i < m; i++) s += '<g transform="translate(' + ((i % per) * slot) + ',' + (Math.floor(i / per) * 50) + ')">' + MP_PICS[key](C) + '</g>';
+    return '<svg class="mp-svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + s + '</svg>';
+  }
+  // ── the "Make it" kinds (making a set — the reverse of the drill's "count what you see") ──
+  mpAddKind({ id: "dots", tag: "✏️ Make it", form: "make", strands: ["numerals", "howmany", "placevalue"], stages: [1, 99],
+    value: function (c) { var v = mpCardNum(c); return (v >= 2 && v <= 20) ? v : null; },   // 1 is too small to be worth a day
+    build: function (v, info, rnd, C) {
+      var two = v > 10, five = v <= 5, where = five ? "five-frame" : two ? "ten-frames" : "ten-frame", dots = "dots";
+      return { ask: 'Draw <b class="mp-num">' + v + '</b> ' + dots + ' in the ' + where + '.', say: "Draw " + v + " " + dots + " in the " + where + ".",
+        work: '<div class="mp-art">' + (five ? mpFrame(1, 0, 46, C) : mpTens(two, 0, two ? 38 : 44, C)) + '</div>',
+        guide: v + " " + dots + ", one to a box, then stop" + (two ? " (a full first frame and " + (v - 10) + " more is a lovely sign; any " + v + " boxes is right)" : "") + ". Did they stop at " + v + "?",
+        size: five ? "s" : "m", shows: [v] };
+    } });
+  mpAddKind({ id: "color", tag: "🖍️ Make it", form: "make", strands: ["numerals", "howmany"], stages: [1, 99],
+    value: function (c) { var v = mpCardNum(c); return (v >= 2 && v <= 15) ? v : null; },
+    build: function (v, info, rnd, C) {
+      var key = MP_PIC_KEYS[(v + (info.shift || 0)) % MP_PIC_KEYS.length], m = Math.min(20, v + 2 + Math.floor(rnd() * 3));   // the week's shift: two colour asks rarely share a picture
+      return { ask: 'Color <b class="mp-num">' + v + '</b> of the ' + key + '.', say: "Color " + v + " of the " + key + ".",
+        work: '<div class="mp-art">' + mpPicRows(key, m, C) + '</div>',
+        guide: v + " of the " + m + " " + key + " colored, " + (m - v) + " left white. Did they stop at " + v + "?",
+        size: m > 10 ? "m" : "s", shows: [v] };
+    } });
+  // "Draw one more / one less than this" — the frame shows n dots (no numeral); the child draws n ± 1 in the empty frame
+  function mpMoreLess(id, more) {
+    var fam = more ? /^One more\b/ : /^One less\b/, word = more ? "one more" : "one less";
+    mpAddKind({ id: id, tag: "✏️ Make it", form: "make", strands: ["count"], stages: [3, 99],
+      value: function (c) { var m = /^1 (more|less) than (\d+)$/.exec(String((c && c.name) || "").trim()), n = m ? parseInt(m[2], 10) : NaN;
+        return (m && fam.test(String(c.family || "")) && n >= (more ? 1 : 2) && n <= (more ? 19 : 20)) ? n : null; },
+      build: function (n, info, rnd, C) {
+        var ans = more ? n + 1 : n - 1, two = Math.max(n, ans) > 10, cell = two ? 28 : 34;   // 11–20: each side's two frames stacked
+        return { ask: 'Count the dots. Draw <b class="mp-word">' + word + '</b> than that in the empty frame.', say: "Count the dots. Draw " + word + " than that in the empty frame.",
+          work: '<div class="mp-art mp-pair">' + mpTens(two, n, cell, C, true) + '<span class="mp-arrow">➜<span>' + word + '</span></span>' + mpTens(two, 0, cell, C, true) + '</div>',
+          guide: "The frame shows " + n + " → " + ans + " dots in the empty frame. Did they count " + n + " first, then " + word + "?",
+          size: two ? "l" : "m", shows: [n] };
+      } });
+  }
+  mpMoreLess("more", true);
+  mpMoreLess("less", false);
+  // ── the engine ──
+  // This week's asks: { stage, label, title, asks:[{ day, dayName, kind, v, current, cardStage, b }], nCur, nRev } or null.
+  // One ask per school day in `days` (the daily pages' own list), at most five. About three from the kid's CURRENT stage, about
+  // two looking back at EARLIER stages (k 5 → 3 + 2, 4 → 2 + 2, 3 → 2 + 1, 2 → 1 + 1, 1 → 1); short on one side → the other fills
+  // in. Chosen by a seed of the kid, the week and the stage, so a reprint is the same page. Never the same ask twice; kinds and
+  // numbers spread out; every number the page prints is one of the kid's cards; the asks' room always fits the page.
+  function mpWeek(ctx, days, kidId, weekNum) {
+    var M = ctx && ctx.mathPlay, stage = M ? parseInt(M.stage, 10) : NaN;
+    if (!M || M.on !== true || !Array.isArray(M.cards) || !M.cards.length || !(stage >= 1)) return null;
+    var dl = (Array.isArray(days) ? days : []).slice(0, MP_MOST), k = dl.length;
+    if (!k) return null;
+    var held = {}, seed = "mathplay|" + (M.kid || kidId || "") + "|" + weekNum + "|" + stage, byKey = {}, order = [];
+    // NSROUTE (index.html, custom paths slice 3): the app hands each card's "now" / "back" (c.when) and how far the kid has got
+    // (M.level); the kinds' stage ranges use the level. A ctx without them (built by hand) gets today's rule from the stage.
+    var level = parseInt(M.level, 10); if (!(level >= 1)) level = stage;
+    var whenOf = function (c, cs) { var w = c && c.when; return (w === "now" || w === "back" || w === "notyet") ? w : cs === stage ? "now" : cs < stage ? "back" : "notyet"; };
+    M.cards.forEach(function (c) { var v = mpCardNum(c); if (v != null) held[v] = true; });
+    M.cards.forEach(function (c) {
+      var cs = c ? parseInt(c.stage, 10) : NaN, w = whenOf(c, cs);
+      if (!(cs >= 1) || w === "notyet") return;
+      MP_KINDS.forEach(function (K) {
+        var st = K.stages || [1, 99], v = null;
+        if (K.strands.indexOf(c.strand) < 0 || level < st[0] || level > st[1]) return;
+        try { v = K.value(c); } catch (e) { v = null; }
+        if (v == null) return;
+        var vs = (v && typeof v === "object") ? JSON.stringify(v) : String(v), key = K.id + "|" + vs, e = byKey[key];   // a value may be a number or a small object
+        if (!e) { e = byKey[key] = { key: key, K: K, v: v, vs: vs, cardStage: cs, now: w === "now" }; order.push(e); }
+        else { if (cs > e.cardStage) e.cardStage = cs; if (w === "now") e.now = true; }
+      });
+    });
+    var rnd = mpRand(seed), C = MP_LOOK;
+    var curL = mpShuffle(order.filter(function (e) { return e.now; }), rnd);
+    var revL = mpShuffle(order.filter(function (e) { return !e.now; }), rnd);
+    var built = function (e) {
+      if (e.b !== undefined) return e.b;
+      var b = null;
+      try { b = e.K.build(e.v, { stage: stage, label: M.label || "", current: e.now, cardStage: e.cardStage, shift: mpHash(seed) % 997 }, mpRand(seed + "|" + e.key), C); } catch (x) { b = null; }
+      if (!b || typeof b.ask !== "string" || typeof b.work !== "string" || typeof b.say !== "string" || typeof b.guide !== "string" || !MP_SIZES[b.size]) b = null;
+      else if (!Array.isArray(b.shows) || !b.shows.every(function (n) { return held[n]; })) b = null;   // a number the kid has no card for
+      return (e.b = b);
+    };
+    var picked = [], room = 0, kindUse = {}, valUse = {};
+    var take = function (list, n) {
+      var got = [];
+      for (var i = 0; i < n; i++) {
+        var best = null, bs = Infinity, rest = (k - picked.length - 1) * MP_SIZES.s, cap = mpRoom(k);
+        list.forEach(function (e) {
+          if (e.taken) return;
+          var b = built(e);
+          if (!b || room + MP_SIZES[b.size] + rest > cap) return;   // the page must still hold the rest at their smallest
+          var sc = (kindUse[e.K.id] || 0) * 2 + (valUse[e.vs] ? 3 : 0);
+          if (sc < bs) { bs = sc; best = e; }
+        });
+        if (!best) break;
+        best.taken = true; room += MP_SIZES[best.b.size]; kindUse[best.K.id] = (kindUse[best.K.id] || 0) + 1; valUse[best.vs] = true;
+        picked.push(best); got.push(best);
+      }
+      return got;
+    };
+    var r = revL.length ? Math.round(k * 2 / 5) : 0;
+    var cur = take(curL, k - r), rev = take(revL, k - cur.length);
+    if (cur.length + rev.length < k) cur = cur.concat(take(curL, k - cur.length - rev.length));
+    if (!cur.length && !rev.length) return null;
+    var seq = [], ci = 0, ri = 0;
+    while (ci < cur.length || ri < rev.length) {   // this stage first, then a look back, in turn
+      if (ci < cur.length) seq.push(cur[ci++]);
+      if (ri < rev.length) seq.push(rev[ri++]);
+    }
+    return { stage: stage, label: String(M.label || ""), title: String(M.title || ""), nCur: cur.length, nRev: rev.length,
+      asks: seq.map(function (e, i) { return { day: dl[i], dayName: dl[i].charAt(0).toUpperCase() + dl[i].slice(1), kind: e.K.id, tag: e.K.tag || "", v: e.v, current: e.now, cardStage: e.cardStage, b: e.b }; }) };
+  }
+  var MP_ESC = function (v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); };
+  // one ask's box (child's page). The tablet copy (ctx.nbPageTags) carries the words its 🔊 says (the tablet's tap-to-hear layer,
+  // the one the Number thinking page uses, reads .lnt-q[data-nb-say] and sits the button beside .lnt-n); paper never does.
+  function mpAskHtml(a, n, ctx) {
+    var say = (ctx && ctx.nbPageTags) ? ' data-nb-say="' + nbTagAttr(a.dayName + ". " + a.b.say) + '"' : '';
+    return '    <div class="mp-ask lnt-q mp-' + a.kind + '"' + say + '><div class="mp-top"><span class="mp-n lnt-n">' + n + '</span><span class="mp-day">' + a.dayName + '</span>' +
+      '<span class="mp-words">' + a.b.ask + '</span>' + (a.tag ? '<span class="mp-tag">' + MP_ESC(a.tag) + '</span>' : '') + '</div>' +
+      '<div class="mp-work" style="min-height:' + MP_SIZES[a.b.size] + 'px">' + a.b.work + '</div></div>';
+  }
+  function mpPage(weekNum, weekDates, w, P, ctx) {
+    return '<div class="page-label">Math Play — Week ' + weekNum + '</div>\n<div class="page">\n' +
+      juHeader(P.eyebrow, "Math Play", "one a day · draw · color · count", "Week " + weekNum, weekDates, "🎲 Make it!") +
+      '\n<div class="body mp-body">\n  <div class="mp-how">🎲 One a day. A grown-up or the 🔊 reads it. Draw or color right in the box.</div>\n' +
+      '  <div class="mp-asks">\n' + w.asks.map(function (a, i) { return mpAskHtml(a, i + 1, ctx); }).join("\n") + '\n  </div>\n</div>\n' +
+      juFooter(P.footer, weekDates, P.emoji) + '\n</div>';
+  }
+  function mpWhere(w) {
+    var st = "stage " + w.stage + (w.label ? " (" + MP_ESC(w.label) + ")" : "");
+    if (!w.nRev) return "All " + w.asks.length + " from " + st + (w.stage > 1 ? " — nothing earlier fit a Make it ask this week." : " — there is no earlier stage to look back at yet.");
+    if (!w.nCur) return "All " + w.asks.length + " look back at earlier stages: no Make it ask fits " + st + " yet.";
+    return w.nCur + " from " + st + ", " + w.nRev + " looking back at earlier stages.";
+  }
+  // The grown-up's page, last in the Grown-Up Guide: one line per ask — what a right one looks like.
+  function mpAnswers(weekNum, weekDates, w, T) {
+    var rows = w.asks.map(function (a) {
+      return '<div class="mp-key"><span class="mp-key-d">' + a.dayName.slice(0, 3) + '</span><div><span class="mp-key-a">' + MP_ESC(a.b.say) + '</span> <span class="mp-key-r">— ' + MP_ESC(a.b.guide) + '</span></div>' +
+        '<span class="mp-key-w">' + (a.current ? "this stage" : "look back · stage " + a.cardStage) + '</span></div>';
+    }).join("\n");
+    return '<div class="page-label">Grown-Up Guide — Math Play</div>\n<div class="page">\n' +
+      juHeader(T.eyebrow, "Math Play — what a right one looks like", "for the grown-up · not for the child", "Week " + weekNum, weekDates, "💛 For Grown-Ups") +
+      '\n<div class="body mp-body">\n' +
+      '  <div class="p-banner"><strong>One a day.</strong> Read the day’s ask aloud (or your child taps its 🔊 on the tablet), then let them do it on their own. Nothing on the page is filled in, ' +
+      'and there is more than one right drawing: look for the amount, not neatness. If it is off, count it together and let your child fix it, rather than doing it for them.</div>\n' +
+      '  <div class="p-sec">\n    <div class="p-sec-h">What a right one looks like · ' + mpWhere(w) + '</div>\n    <div class="p-sec-b">\n' + rows + '\n    </div>\n  </div>\n' +
+      '  <div style="flex-shrink:0;font-size:10.5px;color:var(--muted);line-height:1.45;">The numbers come from ' + MP_ESC(w.title || "the Math Fluency Path") + ' (change the stage on the unit). Turn the page off on the Notebook tab: 🎲 Math play page.</div>\n' +
+      '</div>\n' + juFooter(T.P.footer, weekDates, T.emoji) + '\n</div>';
+  }
+  var MP_CSS = "\n  /* NB_MATHPLAY — Math play */\n" +
+    "  .mp-body { gap:8px; padding-top:9px; }\n" +
+    "  .mp-how { flex-shrink:0; font-size:13.5px; font-weight:800; color:var(--ju-dark); background:var(--ju-pale); border:1.5px solid var(--ju-light); border-radius:9px; padding:6px 14px; line-height:1.35; }\n" +
+    "  .mp-asks { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:8px; }\n" +
+    "  .mp-ask.lnt-q { flex:1 1 auto; display:flex; flex-direction:column; background:#fff; border:2px solid var(--ju-light); border-radius:12px; padding:6px 14px 8px; }\n" +
+    "  .mp-top { display:flex; align-items:center; gap:10px; min-height:28px; flex-shrink:0; }\n" +
+    "  .mp-top .mp-n.lnt-n { flex-shrink:0; display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:50%; background:var(--ju-deep); color:#fff; font-size:14px; font-weight:800; margin:0; }\n" +
+    "  .mp-day { flex-shrink:0; min-width:84px; font-size:15px; font-weight:800; color:var(--ju-dark); }\n" +
+    "  .mp-words { flex:1 1 auto; font-size:16px; font-weight:800; color:var(--ink); line-height:1.25; }\n" +
+    "  .mp-num { display:inline-block; margin:0 2px; font-size:25px; font-weight:800; color:var(--ju-deep); line-height:1; vertical-align:-2px; }\n" +
+    "  .mp-word { color:var(--ju-deep); }\n" +
+    "  .mp-tag { flex-shrink:0; font-size:9.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }\n" +
+    "  .mp-work { flex:1 1 auto; display:flex; align-items:center; justify-content:center; }\n" +
+    "  .mp-art, .mp-frames { display:flex; align-items:center; justify-content:center; gap:10px; }\n" +
+    "  .mp-pair { gap:16px; }\n" +
+    "  .mp-stack { flex-direction:column; gap:6px; }\n" +
+    "  .mp-svg { display:block; flex:none; }\n" +
+    "  .mp-arrow { display:flex; flex-direction:column; align-items:center; font-size:26px; color:var(--ju-deep); line-height:1; }\n" +
+    "  .mp-arrow span { font-size:9.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin-top:3px; white-space:nowrap; }\n" +
+    "  .mp-key { display:flex; gap:10px; align-items:flex-start; font-size:12px; line-height:1.45; padding:5px 0; border-bottom:1px solid #f0f0f0; }\n" +
+    "  .mp-key:last-child { border-bottom:none; }\n" +
+    "  .mp-key-d { flex-shrink:0; min-width:30px; font-weight:800; color:var(--ju-deep); }\n" +
+    "  .mp-key-a { font-weight:800; color:var(--ju-dark); }\n" +
+    "  .mp-key-r { color:var(--muted); }\n" +
+    "  .mp-key-w { font-size:10px; color:var(--muted); white-space:nowrap; margin-left:auto; padding-left:8px; }\n";
+  // NB_MATHPLAY_END
+  // NB_MP_LINE_START — 📏 "Where does it go?": number-line asks on the weekly Math play page (number sense slice 11, Pre-K / K half).
+  // Her words 2026-12-01: "start these New Pre-K pages and decks: … number lines and the race board". The child marks where a
+  // number goes on a line with only its ends labelled (0–10 gets a light middle tick); the spot is never printed. 0 is a label,
+  // not a card: `shows` lists the number(s) and the top end. Two kinds through mpAddKind, nothing else. More:
+  // NOTES_notebook_hub_blocks.md § NB_MP_LINE.
+  var MPL_LEN = 560;                                     // px of line, the same for every range, so "close / far" reads the same on paper
+  function mplTop(n) { return n < 10 ? 10 : n < 20 ? 20 : 100; }   // 1–9 on 0–10 · 10–19 on 0–20 · 20–99 on 0–100
+  function mplArt(nums, top, tall, C) {   // the line, its two end labels, and (0–10 only) a light middle tick — no other mark
+    var p = 28, w = MPL_LEN + 2 * p, h = tall ? 96 : 64, y = tall ? 58 : 30, x1 = p, x2 = p + MPL_LEN, ty = h - 3;
+    var s = '<svg class="mp-svg mp-line-svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' +
+      '<line class="mp-line-bar" x1="' + x1 + '" y1="' + y + '" x2="' + x2 + '" y2="' + y + '" style="stroke:' + C.dark + ';stroke-width:3;stroke-linecap:round"/>' +
+      '<line x1="' + x1 + '" y1="' + (y - 11) + '" x2="' + x1 + '" y2="' + (y + 11) + '" style="stroke:' + C.dark + ';stroke-width:3"/>' +
+      '<line x1="' + x2 + '" y1="' + (y - 11) + '" x2="' + x2 + '" y2="' + (y + 11) + '" style="stroke:' + C.dark + ';stroke-width:3"/>';
+    if (top === 10) s += '<line class="mp-line-mid" x1="' + (p + MPL_LEN / 2) + '" y1="' + (y - 6) + '" x2="' + (p + MPL_LEN / 2) + '" y2="' + (y + 6) + '" style="stroke:' + C.mid + ';stroke-width:1.6"/>';
+    var lab = function (x, t) { return '<text x="' + x + '" y="' + ty + '" text-anchor="middle" style="font-size:19px;font-weight:800;fill:' + C.dark + '">' + t + '</text>'; };
+    return s + lab(x1, 0) + lab(x2, top) + '</svg>';
+  }
+  // the right spot in plain words, for the grown-up: "a bit past the middle (5), closer to 10"
+  function mplSpot(n, top) {
+    var mid = top / 2, d = (n - mid) / top, a = Math.abs(d), side = d < 0 ? "before" : "past", end = d < 0 ? 0 : top;
+    if (!d) return "right in the middle (" + mid + ")" + (top === 10 ? ", on the little middle mark" : "");
+    if (a <= 0.12) return "just " + side + " the middle (" + mid + ")";
+    if (a <= 0.22) return "a bit " + side + " the middle (" + mid + "), closer to " + end;
+    if (a <= 0.29) return "about halfway between " + (d < 0 ? "0 and the middle" : "the middle and " + top);
+    if (a <= 0.39) return d < 0 ? "a short way from 0" : "most of the way to " + top;
+    return "very close to " + end;
+  }
+  // a small text sketch of the line with the right spot(s), for the guide (the guide line is text, so the sketch is too)
+  function mplSketch(nums, top) {
+    var cells = []; for (var i = 0; i <= 20; i++) cells.push("━");
+    nums.forEach(function (n) { cells[Math.round(n / top * 20)] = "●"; });
+    return "0\u00a0" + cells.join("") + "\u00a0" + top;   // no-break spaces: the sketch never splits across lines
+  }
+  function mplClose(top) { return "Close = within about " + (top / 10) + " either way (about a fingertip on the printed line)."; }
+  if (typeof mpAddKind === "function") {
+    // one number: "Where does 7 go?" — a numeral card (or a teen "10 + 4" card) on the line its size calls for
+    mpAddKind({ id: "line", tag: "📏 Place it", form: "place", strands: ["numerals", "placevalue"], stages: [1, 4],
+      value: function (c) { var v = mpCardNum(c); return (v >= 1 && v <= 99) ? v : null; },
+      build: function (n, info, rnd, C) {
+        var top = mplTop(n), where = n < top / 2 ? "before" : n > top / 2 ? "past" : "on";
+        return { ask: 'Where does <b class="mp-num">' + n + '</b> go? Make a mark on the line.',
+          say: "Where does " + n + " go? Make a mark on the line.",   // the 🔊 and the guide repeat the ask; the line shows its ends
+          work: '<div class="mp-art mp-line-art">' + mplArt([n], top, false, C) + '</div>',
+          guide: mplSketch([n], top) + " · " + n + " goes " + mplSpot(n, top) + ". " + mplClose(top) + " Did they mark it " + where + " the middle?",
+          size: "s", shows: [n, top] };
+      } });
+    // two numbers on one line (stage 3, More & less): the "Which is bigger?" cards, placed — the bigger one sits further along
+    mpAddKind({ id: "linepair", tag: "📏 Place it", form: "place", strands: ["compare"], stages: [3, 4],
+      value: function (c) { var m = /^Which is bigger: (\d+) or (\d+)\?$/.exec(String((c && c.name) || "").trim()), a = m ? +m[1] : 0, b = m ? +m[2] : 0, top = Math.max(a, b) < 10 ? 10 : 20;
+        return (m && a !== b && a >= 1 && b >= 1 && a < top && b < top) ? { a: a, b: b } : null; },   // a pair with the top end in it is not a placing task
+      build: function (v, info, rnd, C) {
+        var top = Math.max(v.a, v.b) < 10 ? 10 : 20, big = Math.max(v.a, v.b), small = Math.min(v.a, v.b);
+        return { ask: 'Mark <b class="mp-num">' + v.a + '</b> and <b class="mp-num">' + v.b + '</b> on the line. Write each number over its mark.',
+          say: "Mark " + v.a + " and " + v.b + " on the line. Write each number over its mark.",
+          work: '<div class="mp-art mp-line-art">' + mplArt([v.a, v.b], top, true, C) + '</div>',
+          guide: mplSketch([v.a, v.b], top) + " · " + small + " goes " + mplSpot(small, top) + "; " + big + " goes " + mplSpot(big, top) + ". " + mplClose(top) + " Did they put " + big + " further along than " + small + "?",
+          size: "m", shows: [v.a, v.b, top] };
+      } });
+  }
+  // NB_MP_LINE_END
+  // NB_MP_BONDS_START — 🔗 Number bonds on the Math play page (number sense slice 9, notebook half). Her words 2026-12-01: "start
+  // these New Pre-K pages and decks: … number bonds …". Three ask kinds from stage 5's "Number partners" cards (partwhole): a bond
+  // with only the whole, a frame coloured in two colours, a bond with one part as dots. Nothing the child makes is printed.
+  // Only mpAddKind, inline styles (no CSS), so other kids' pages stay byte for byte. More: NOTES_notebook_hub_blocks.md § NB_MP_BONDS.
+  // a card's partners: "3 and ? make 5" / "4 + ? = 10" → { p: 3, w: 5 } (a part and a whole to 10, never a teen); anything else → null
+  function mpBondCard(c) {
+    var s = String((c && c.name) || "").trim(), m = /^(\d+) and \? make (\d+)$/.exec(s) || /^(\d+) \+ \? = (\d+)$/.exec(s), p = m ? +m[1] : NaN, w = m ? +m[2] : NaN;
+    return (m && w >= 2 && w <= 10 && p >= 1 && p < w) ? { p: p, w: w } : null;
+  }
+  // dots in a part circle, as on a die (1–6) and then a 3 × 3 block (7–9), so a part reads at a glance
+  var MP_BOND_DOTS = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 3, 6, 2, 5, 8], [0, 3, 6, 2, 5, 8, 4], [0, 1, 2, 3, 5, 6, 7, 8], [0, 1, 2, 3, 4, 5, 6, 7, 8]];
+  // the bond: the whole on top (its numeral), two part circles below joined to it; `dots` = [left, right] (0 = an empty part)
+  function mpBondSvg(w, dots, C) {
+    var W = 236, H = 128, x0 = 118, y0 = 28, r0 = 25, r = 34, yp = 91, xl = 52, xr = 184, s = '<svg class="mp-svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">';
+    s += '<line x1="' + x0 + '" y1="' + y0 + '" x2="' + xl + '" y2="' + yp + '" style="stroke:' + C.dark + ';stroke-width:2.6"/><line x1="' + x0 + '" y1="' + y0 + '" x2="' + xr + '" y2="' + yp + '" style="stroke:' + C.dark + ';stroke-width:2.6"/>';
+    s += '<circle cx="' + x0 + '" cy="' + y0 + '" r="' + r0 + '" style="fill:' + C.pale + ';stroke:' + C.dark + ';stroke-width:2.6"/>' +
+      '<text x="' + x0 + '" y="' + (y0 + 10) + '" text-anchor="middle" style="font-size:29px;font-weight:800;fill:' + C.dark + '">' + w + '</text>';
+    [xl, xr].forEach(function (x, side) {
+      s += '<circle cx="' + x + '" cy="' + yp + '" r="' + r + '" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2.6"/>';
+      (MP_BOND_DOTS[dots[side] || 0] || []).forEach(function (q) {
+        s += '<circle class="mp-given" cx="' + (x + (q % 3 - 1) * 15) + '" cy="' + (yp + (Math.floor(q / 3) - 1) * 15) + '" r="5.5" style="fill:' + C.deep + ';stroke:' + C.dark + ';stroke-width:1.4"/>';
+      });
+    });
+    return s + '</svg>';
+  }
+  // two empty write-in boxes, each with a little circle to colour in the matching colour: ( ) [   ] and ( ) [   ]
+  function mpBondBoxes(C) {
+    var s = '<svg class="mp-svg" width="196" height="50" viewBox="0 0 196 50" aria-hidden="true">';
+    [0, 118].forEach(function (x) {
+      s += '<circle cx="' + (x + 11) + '" cy="25" r="9" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2"/>' +
+        '<rect x="' + (x + 26) + '" y="3" width="50" height="44" rx="6" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2.6"/>';
+    });
+    return s + '<text x="97" y="31" text-anchor="middle" style="font-size:15px;font-weight:800;fill:' + C.dark + '">and</text></svg>';
+  }
+  var MP_BOND_OPEN = function (w, how) { return "Any two parts that make " + w + " are right" + how + ". Did they find a different way from last time?"; };
+  // 1 · the whole given, both parts empty: any two parts that make it (5 → 4 and 1, 3 and 2 …)
+  mpAddKind({ id: "bond", tag: "🔗 Bonds", form: "explain", strands: ["partwhole"], stages: [5, 99],
+    value: function (c) { var b = mpBondCard(c); return b ? b.w : null; },
+    build: function (w, info, rnd, C) {
+      return { ask: 'The whole is <b class="mp-num">' + w + '</b>. Write or draw any two parts that make it.', say: "The whole is " + w + ". Write or draw any two parts that make " + w + ".",
+        work: '<div class="mp-art">' + mpBondSvg(w, [0, 0], C) + '</div>',
+        guide: MP_BOND_OPEN(w, ", written or drawn as dots"), size: "l", shows: [w] };
+    } });
+  // 2 · a five-frame (wholes to 5) or ten-frame (6–10) coloured any way in two colours, then the two parts written
+  mpAddKind({ id: "bondcolor", tag: "🔗 Bonds", form: "show", strands: ["partwhole"], stages: [5, 99],
+    value: function (c) { var b = mpBondCard(c); return b ? b.w : null; },
+    build: function (w, info, rnd, C) {
+      var five = w <= 5, all = w === (five ? 5 : 10), boxes = (all ? "all " : "") + '<b class="mp-num">' + w + '</b> boxes';
+      return { ask: 'Color ' + boxes + ' in two colors, any way. Write both parts.',   // one line even on a Wednesday (measured)
+        say: "Color " + (all ? "all " : "") + w + " boxes in two colors, any way. Write both parts.",
+        work: '<div class="mp-art mp-pair">' + mpFrame(five ? 1 : 2, 0, 44, C) + '<span class="mp-arrow">➜<span>how many?</span></span>' + mpBondBoxes(C) + '</div>',
+        guide: MP_BOND_OPEN(w, " when " + (all ? "every box is" : w + " boxes are") + " colored and each number matches its color"), size: five ? "s" : "m", shows: [w] };
+    } });
+  // 3 · one part given as dots (no numeral), the other part empty: count, then draw or write the missing part
+  mpAddKind({ id: "bondpart", tag: "🔗 Bonds", form: "make", strands: ["partwhole"], stages: [5, 99],
+    value: mpBondCard,
+    build: function (v, info, rnd, C) {
+      var left = rnd() < 0.5, o = v.w - v.p;
+      return { ask: 'The whole is <b class="mp-num">' + v.w + '</b>. Count the dots. Draw or write the other part.', say: "The whole is " + v.w + ". Count the dots. Draw or write the other part.",
+        work: '<div class="mp-art">' + mpBondSvg(v.w, left ? [v.p, 0] : [0, v.p], C) + '</div>',
+        guide: "The other part is " + o + " (" + v.p + " and " + o + " make " + v.w + "). Did they count the " + v.p + " dot" + (v.p > 1 ? "s" : "") + " first, then count on to " + v.w + "?", size: "l", shows: [v.w] };
+    } });
+  // NB_MP_BONDS_END
+  // NB_MP_TENS_START — 🔟 tens and ones on the weekly Math play page (number sense slice 10, notebook half). Her words 2026-12-01:
+  // "start these New Pre-K pages and decks: … tens and ones …". Four ask kinds, added with mpAddKind only: Build it, What number is
+  // this?, 10 more / 10 less on the hundred chart, The same? (explain). A number counts from a stage-4 card ("10 + 4", "thirty") or a
+  // numeral past 20 (the 21–100 pack); the answer joins `shows` so an ask whose answer the kid has no card for is dropped. Nothing
+  // the child writes is printed. More: NOTES_notebook_hub_blocks.md § NB_MP_TENS.
+  if (typeof mpAddKind === "function") (function () {
+    var DEC = { thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, "one hundred": 100 };
+    function num(c, hi) {   // the card's number for a tens ask, 11 to hi, or null
+      var n = mpCardNum(c), s = String((c && c.name) || "").trim().toLowerCase();
+      if (n == null && DEC[s]) n = DEC[s];
+      if (n == null || n < 11 || n > hi) return null;
+      return (Number(c.stage) >= 4 || n >= 21) ? n : null;   // 11–20 only from a Tens card, never the stage-2 numerals
+    }
+    function tw(t) { return t + (t === 1 ? " ten" : " tens"); }
+    function ow(o) { return o + (o === 1 ? " one" : " ones"); }
+    function svg(w, h, body) { return '<svg class="mp-svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + body + '</svg>'; }
+    function txt(x, y, s, size, C, anchor) { return '<text x="' + x + '" y="' + y + '" text-anchor="' + (anchor || "middle") + '" style="font:800 ' + size + 'px sans-serif;fill:' + C.dark + '">' + s + '</text>'; }
+    // a ten-stick: ten boxes in a column, the look's pale fill, dark outline (reads in black-and-white)
+    function stick(x, y, cell, C) {
+      var s = '<rect x="' + x + '" y="' + y + '" width="' + (cell + 7) + '" height="' + (cell * 10) + '" rx="2" style="fill:' + C.pale + ';stroke:' + C.dark + ';stroke-width:2"/>';
+      for (var i = 1; i < 10; i++) s += '<line x1="' + x + '" y1="' + (y + i * cell) + '" x2="' + (x + cell + 7) + '" y2="' + (y + i * cell) + '" style="stroke:' + C.dark + ';stroke-width:1"/>';
+      return s;
+    }
+    function dot(x, y, r, C) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" style="fill:' + C.deep + ';stroke:' + C.dark + ';stroke-width:1.5"/>'; }
+    function box(x, y, w, h, C, dash) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="8" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2.2' + (dash ? ';stroke-dasharray:7 5' : '') + '"/>'; }
+    // 1. Build it: the number is given; the child draws the ten-sticks and dots in an empty tens | ones area
+    mpAddKind({ id: "tbuild", tag: "🔟 Build it", form: "make", strands: ["placevalue", "count", "numerals"], stages: [4, 99],
+      value: function (c) { return num(c, 99); },
+      build: function (n, info, rnd, C) {
+        var t = Math.floor(n / 10), o = n % 10;
+        var key = stick(4, 9, 7, C) + txt(24, 49, "= 10", 15, C, "start") + dot(72, 44, 6, C) + txt(84, 49, "= 1", 15, C, "start");   // the key, side by side
+        var area = box(120, 2, 480, 84, C, true) + '<line x1="360" y1="8" x2="360" y2="80" style="stroke:' + C.mid + ';stroke-width:1.6;stroke-dasharray:4 4"/>' +
+          txt(240, 20, "tens", 12, C) + txt(480, 20, "ones", 12, C);
+        return { ask: 'Build <b class="mp-num">' + n + '</b> with ten-sticks and dots.', say: "Build " + n + " with ten-sticks and dots.",
+          work: '<div class="mp-art">' + svg(602, 88, key + area) + '</div>',
+          guide: n + " is " + t + (t === 1 ? " ten-stick" : " ten-sticks") + " and " + (o ? o + (o === 1 ? " dot" : " dots") : "no dots") +
+            " (any picture that makes " + n + " is right, like 10 dots for a stick); then ask “show me what the " + t + " means” — it should be " + (t === 1 ? "the stick" : "the " + t + " sticks") + ", not " + t + (t === 1 ? " dot" : " dots") + ".",
+          size: "m", shows: [n, 10, 1] };
+      } });
+    // 2. What number is this?: the sticks and dots are drawn; the child writes the number in the empty box
+    mpAddKind({ id: "tread", tag: "🔟 What number?", form: "show", strands: ["placevalue", "count", "numerals"], stages: [4, 99],
+      value: function (c) { return num(c, 99); },
+      build: function (n, info, rnd, C) {
+        var t = Math.floor(n / 10), o = n % 10, s = "", x = 4;
+        for (var i = 0; i < t; i++) { s += stick(x, 4, 8, C); x += 25; }
+        x += 8;
+        for (var j = 0; j < o; j++) s += dot(x + 8 + (j % 2) * 17, 12 + Math.floor(j / 2) * 17, 6.5, C);
+        if (o) x += 44;
+        s += txt(x + 18, 54, "=", 30, C) + box(x + 40, 12, 84, 66, C);
+        return { ask: "What number is this? Write it in the box.", say: "What number is this? Write it in the box.",
+          work: '<div class="mp-art">' + svg(x + 128, 88, s) + '</div>',
+          guide: "It is " + n + " — did they count the sticks by tens (" + Array.apply(null, Array(t)).map(function (_, k) { return (k + 1) * 10; }).join(", ") + ")" + (o ? ", then the dots by ones" : "") + ", and write " + n + "?",
+          size: "m", shows: [n] };
+      } });
+    // 3. 10 more / 10 less: two rows of the hundred chart, the number in its square, the square under (or over) it empty
+    mpAddKind({ id: "tenml", tag: "💯 10 more / less", form: "place", strands: ["placevalue", "count", "numerals"], stages: [4, 99],
+      value: function (c) { return num(c, 100); },
+      build: function (n, info, rnd, C) {
+        var up = n >= 20 && n <= 90 && rnd() < 0.5, ans = up ? n + 10 : n - 10, col = (n - 1) % 10, cw = 46, ch = 38, p = 3, s = "";
+        var nRow = up ? 0 : 1, aRow = up ? 1 : 0;
+        for (var r = 0; r < 2; r++) for (var k = 0; k < 10; k++) {
+          var me = k === col && r === aRow;
+          s += '<rect x="' + (p + k * cw) + '" y="' + (p + r * ch) + '" width="' + cw + '" height="' + ch + '" style="fill:' + (me ? C.pale : "#fff") + ';stroke:' + C.dark + ';stroke-width:' + (me ? 3.5 : 1.4) + '"/>';
+        }
+        s += txt(p + col * cw + cw / 2, p + nRow * ch + 27, String(n), 20, C);
+        var word = up ? "10 more" : "10 less", where = up ? "under" : "above";
+        return { ask: 'Find <b class="mp-num">' + n + '</b>. Write the number <b class="mp-word">' + word + '</b> in the box ' + where + ' it.',
+          say: "Find " + n + ". Write the number " + word + " in the box " + where + " it.",
+          work: '<div class="mp-art">' + svg(cw * 10 + 2 * p, ch * 2 + 2 * p, s) + '</div>',
+          guide: word.charAt(0).toUpperCase() + word.slice(1) + " than " + n + " is " + ans + ", in the box right " + where + " it — the ones stay " + (n % 10) + " and the tens go " + (up ? "up" : "down") + " one.",
+          size: "m", shows: [n, 10, ans] };
+      } });
+    // 4. The same?: "4 tens or 40 ones" (or a different pair) — the child draws or tells why. Sparing (about one week in four):
+    // only the decades and three teens, so it has few numbers to offer beside the other kinds
+    mpAddKind({ id: "tsame", tag: "💬 Tell why", form: "explain", strands: ["placevalue", "count", "numerals"], stages: [4, 99],
+      value: function (c) { var n = num(c, 90); return (n != null && (n % 10 === 0 || n === 11 || n === 14 || n === 17)) ? n : null; },
+      build: function (n, info, rnd, C) {
+        var t = Math.floor(n / 10), o = n % 10, same = rnd() >= 0.4, B = function (v) { return '<b class="mp-num">' + v + '</b>'; };
+        var other = same ? n : (o ? t + o : t), left = o ? tw(t) + " and " + ow(o) : tw(t);
+        var lh = o ? B(t) + tw(t).slice(String(t).length) + " and " + B(o) + ow(o).slice(String(o).length) : B(t) + tw(t).slice(String(t).length);
+        var ask = lh + (o ? "," : "") + " or " + B(other) + " ones: the same or different? Draw or tell why.";
+        var say = left + (o ? "," : "") + " or " + other + " ones: the same or different? Draw or tell why.";
+        var pill = function (x, w, s) { return '<rect x="' + x + '" y="30" width="' + w + '" height="30" rx="15" style="fill:#fff;stroke:' + C.mid + ';stroke-width:1.6"/>' + txt(x + w / 2, 51, s, 16, C); };
+        var art = box(2, 2, 420, 84, C, true) + pill(446, 70, "same") + pill(530, 100, "different");
+        return { ask: ask, say: say, work: '<div class="mp-art">' + svg(632, 88, art) + '</div>',
+          guide: (same ? "The same: " + left + " is " + n + " ones" : "Different: " + left + " is " + n + ", but " + other + " ones is just " + other) +
+            " — circling “" + (same ? "same" : "different") + "” and any drawing or words that show why (groups of 10, counting on) is right.",
+          size: "m", shows: o ? [t, o, other, n] : [t, n] };   // n too: the pair is about n, so the kid must hold it
+      } });
+  })();
+  // NB_MP_TENS_END
+  // NB_MP_PATH_START — 🚂 "Fill the path", a Math play ask kind: the paper partner of the 🔢 Number Train game (number sense slice
+  // 8; her words 2026-12-01: "build the number train"). A train of five cars, the first two printed; the child WRITES the next three.
+  // The game's levels, from the kid's own cards: count on in 1–10 · past 10 · across any ten (28, 29, __) · count back · by tens.
+  // Only mpAddKind; nothing the child must write is printed. More: NOTES_notebook_hub_blocks.md § NB_MP_PATH.
+  var MPP_TENS = ["", "ten", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety", "one hundred"];
+  // a card → { s: the first car, d: the step (1 on · −1 back · 10 by tens) }, or null. Every car is one of the kid's numbers or
+  // the engine drops the ask (a path past 20 needs the Numbers 21–100 pack's cards).
+  function mppValue(c) {
+    var nm = String((c && c.name) || "").trim(), fam = String((c && c.family) || ""), n, m, D;
+    if (c && c.strand === "numerals") {
+      n = mpCardNum(c);
+      if (!(n >= 1) || n > 100) return null;
+      if (n <= 10) return { s: (n - 1) % 6 + 1, d: 1 };              // (a) count on inside 1–10
+      if (n <= 20) return { s: [7, 8, 16][n % 3], d: 1 };             // (b) past 10: a car to write is 10 or 20
+      D = 10 * Math.round(n / 10);                                    // (c) across the nearest ten, on or back
+      if (D === 100 || n % 2 === 0) return { s: D === 100 ? 96 : D - 2 - (n % 4 === 0 ? 1 : 0), d: 1 };
+      return { s: D + 2, d: -1 };
+    }
+    if (!c || c.strand !== "count") return null;
+    if ((m = /^1 less than (\d+)$/.exec(nm)) && /^One less\b/.test(fam)) {   // (d) count back: inside 1–10, then across 10
+      n = +m[1];
+      return (n >= 2 && n <= 10) ? { s: 5 + n % 6, d: -1 } : (n >= 11 && n <= 20) ? { s: 11 + n % 3, d: -1 } : null;
+    }
+    if (fam !== "Count by 10s") return null;
+    if ((m = /^(\d+), \d+, \d+, what comes next\?$/.exec(nm))) return { s: Math.min(+m[1], 60), d: 10 };   // (e) by tens, from a ten
+    D = MPP_TENS.indexOf(nm.toLowerCase()) * 10;                      // "thirty" … "one hundred" → (c) across that ten
+    return D >= 30 ? { s: D === 100 ? 96 : D - 2, d: 1 } : null;
+  }
+  // the train (the Number Train's look: the engine at the left, the cars after it; an empty car is dashed). Cars 84 × 80 px: room for
+  // two or three big handwritten digits (the daily page traces its number at 46–58 px). 600 × 108 px, inside the "l" class (130).
+  function mppTrain(path, C) {
+    var P = 3, W = 600, H = 108, ln = "stroke:" + C.dark + ";stroke-width:2.6", wh = "fill:#fff;" + ln, s = "", x, i;
+    s += '<rect x="' + (P + 54) + '" y="10" width="44" height="8" rx="3" style="' + wh + '"/>' +
+      '<rect x="' + (P + 58) + '" y="16" width="36" height="68" rx="4" style="' + wh + '"/>' +
+      '<rect x="' + (P + 66) + '" y="26" width="20" height="20" rx="3" style="fill:' + C.pale + ';' + ln + '"/>' +
+      '<rect x="' + (P + 16) + '" y="20" width="12" height="20" style="' + wh + '"/><rect x="' + (P + 12) + '" y="13" width="20" height="8" rx="2" style="' + wh + '"/>' +
+      '<rect x="' + (P + 8) + '" y="38" width="52" height="46" rx="6" style="' + wh + '"/>' +
+      '<path d="M' + (P + 34) + ' 38 a7 7 0 0 1 14 0 Z" style="' + wh + '"/>' +
+      '<path d="M' + (P + 8) + ' 66 L' + P + ' 86 L' + (P + 8) + ' 86 Z" style="' + wh + ';stroke-linejoin:round"/>';
+    [22, 46, 78].forEach(function (cx) { s += '<circle cx="' + (P + cx) + '" cy="94" r="9" style="fill:' + C.dark + '"/><circle cx="' + (P + cx) + '" cy="94" r="3" style="fill:#fff"/>'; });
+    for (i = 0; i < path.length; i++) {
+      x = P + 110 + i * 100;
+      s += '<line x1="' + (x - 16) + '" y1="74" x2="' + x + '" y2="74" style="stroke:' + C.dark + ';stroke-width:3"/>';
+      if (i < 2) s += '<rect x="' + x + '" y="6" width="84" height="80" rx="9" style="fill:' + C.pale + ';' + ln + '"/>' +
+        '<text x="' + (x + 42) + '" y="61" text-anchor="middle" style="font-family:\'Nunito\',sans-serif;font-size:' + (path[i] > 99 ? 34 : 42) + 'px;font-weight:800;fill:' + C.dark + '">' + path[i] + '</text>';
+      else s += '<rect x="' + x + '" y="6" width="84" height="80" rx="9" style="fill:#fff;' + ln + ';stroke-dasharray:8 5"/>' +
+        '<line x1="' + (x + 12) + '" y1="72" x2="' + (x + 72) + '" y2="72" style="stroke:' + C.light + ';stroke-width:2"/>';
+      s += '<circle cx="' + (x + 20) + '" cy="95" r="7.5" style="fill:' + C.dark + '"/><circle cx="' + (x + 64) + '" cy="95" r="7.5" style="fill:' + C.dark + '"/>';
+    }
+    s += '<line x1="' + P + '" y1="104.5" x2="' + (W - P) + '" y2="104.5" style="stroke:' + C.mid + ';stroke-width:3;stroke-linecap:round"/>';
+    return '<svg class="mp-svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' + s + '</svg>';
+  }
+  mpAddKind({ id: "path", tag: "🚂 Fill the path", form: "place", strands: ["numerals", "count"], stages: [1, 4], value: mppValue,
+    build: function (v, info, rnd, C) {
+      var d = v && v.d, path = [], i;
+      if ([1, -1, 10].indexOf(d) < 0 || !(v.s >= 1)) return null;
+      for (i = 0; i < 5; i++) path.push(v.s + i * d);
+      if (path.some(function (n) { return n < 1 || n > 100; })) return null;
+      var gaps = path.slice(2), x = gaps.filter(function (g) { return d === 1 ? g % 10 === 0 : d === -1 && g % 10 === 9; })[0];
+      var how = d === 10 ? 'by <b class="mp-word">tens</b>' : 'Count <b class="mp-word">' + (d < 0 ? "back" : "on") + '</b>';
+      var watch = d === 10 ? "Did they say “" + gaps.map(function (g) { return MPP_TENS[g / 10]; }).join(", ") + "” as they wrote? Watch that each car goes up a whole ten, not one (" + path[1] + ", then " + gaps[0] + ")."
+        : "Did they say the numbers as they wrote? " + (x != null ? "Watch the step from " + (x - d) + (d < 0 ? " down" : "") + " to " + x + "." : "If one gets skipped, count along together and let them fix it.");
+      return { ask: (d === 10 ? "Count " : "") + how + ". Write the next numbers on the train.",
+        say: (d === 10 ? "Count by tens" : "Count " + (d < 0 ? "back" : "on")) + ". The train starts " + path[0] + ", " + path[1] + ". Write the next numbers on the train.",
+        work: '<div class="mp-art">' + mppTrain(path, C) + '</div>',
+        guide: "The missing numbers: " + gaps.join(", ") + ". " + watch,
+        size: "l", shows: path };
+    } });
+  // NB_MP_PATH_END
 
   /* ============================================================================
    *  LINCOLN  (5th grade — snakes 🐍)
@@ -3974,7 +4526,7 @@
   // LN_PLAINQ_START — the 6th-grade notebook's built-in questions without the snake/reptile theme (Mom 2026-11-24: "Replace them now").
   // Rewritten one for one in place: same tables, same order, same format and skill, same choices count, same answer letters;
   // unthemed items are byte for byte unchanged. Old ↔ new for every rewritten field: tools/ln_plainq_pairs.js · review: LN_QUESTIONS_REVIEW.md
-  var LINCOLN_DATA = {"banks": {"cogat_verbal": [{"id": "cv01", "tag": "🐍 CogAT · Verbal Analogy", "text": "BARK is to TREE as PEEL is to ___", "choices": [{"l": "A", "t": "knife"}, {"l": "B", "t": "orange"}, {"l": "C", "t": "seed"}, {"l": "D", "t": "juice"}], "ans": "B"}, {"id": "cv02", "tag": "🐍 CogAT · Verbal Analogy", "text": "WATER is to HOSE as INK is to ___", "choices": [{"l": "A", "t": "paper"}, {"l": "B", "t": "pen"}, {"l": "C", "t": "color"}, {"l": "D", "t": "write"}], "ans": "B"}, {"id": "cv03", "tag": "🐍 CogAT · Verbal Analogy", "text": "HIBERNATE is to BEAR as MIGRATE is to ___", "choices": [{"l": "A", "t": "squirrel"}, {"l": "B", "t": "frog"}, {"l": "C", "t": "bird"}, {"l": "D", "t": "worm"}], "ans": "C"}, {"id": "cv04", "tag": "🐍 CogAT · Verbal Analogy", "text": "PRUNE is to TREE as TRIM is to ___", "choices": [{"l": "A", "t": "shell"}, {"l": "B", "t": "hair"}, {"l": "C", "t": "roots"}, {"l": "D", "t": "color"}], "ans": "B"}, {"id": "cv05", "tag": "🐍 CogAT · Verbal Analogy", "text": "CHEER is to EXCITEMENT as WAIL is to ___", "choices": [{"l": "A", "t": "singing"}, {"l": "B", "t": "grief"}, {"l": "C", "t": "sleep"}, {"l": "D", "t": "joy"}], "ans": "B"}, {"id": "cv06", "tag": "🐍 CogAT · Verbal Analogy", "text": "FREEZING is to ICE as BOILING is to ___", "choices": [{"l": "A", "t": "water"}, {"l": "B", "t": "steam"}, {"l": "C", "t": "cold"}, {"l": "D", "t": "pot"}], "ans": "B"}, {"id": "cv07", "tag": "🐍 CogAT · Verbal Analogy", "text": "GOALIE is to BLOCK as STRIKER is to ___", "choices": [{"l": "A", "t": "pass"}, {"l": "B", "t": "defend"}, {"l": "C", "t": "score"}, {"l": "D", "t": "tackle"}], "ans": "C"}, {"id": "cv08", "tag": "🐍 CogAT · Verbal Analogy", "text": "PRACTICE is to IMPROVE as REST is to ___", "choices": [{"l": "A", "t": "hurry"}, {"l": "B", "t": "stop"}, {"l": "C", "t": "recover"}, {"l": "D", "t": "win"}], "ans": "C"}, {"id": "cv09", "tag": "🐍 CogAT · Verbal Analogy", "text": "EGG is to HATCH as SEED is to ___", "choices": [{"l": "A", "t": "wilt"}, {"l": "B", "t": "dry"}, {"l": "C", "t": "water"}, {"l": "D", "t": "sprout"}], "ans": "D"}, {"id": "cv10", "tag": "🐍 CogAT · Verbal Analogy", "text": "AQUATIC is to WATER as TERRESTRIAL is to ___", "choices": [{"l": "A", "t": "sky"}, {"l": "B", "t": "sea"}, {"l": "C", "t": "land"}, {"l": "D", "t": "moon"}], "ans": "C"}, {"id": "cv11", "tag": "🐍 CogAT · Verbal Analogy", "text": "ROCKY is to MARS as GASEOUS is to ___", "choices": [{"l": "A", "t": "Moon"}, {"l": "B", "t": "Earth"}, {"l": "C", "t": "Mercury"}, {"l": "D", "t": "Jupiter"}], "ans": "D"}, {"id": "cv12", "tag": "🐍 CogAT · Verbal Analogy", "text": "HAMMER is to POUND as SAW is to ___", "choices": [{"l": "A", "t": "nail"}, {"l": "B", "t": "sand"}, {"l": "C", "t": "cut"}, {"l": "D", "t": "measure"}], "ans": "C"}, {"id": "cv13", "tag": "🐍 CogAT · Verbal Analogy", "text": "MARATHON is to ENDURANCE as SPRINT is to ___", "choices": [{"l": "A", "t": "rest"}, {"l": "B", "t": "speed"}, {"l": "C", "t": "distance"}, {"l": "D", "t": "finish"}], "ans": "B"}, {"id": "cv14", "tag": "🐍 CogAT · Verbal Analogy", "text": "TONGUE is to TASTE as EAR is to ___", "choices": [{"l": "A", "t": "smell"}, {"l": "B", "t": "see"}, {"l": "C", "t": "hear"}, {"l": "D", "t": "feel"}], "ans": "C"}, {"id": "cv15", "tag": "🐍 CogAT · Verbal Analogy", "text": "SKELETON is to BONES as FOREST is to ___", "choices": [{"l": "A", "t": "leaves"}, {"l": "B", "t": "roots"}, {"l": "C", "t": "trees"}, {"l": "D", "t": "branches"}], "ans": "C"}, {"id": "cv16", "tag": "🐍 CogAT · Verbal Analogy", "text": "HELMET is to PROTECT as MAP is to ___", "choices": [{"l": "A", "t": "hide"}, {"l": "B", "t": "guide"}, {"l": "C", "t": "fold"}, {"l": "D", "t": "draw"}], "ans": "B"}, {"id": "cv17", "tag": "🐍 CogAT · Verbal Analogy", "text": "SHEEP is to WOOL as DUCK is to ___", "choices": [{"l": "A", "t": "claws"}, {"l": "B", "t": "feathers"}, {"l": "C", "t": "fur"}, {"l": "D", "t": "shell"}], "ans": "B"}, {"id": "cv18", "tag": "🐍 CogAT · Verbal Analogy", "text": "ONION is to TEARS as PEPPER is to ___", "choices": [{"l": "A", "t": "salt"}, {"l": "B", "t": "sneeze"}, {"l": "C", "t": "soup"}, {"l": "D", "t": "spice"}], "ans": "B"}, {"id": "cv19", "tag": "🐍 CogAT · Verbal Analogy", "text": "CAREFUL is to SAFE as CARELESS is to ___", "choices": [{"l": "A", "t": "quiet"}, {"l": "B", "t": "risky"}, {"l": "C", "t": "hidden"}, {"l": "D", "t": "slow"}], "ans": "B"}, {"id": "cv20", "tag": "🐍 CogAT · Verbal Analogy", "text": "DESERT is to HOT as TUNDRA is to ___", "choices": [{"l": "A", "t": "cold"}, {"l": "B", "t": "wet"}, {"l": "C", "t": "green"}, {"l": "D", "t": "flat"}], "ans": "A"}, {"id": "cv21", "tag": "🐍 CogAT · Verbal Analogy", "text": "SHRUG is to SHOULDERS as NOD is to ___", "choices": [{"l": "A", "t": "arm"}, {"l": "B", "t": "ear"}, {"l": "C", "t": "nose"}, {"l": "D", "t": "head"}], "ans": "D"}, {"id": "cv22", "tag": "🐍 CogAT · Verbal Analogy", "text": "PEAK is to TOP as FOUNDATION is to ___", "choices": [{"l": "A", "t": "bottom"}, {"l": "B", "t": "roof"}, {"l": "C", "t": "middle"}, {"l": "D", "t": "side"}], "ans": "A"}, {"id": "cv23", "tag": "🐍 CogAT · Verbal Analogy", "text": "SPONGE is to ABSORB as MIRROR is to ___", "choices": [{"l": "A", "t": "hide"}, {"l": "B", "t": "shine"}, {"l": "C", "t": "reflect"}, {"l": "D", "t": "break"}], "ans": "C"}, {"id": "cv24", "tag": "🐍 CogAT · Verbal Analogy", "text": "TAKE OFF is to RUNWAY as LIFT OFF is to ___", "choices": [{"l": "A", "t": "open air"}, {"l": "B", "t": "night sky"}, {"l": "C", "t": "rocket ship"}, {"l": "D", "t": "launch pad"}], "ans": "D"}], "iowa_math": [{"id": "im01", "skill": "elapsed_time", "tag": "🕐 Iowa · Elapsed Time", "text": "A soccer game lasted from 6:45 PM to 8:20 PM. How long did it last?", "choices": [{"l": "A", "t": "1 hr 15 min"}, {"l": "B", "t": "1 hr 35 min"}, {"l": "C", "t": "1 hr 45 min"}, {"l": "D", "t": "2 hr 20 min"}], "ans": "B"}, {"id": "im02", "skill": "elapsed_time", "tag": "🕐 Iowa · Elapsed Time", "text": "Lincoln starts reading at 10:15 AM and stops at 11:50 AM. How long did he read?", "choices": [{"l": "A", "t": "1 hr 25 min"}, {"l": "B", "t": "1 hr 35 min"}, {"l": "C", "t": "1 hr 45 min"}, {"l": "D", "t": "2 hr 5 min"}], "ans": "B"}, {"id": "im03", "skill": "elapsed_time", "tag": "🕐 Iowa · Elapsed Time", "text": "A hike began at 2:30 PM and finished at 5:05 PM. How long did it take?", "choices": [{"l": "A", "t": "2 hr 15 min"}, {"l": "B", "t": "2 hr 25 min"}, {"l": "C", "t": "2 hr 35 min"}, {"l": "D", "t": "2 hr 45 min"}], "ans": "C"}, {"id": "im04", "skill": "elapsed_time", "tag": "🕐 Iowa · Elapsed Time", "text": "A science experiment starts at 9:40 AM and ends at 12:15 PM. How long does it run?", "choices": [{"l": "A", "t": "2 hr 25 min"}, {"l": "B", "t": "2 hr 35 min"}, {"l": "C", "t": "2 hr 45 min"}, {"l": "D", "t": "3 hr 15 min"}], "ans": "B"}, {"id": "im05", "skill": "elapsed_time", "tag": "🕐 Iowa · Elapsed Time", "text": "A star-watching club met from 7:55 PM to 11:10 PM. How long did they meet?", "choices": [{"l": "A", "t": "3 hr 5 min"}, {"l": "B", "t": "3 hr 15 min"}, {"l": "C", "t": "3 hr 25 min"}, {"l": "D", "t": "4 hr 5 min"}], "ans": "B"}, {"id": "im06", "skill": "elapsed_time", "tag": "🕐 Iowa · Elapsed Time", "text": "Math class begins at 10:35 AM and ends at 12:00 PM. How long is math class?", "choices": [{"l": "A", "t": "1 hr 15 min"}, {"l": "B", "t": "1 hr 25 min"}, {"l": "C", "t": "1 hr 35 min"}, {"l": "D", "t": "1 hr 45 min"}], "ans": "B"}, {"id": "im07", "skill": "elapsed_time", "tag": "🕐 Iowa · Elapsed Time", "text": "Lincoln's school day runs from 10:00 AM to 4:15 PM. How long is that?", "choices": [{"l": "A", "t": "5 hr 45 min"}, {"l": "B", "t": "6 hr 5 min"}, {"l": "C", "t": "6 hr 15 min"}, {"l": "D", "t": "6 hr 25 min"}], "ans": "C"}, {"id": "im08", "skill": "multi_step", "tag": "🔢 Iowa · Multi-Step", "text": "A music store sells 3 ukuleles for $45 each and 2 keyboards for $50 each. What is the total cost?", "choices": [{"l": "A", "t": "$215"}, {"l": "B", "t": "$235"}, {"l": "C", "t": "$295"}, {"l": "D", "t": "$315"}], "ans": "B"}, {"id": "im09", "skill": "multi_step", "tag": "🔢 Iowa · Multi-Step", "text": "Lincoln does 12 math problems per day. He has done 3 days of work. He needs 60 total. How many more days to finish?", "choices": [{"l": "A", "t": "1 day"}, {"l": "B", "t": "2 days"}, {"l": "C", "t": "3 days"}, {"l": "D", "t": "4 days"}], "ans": "B"}, {"id": "im10", "skill": "multi_step", "tag": "🔢 Iowa · Multi-Step", "text": "A plant is watered every 10 days. It was first watered on Day 1, and today is Day 34. How many times has it been watered (not counting Day 1)?", "choices": [{"l": "A", "t": "2"}, {"l": "B", "t": "3"}, {"l": "C", "t": "4"}, {"l": "D", "t": "5"}], "ans": "B"}, {"id": "im11", "skill": "multi_step", "tag": "🔢 Iowa · Multi-Step", "text": "A shelf is 36 inches long. Two boxes take up 8 inches each. How many inches are left for books?", "choices": [{"l": "A", "t": "18 in"}, {"l": "B", "t": "20 in"}, {"l": "C", "t": "22 in"}, {"l": "D", "t": "24 in"}], "ans": "B"}, {"id": "im12", "skill": "multi_step", "tag": "🔢 Iowa · Multi-Step", "text": "A bag of flour weighs 9 kg. A bag of rice weighs 1.5 kg. How many bags of rice equal the flour's weight?", "choices": [{"l": "A", "t": "4"}, {"l": "B", "t": "5"}, {"l": "C", "t": "6"}, {"l": "D", "t": "7"}], "ans": "C"}, {"id": "im13", "skill": "multi_step", "tag": "🔢 Iowa · Multi-Step", "text": "Lincoln earns 5 points per spelling word and 3 points per math problem. He got 8 spelling words and 10 math problems right. What is his score?", "choices": [{"l": "A", "t": "60"}, {"l": "B", "t": "65"}, {"l": "C", "t": "70"}, {"l": "D", "t": "75"}], "ans": "C"}, {"id": "im14", "skill": "multi_step", "tag": "🔢 Iowa · Multi-Step", "text": "A chess club has 24 members. Half are boys. A third of the boys play in tournaments. How many boys play in tournaments?", "choices": [{"l": "A", "t": "3"}, {"l": "B", "t": "4"}, {"l": "C", "t": "5"}, {"l": "D", "t": "6"}], "ans": "B"}, {"id": "im15", "skill": "fractions", "tag": "½ Iowa · Fractions", "text": "Two same-size pitchers hold lemonade. One is 3/4 full. The other is 1/2 full. How much more lemonade does the first have?", "choices": [{"l": "A", "t": "1/4"}, {"l": "B", "t": "1/3"}, {"l": "C", "t": "1/2"}, {"l": "D", "t": "2/3"}], "ans": "A"}, {"id": "im16", "skill": "fractions", "tag": "½ Iowa · Fractions", "text": "Lincoln finished 2/5 of his reading on Monday and 1/5 on Tuesday. What fraction has he finished?", "choices": [{"l": "A", "t": "1/5"}, {"l": "B", "t": "2/5"}, {"l": "C", "t": "3/5"}, {"l": "D", "t": "4/5"}], "ans": "C"}, {"id": "im17", "skill": "fractions", "tag": "½ Iowa · Fractions", "text": "A bowl of popcorn is 5/6 full. Friends eat 2/6 of the bowl. What fraction is left?", "choices": [{"l": "A", "t": "1/6"}, {"l": "B", "t": "2/6"}, {"l": "C", "t": "3/6"}, {"l": "D", "t": "4/6"}], "ans": "C"}, {"id": "im18", "skill": "fractions", "tag": "½ Iowa · Fractions", "text": "Which fraction is greater: 3/4 or 5/8?", "choices": [{"l": "A", "t": "5/8, because 8 > 4"}, {"l": "B", "t": "3/4, because it equals 6/8"}, {"l": "C", "t": "They are equal"}, {"l": "D", "t": "Cannot compare"}], "ans": "B"}, {"id": "im19", "skill": "fractions", "tag": "½ Iowa · Fractions", "text": "A baker has 1 and 1/3 cups of flour. The baker uses 2/3 of a cup. How much is left?", "choices": [{"l": "A", "t": "1/3"}, {"l": "B", "t": "2/3"}, {"l": "C", "t": "1"}, {"l": "D", "t": "1 and 2/3"}], "ans": "B"}, {"id": "im20", "skill": "fractions", "tag": "½ Iowa · Fractions", "text": "A tree grew 3/10 of a meter in the first year and 4/10 of a meter the second. How much total growth?", "choices": [{"l": "A", "t": "1/10 m"}, {"l": "B", "t": "7/10 m"}, {"l": "C", "t": "7/20 m"}, {"l": "D", "t": "12/10 m"}], "ans": "B"}, {"id": "im21", "skill": "fractions", "tag": "½ Iowa · Fractions", "text": "If 3/8 of a class prefers soccer and 2/8 prefer basketball, what fraction prefers something else?", "choices": [{"l": "A", "t": "1/8"}, {"l": "B", "t": "2/8"}, {"l": "C", "t": "3/8"}, {"l": "D", "t": "5/8"}], "ans": "C"}, {"id": "im22", "skill": "measurement", "tag": "📏 Iowa · Measurement", "text": "A climbing wall is 6 meters tall. How many centimeters is that?", "choices": [{"l": "A", "t": "60 cm"}, {"l": "B", "t": "600 cm"}, {"l": "C", "t": "6,000 cm"}, {"l": "D", "t": "60,000 cm"}], "ans": "B"}, {"id": "im23", "skill": "measurement", "tag": "📏 Iowa · Measurement", "text": "A rain barrel holds 20 gallons. 1 gallon ≈ 3.785 liters. About how many liters is that?", "choices": [{"l": "A", "t": "About 57 L"}, {"l": "B", "t": "About 66 L"}, {"l": "C", "t": "About 76 L"}, {"l": "D", "t": "About 85 L"}], "ans": "C"}, {"id": "im24", "skill": "measurement", "tag": "📏 Iowa · Measurement", "text": "A soccer ball weighs 450 grams. There are 1,000 grams in a kilogram. How many kilograms does it weigh?", "choices": [{"l": "A", "t": "0.045 kg"}, {"l": "B", "t": "0.45 kg"}, {"l": "C", "t": "4.5 kg"}, {"l": "D", "t": "45 kg"}], "ans": "B"}, {"id": "im25", "skill": "measurement", "tag": "📏 Iowa · Measurement", "text": "A garden bed is 4 feet long and 2 feet wide. What is its area?", "choices": [{"l": "A", "t": "6 sq ft"}, {"l": "B", "t": "8 sq ft"}, {"l": "C", "t": "10 sq ft"}, {"l": "D", "t": "12 sq ft"}], "ans": "B"}, {"id": "im26", "skill": "measurement", "tag": "📏 Iowa · Measurement", "text": "A model sailboat is 18 inches long. A real sailboat is 12 feet long. How many times longer is the real sailboat? (12 in = 1 ft)", "choices": [{"l": "A", "t": "6 times"}, {"l": "B", "t": "7 times"}, {"l": "C", "t": "8 times"}, {"l": "D", "t": "9 times"}], "ans": "C"}, {"id": "im27", "skill": "measurement", "tag": "📏 Iowa · Measurement", "text": "A heating pad uses 8 watts for 6 hours. Total energy = watts × hours. How many watt-hours is that?", "choices": [{"l": "A", "t": "14 Wh"}, {"l": "B", "t": "36 Wh"}, {"l": "C", "t": "48 Wh"}, {"l": "D", "t": "56 Wh"}], "ans": "C"}, {"id": "im28", "skill": "measurement", "tag": "📏 Iowa · Measurement", "text": "The temperature at noon is 95°F. At midnight it is 75°F. What is the difference in temperature?", "choices": [{"l": "A", "t": "15°F"}, {"l": "B", "t": "20°F"}, {"l": "C", "t": "25°F"}, {"l": "D", "t": "30°F"}], "ans": "B"}], "conventions": [{"id": "cf01", "error": "pronoun", "tag": "✏️ Conventions · Pronouns", "sentence": "Me and my brother seen a rainbow at the park yesterday.", "corrected": "My brother and I saw a rainbow at the park yesterday."}, {"id": "cf02", "error": "pronoun", "tag": "✏️ Conventions · Pronouns", "sentence": "Him and his friend builded the volcano model for science fair.", "corrected": "He and his friend built the volcano model for the science fair."}, {"id": "cf03", "error": "pronoun", "tag": "✏️ Conventions · Pronouns", "sentence": "The teacher gave my sister and I the star chart.", "corrected": "The teacher gave my sister and me the star chart."}, {"id": "cf04", "error": "pronoun", "tag": "✏️ Conventions · Pronouns", "sentence": "Us kids have always been interested in volcanoes.", "corrected": "We kids have always been interested in volcanoes."}, {"id": "cf05", "error": "pronoun", "tag": "✏️ Conventions · Pronouns", "sentence": "Between you and I, that blue kite is the prettiest one.", "corrected": "Between you and me, that blue kite is the prettiest one."}, {"id": "cf06", "error": "pronoun", "tag": "✏️ Conventions · Pronouns", "sentence": "Her and her grandmother found an old coin under the garden stones.", "corrected": "She and her grandmother found an old coin under the garden stones."}, {"id": "cf07", "error": "pronoun", "tag": "✏️ Conventions · Pronouns", "sentence": "The guide telled my family and I about the old lighthouse.", "corrected": "The guide told my family and me about the old lighthouse."}, {"id": "cf08", "error": "agreement", "tag": "✏️ Conventions · Agreement", "sentence": "The puppies in the big basket was sleeping under the warm blanket.", "corrected": "The puppies in the big basket were sleeping under the warm blanket."}, {"id": "cf09", "error": "agreement", "tag": "✏️ Conventions · Agreement", "sentence": "Neither the coach nor the players was ready for the rain.", "corrected": "Neither the coach nor the players were ready for the rain."}, {"id": "cf10", "error": "agreement", "tag": "✏️ Conventions · Agreement", "sentence": "The stack of library books were sitting on the kitchen table.", "corrected": "The stack of library books was sitting on the kitchen table."}, {"id": "cf11", "error": "agreement", "tag": "✏️ Conventions · Agreement", "sentence": "Every one of the eggs have a unique shell pattern.", "corrected": "Every one of the eggs has a unique shell pattern."}, {"id": "cf12", "error": "agreement", "tag": "✏️ Conventions · Agreement", "sentence": "The color of the maple leaves change every fall.", "corrected": "The color of the maple leaves changes every fall."}, {"id": "cf13", "error": "agreement", "tag": "✏️ Conventions · Agreement", "sentence": "Either the drummer or the singers needs a bigger stage.", "corrected": "Either the drummer or the singers need a bigger stage."}, {"id": "cf14", "error": "agreement", "tag": "✏️ Conventions · Agreement", "sentence": "The results of the experiment shows that bean plants grow toward light.", "corrected": "The results of the experiment show that bean plants grow toward light."}, {"id": "cf15", "error": "comma", "tag": "✏️ Conventions · Commas", "sentence": "Dark storm clouds gathered over the hills and then heavy rain poured down on the soccer field.", "corrected": "Dark storm clouds gathered over the hills, and then heavy rain poured down on the soccer field."}, {"id": "cf16", "error": "comma", "tag": "✏️ Conventions · Commas", "sentence": "During the hot summer months our garden grows tomatoes peppers and other vegetables.", "corrected": "During the hot summer months, our garden grows tomatoes, peppers, and other vegetables."}, {"id": "cf17", "error": "comma", "tag": "✏️ Conventions · Commas", "sentence": "Although sound cannot travel through space astronauts can talk by radio.", "corrected": "Although sound cannot travel through space, astronauts can talk by radio."}, {"id": "cf18", "error": "comma", "tag": "✏️ Conventions · Commas", "sentence": "My neighbor loves baseball but he has never seen a game in person.", "corrected": "My neighbor loves baseball, but he has never seen a game in person."}, {"id": "cf19", "error": "comma", "tag": "✏️ Conventions · Commas", "sentence": "The chef tasted the soup stirred it and added more salt.", "corrected": "The chef tasted the soup, stirred it, and added more salt."}, {"id": "cf20", "error": "comma", "tag": "✏️ Conventions · Commas", "sentence": "After a long afternoon of steady rain the garden looked greener than before.", "corrected": "After a long afternoon of steady rain, the garden looked greener than before."}, {"id": "cf21", "error": "comma", "tag": "✏️ Conventions · Commas", "sentence": "Our town's mayor who used to be a teacher visited our class.", "corrected": "Our town's mayor, who used to be a teacher, visited our class."}, {"id": "cf22", "error": "apostrophe", "tag": "✏️ Conventions · Apostrophes", "sentence": "The owls eyes are its most noticeable feature.", "corrected": "The owl's eyes are its most noticeable feature."}, {"id": "cf23", "error": "apostrophe", "tag": "✏️ Conventions · Apostrophes", "sentence": "Its very unusual for our team to lose its first game two years in a row.", "corrected": "It's very unusual for our team to lose its first game two years in a row."}, {"id": "cf24", "error": "apostrophe", "tag": "✏️ Conventions · Apostrophes", "sentence": "One scientists findings were published in the magazines latest issue.", "corrected": "One scientist's findings were published in the magazine's latest issue."}, {"id": "cf25", "error": "apostrophe", "tag": "✏️ Conventions · Apostrophes", "sentence": "The museums space exhibit doesnt open until 10:00 AM on weekdays.", "corrected": "The museum's space exhibit doesn't open until 10:00 AM on weekdays."}, {"id": "cf26", "error": "apostrophe", "tag": "✏️ Conventions · Apostrophes", "sentence": "Grandpas favorite thing about thunderstorms is how they're so loud and bright.", "corrected": "Grandpa's favorite thing about thunderstorms is how they're so loud and bright."}, {"id": "cf27", "error": "apostrophe", "tag": "✏️ Conventions · Apostrophes", "sentence": "We loved the Ferris wheel because its lights were so bright that we couldnt stop looking.", "corrected": "We loved the Ferris wheel because its lights were so bright that we couldn't stop looking."}, {"id": "cf28", "error": "apostrophe", "tag": "✏️ Conventions · Apostrophes", "sentence": "The two teams locker rooms are side by side in the basement.", "corrected": "The two teams' locker rooms are side by side in the basement."}], "words": [{"id": "w01", "word": "strain", "pos": "verb / noun", "def": "To push or pull with all your effort; also a particular type or variety of something.", "ex1": "He had to <strong>strain</strong> to lift the heavy cage.", "ex2": "Scientists discovered a new <strong>strain</strong> of bacteria in the cave."}, {"id": "w02", "word": "trait", "pos": "noun", "def": "A quality or feature that makes a person, animal, or thing what it is.", "ex1": "Patience is a useful <strong>trait</strong> for a gardener.", "ex2": "Her most admirable <strong>trait</strong> is her curiosity."}, {"id": "w03", "word": "obtain", "pos": "verb", "def": "To get or acquire something, usually through effort.", "ex1": "The explorers had to <strong>obtain</strong> fresh water before crossing the desert.", "ex2": "You must <strong>obtain</strong> permission before borrowing equipment."}, {"id": "w04", "word": "sustain", "pos": "verb", "def": "To keep something going over a long period; to support or nourish.", "ex1": "Solar panels help <strong>sustain</strong> power on the space station.", "ex2": "She worked hard to <strong>sustain</strong> her focus during the long exam."}, {"id": "w05", "word": "contain", "pos": "verb", "def": "To hold something within limits; to include or consist of.", "ex1": "The fence must safely <strong>contain</strong> the goats in the pasture.", "ex2": "This chapter will <strong>contain</strong> everything you need to know."}, {"id": "w06", "word": "convey", "pos": "verb", "def": "To carry or transport something; to communicate a feeling or idea.", "ex1": "A smile can <strong>convey</strong> more than a long speech.", "ex2": "His letter tried to <strong>convey</strong> how much he appreciated her help."}, {"id": "w07", "word": "display", "pos": "verb / noun", "def": "To show something openly; the act of showing something.", "ex1": "The peacock will <strong>display</strong> its tail feathers to attract a mate.", "ex2": "The library's <strong>display</strong> of old maps drew a large crowd."}, {"id": "w08", "word": "retreat", "pos": "verb / noun", "def": "To move back or withdraw from a difficult situation.", "ex1": "When the storm rolled in, the hikers chose to <strong>retreat</strong> to the cabin.", "ex2": "The army's <strong>retreat</strong> saved many lives."}, {"id": "w09", "word": "reveal", "pos": "verb", "def": "To make something known that was hidden or unknown.", "ex1": "A clear night can <strong>reveal</strong> thousands of stars.", "ex2": "The letter will <strong>reveal</strong> the answer at the end."}, {"id": "w10", "word": "appeal", "pos": "verb / noun", "def": "To attract or interest someone; a request for something important.", "ex1": "Bright, simple pictures <strong>appeal</strong> to young readers.", "ex2": "Her <strong>appeal</strong> for help finally got a response."}, {"id": "w11", "word": "defeat", "pos": "verb / noun", "def": "To win against an opponent; the state of having lost.", "ex1": "Even after one <strong>defeat</strong>, she kept practicing her math facts.", "ex2": "The underdog team managed to <strong>defeat</strong> the champions in overtime."}, {"id": "w12", "word": "compete", "pos": "verb", "def": "To strive against others to achieve the same goal.", "ex1": "Dozens of bakers <strong>compete</strong> for a ribbon at the county fair.", "ex2": "She trains every day so she can <strong>compete</strong> at the state level."}, {"id": "w13", "word": "extreme", "pos": "adjective", "def": "At the very end of a scale; much more than usual.", "ex1": "Camels can survive in <strong>extreme</strong> desert heat.", "ex2": "The storm brought <strong>extreme</strong> cold to the region overnight."}, {"id": "w14", "word": "supreme", "pos": "adjective", "def": "Highest in rank, power, or quality; the very best.", "ex1": "The emperor held <strong>supreme</strong> power over the ancient empire.", "ex2": "She put forth <strong>supreme</strong> effort on the final test."}, {"id": "w15", "word": "sway", "pos": "verb / noun", "def": "To move slowly back and forth; to influence someone's opinion.", "ex1": "Tall palm trees <strong>sway</strong> in the ocean breeze.", "ex2": "His calm speech began to <strong>sway</strong> even his critics."}, {"id": "w16", "word": "spray", "pos": "verb / noun", "def": "To scatter liquid in tiny drops; a stream of fine drops.", "ex1": "The fire hose can <strong>spray</strong> water higher than the roof.", "ex2": "A light <strong>spray</strong> of mist keeps the ferns green."}, {"id": "w17", "word": "betray", "pos": "verb", "def": "To be disloyal; or to accidentally reveal something.", "ex1": "A single giggle can <strong>betray</strong> where a hide-and-seek player is hiding.", "ex2": "He tried to stay calm, but his voice <strong>betrayed</strong> his nerves."}, {"id": "w18", "word": "detail", "pos": "noun / verb", "def": "A small but important piece of information or part of something.", "ex1": "Every <strong>detail</strong> on the old map helped the sailors find the harbor.", "ex2": "The author used precise <strong>detail</strong> to bring the jungle to life."}, {"id": "w19", "word": "approach", "pos": "verb / noun", "def": "To come near to something; a method or way of doing something.", "ex1": "The sailors watched the storm <strong>approach</strong> from the west.", "ex2": "A patient <strong>approach</strong> works best when training a nervous animal."}, {"id": "w20", "word": "throat", "pos": "noun", "def": "The passage in your neck used for breathing, swallowing, and speaking.", "ex1": "The singer sipped warm tea to soothe a sore <strong>throat</strong>.", "ex2": "She had to clear her <strong>throat</strong> before answering the question."}, {"id": "w21", "word": "boast", "pos": "verb / noun", "def": "To brag or talk too proudly about yourself.", "ex1": "Good winners do not <strong>boast</strong> after a game.", "ex2": "It's better to let your work speak than to <strong>boast</strong> about it."}, {"id": "w22", "word": "coast", "pos": "verb / noun", "def": "Land that meets the sea; also to glide along without effort.", "ex1": "Lighthouses guide ships along the rocky <strong>coast</strong>.", "ex2": "She finished early and let herself <strong>coast</strong> through the last problems."}, {"id": "w23", "word": "plain", "pos": "adjective / noun", "def": "Simple, without decoration; or a large flat area of open land.", "ex1": "The cake was <strong>plain</strong>, with no frosting or sprinkles.", "ex2": "The great <strong>plain</strong> stretched as far as the eye could see."}, {"id": "w24", "word": "await", "pos": "verb", "def": "To wait for something that is coming; to be in store for someone.", "ex1": "Fans <strong>await</strong> the first pitch of the season every spring.", "ex2": "A big surprise <strong>awaits</strong> you at the end of the chapter."}, {"id": "w25", "word": "grain", "pos": "noun", "def": "A small, hard seed; also the pattern of lines in wood or stone.", "ex1": "Sand is made of millions of tiny <strong>grains</strong> of rock.", "ex2": "The <strong>grain</strong> of the wood made each board look unique."}, {"id": "w26", "word": "claim", "pos": "verb / noun", "def": "To say something is yours or that something is true; the statement itself.", "ex1": "The explorers planted a flag to <strong>claim</strong> the island.", "ex2": "His <strong>claim</strong> about the world record needs to be verified."}, {"id": "w27", "word": "complete", "pos": "adjective / verb", "def": "Whole, with nothing missing; to finish something fully.", "ex1": "A <strong>complete</strong> puzzle has every piece in its place.", "ex2": "You must <strong>complete</strong> every problem before turning in the test."}, {"id": "w28", "word": "repeat", "pos": "verb / noun", "def": "To do or say something again.", "ex1": "The chorus will <strong>repeat</strong> the last line two more times.", "ex2": "Practice means you <strong>repeat</strong> the skill until it becomes automatic."}], "fallback_passages": [{"week": 0, "tag": "🐍 CogAT · Verbal Battery · Reading", "lexile_note": "~800L", "html": "Most people think of crows as noisy and <em>indifferent</em> birds, but scientists who watch them closely describe something more interesting. Crows appear to <em>distinguish</em> between human faces — they remember people who treated them badly and scold them for years. Young crows are known for playful <em>theatrics</em>: they slide down snowy rooftops, hang upside down from wires, and toss twigs to one another, as if putting on a show. Even the rhythm of a crow's call is <em>meaningful</em> — a few slow caws keep the group in touch, while a burst of harsh calls gathers the flock to chase off an owl. These behaviors suggest that crows respond to their world in ways that reward patient observation.", "q1_stem": "What does <em>theatrics</em> most likely mean here?", "q1": [{"l": "A", "t": "dangerous attacks"}, {"l": "B", "t": "dramatic behavior"}, {"l": "C", "t": "silent movement"}, {"l": "D", "t": "hiding from danger"}], "q1_ans": "B", "q2_stem": "What is the main point of this passage?", "q2": [{"l": "A", "t": "Crows are the smartest birds in the world"}, {"l": "B", "t": "Crows behave in more complex ways than most people expect"}, {"l": "C", "t": "Crows use their calls mainly to find food"}, {"l": "D", "t": "People should not be afraid of crows"}], "q2_ans": "B"}, {"week": 0, "tag": "🐍 CogAT · Verbal Battery · Reading", "lexile_note": "~820L", "html": "When a dog learns a new trick, its body language reveals far more than whether it understands. A dog's <em>signals</em> show how the lesson is going — a relaxed dog with a loose, wagging tail is usually ready to learn, while one that yawns, licks its lips, or looks away is often stressed or worn out. A calm, curious dog is far more <em>receptive</em> to new commands, so good trainers keep lessons to just a few minutes and end each one with an easy success. Trainers also watch closely: a quick, eager response means the length of the lesson is <em>optimal</em>, while a dog that wanders off in the middle of a lesson is usually a sign that lessons need to be shorter.", "q1_stem": "What does <em>receptive</em> most likely mean in this passage?", "q1": [{"l": "A", "t": "open and willing"}, {"l": "B", "t": "aggressive and alert"}, {"l": "C", "t": "hungry and searching"}, {"l": "D", "t": "slow and tired"}], "q1_ans": "A", "q2_stem": "According to the passage, what does it usually mean when a dog wanders off in the middle of a lesson?", "q2": [{"l": "A", "t": "The dog is ready to learn a harder trick"}, {"l": "B", "t": "The dog has already learned the trick"}, {"l": "C", "t": "The lessons need to be shorter"}, {"l": "D", "t": "The dog is about to eat"}], "q2_ans": "C"}, {"week": 0, "tag": "🐍 CogAT · Verbal Battery · Reading", "lexile_note": "~840L", "html": "Most telescopes collect visible light, the kind our eyes can see. One large space telescope, launched in 2021, detects <em>infrared radiation</em> instead — light that warm objects give off but human eyes cannot see. This gives the telescope a major <em>advantage</em> when studying newborn stars, which are often hidden inside thick clouds of dust that block visible light. Infrared light passes through much of that dust, so the telescope can photograph stars that visible-light telescopes cannot see at all. Its main mirror is made of 18 gold-coated pieces that must line up to within a tiny fraction of the width of a human hair, making it one of the most <em>precise</em> instruments ever sent into space.", "q1_stem": "What does <em>precise</em> mean as used in the passage?", "q1": [{"l": "A", "t": "large and powerful"}, {"l": "B", "t": "exactly accurate"}, {"l": "C", "t": "fast and efficient"}, {"l": "D", "t": "easy to understand"}], "q1_ans": "B", "q2_stem": "Why does this telescope have an advantage when studying newborn stars?", "q2": [{"l": "A", "t": "It is closer to the stars than other telescopes"}, {"l": "B", "t": "It takes pictures faster than other telescopes"}, {"l": "C", "t": "It can detect light that passes through the dust around them"}, {"l": "D", "t": "It works only at night when the sky is dark"}], "q2_ans": "C"}]}, "iowa_default": {"test_date": "March 2026", "iowa": [{"subject": "Conventions", "ge": "2.9", "npr": "12th", "flag": "focus"}, {"subject": "Reading", "ge": "3.7", "npr": "27th", "flag": "growing"}, {"subject": "Computation", "ge": "4.6", "npr": "44th", "flag": "building"}, {"subject": "Mathematics", "ge": "5.8", "npr": "70th", "flag": "strong"}, {"subject": "Vocabulary", "ge": "8.0", "npr": "97th", "flag": "elite"}], "cogat": {"verbal": "90th", "quantitative": "31st", "nonverbal": "38th"}}}; // {banks:{cogat_verbal,iowa_math,conventions,words,fallback_passages}, iowa_default}
+  var LINCOLN_DATA = {"banks": {"cogat_verbal": [{"id": "cv01", "tag": "🐍 CogAT · Verbal Analogy", "text": "BARK is to TREE as PEEL is to ___", "choices": [{"l": "A", "t": "knife"}, {"l": "B", "t": "orange"}, {"l": "C", "t": "seed"}, {"l": "D", "t": "juice"}], "ans": "B"}, {"id": "cv02", "tag": "🐍 CogAT · Verbal Analogy", "text": "WATER is to HOSE as INK is to ___", "choices": [{"l": "A", "t": "paper"}, {"l": "B", "t": "pen"}, {"l": "C", "t": "color"}, {"l": "D", "t": "write"}], "ans": "B"}, {"id": "cv03", "tag": "🐍 CogAT · Verbal Analogy", "text": "HIBERNATE is to BEAR as MIGRATE is to ___", "choices": [{"l": "A", "t": "squirrel"}, {"l": "B", "t": "frog"}, {"l": "C", "t": "bird"}, {"l": "D", "t": "worm"}], "ans": "C"}, {"id": "cv04", "tag": "🐍 CogAT · Verbal Analogy", "text": "PRUNE is to TREE as TRIM is to ___", "choices": [{"l": "A", "t": "shell"}, {"l": "B", "t": "hair"}, {"l": "C", "t": "roots"}, {"l": "D", "t": "color"}], "ans": "B"}, {"id": "cv05", "tag": "🐍 CogAT · Verbal Analogy", "text": "CHEER is to EXCITEMENT as WAIL is to ___", "choices": [{"l": "A", "t": "singing"}, {"l": "B", "t": "grief"}, {"l": "C", "t": "sleep"}, {"l": "D", "t": "joy"}], "ans": "B"}, {"id": "cv06", "tag": "🐍 CogAT · Verbal Analogy", "text": "FREEZING is to ICE as BOILING is to ___", "choices": [{"l": "A", "t": "water"}, {"l": "B", "t": "steam"}, {"l": "C", "t": "cold"}, {"l": "D", "t": "pot"}], "ans": "B"}, {"id": "cv07", "tag": "🐍 CogAT · Verbal Analogy", "text": "GOALIE is to BLOCK as STRIKER is to ___", "choices": [{"l": "A", "t": "pass"}, {"l": "B", "t": "defend"}, {"l": "C", "t": "score"}, {"l": "D", "t": "tackle"}], "ans": "C"}, {"id": "cv08", "tag": "🐍 CogAT · Verbal Analogy", "text": "PRACTICE is to IMPROVE as REST is to ___", "choices": [{"l": "A", "t": "hurry"}, {"l": "B", "t": "stop"}, {"l": "C", "t": "recover"}, {"l": "D", "t": "win"}], "ans": "C"}, {"id": "cv09", "tag": "🐍 CogAT · Verbal Analogy", "text": "EGG is to HATCH as SEED is to ___", "choices": [{"l": "A", "t": "wilt"}, {"l": "B", "t": "dry"}, {"l": "C", "t": "water"}, {"l": "D", "t": "sprout"}], "ans": "D"}, {"id": "cv10", "tag": "🐍 CogAT · Verbal Analogy", "text": "AQUATIC is to WATER as TERRESTRIAL is to ___", "choices": [{"l": "A", "t": "sky"}, {"l": "B", "t": "sea"}, {"l": "C", "t": "land"}, {"l": "D", "t": "moon"}], "ans": "C"}, {"id": "cv11", "tag": "🐍 CogAT · Verbal Analogy", "text": "ROCKY is to MARS as GASEOUS is to ___", "choices": [{"l": "A", "t": "Moon"}, {"l": "B", "t": "Earth"}, {"l": "C", "t": "Mercury"}, {"l": "D", "t": "Jupiter"}], "ans": "D"}, {"id": "cv12", "tag": "🐍 CogAT · Verbal Analogy", "text": "HAMMER is to POUND as SAW is to ___", "choices": [{"l": "A", "t": "nail"}, {"l": "B", "t": "sand"}, {"l": "C", "t": "cut"}, {"l": "D", "t": "measure"}], "ans": "C"}, {"id": "cv13", "tag": "🐍 CogAT · Verbal Analogy", "text": "MARATHON is to ENDURANCE as SPRINT is to ___", "choices": [{"l": "A", "t": "rest"}, {"l": "B", "t": "speed"}, {"l": "C", "t": "distance"}, {"l": "D", "t": "finish"}], "ans": "B"}, {"id": "cv14", "tag": "🐍 CogAT · Verbal Analogy", "text": "TONGUE is to TASTE as EAR is to ___", "choices": [{"l": "A", "t": "smell"}, {"l": "B", "t": "see"}, {"l": "C", "t": "hear"}, {"l": "D", "t": "feel"}], "ans": "C"}, {"id": "cv15", "tag": "🐍 CogAT · Verbal Analogy", "text": "SKELETON is to BONES as FOREST is to ___", "choices": [{"l": "A", "t": "leaves"}, {"l": "B", "t": "roots"}, {"l": "C", "t": "trees"}, {"l": "D", "t": "branches"}], "ans": "C"}, {"id": "cv16", "tag": "🐍 CogAT · Verbal Analogy", "text": "HELMET is to PROTECT as MAP is to ___", "choices": [{"l": "A", "t": "hide"}, {"l": "B", "t": "guide"}, {"l": "C", "t": "fold"}, {"l": "D", "t": "draw"}], "ans": "B"}, {"id": "cv17", "tag": "🐍 CogAT · Verbal Analogy", "text": "SHEEP is to WOOL as DUCK is to ___", "choices": [{"l": "A", "t": "claws"}, {"l": "B", "t": "feathers"}, {"l": "C", "t": "fur"}, {"l": "D", "t": "shell"}], "ans": "B"}, {"id": "cv18", "tag": "🐍 CogAT · Verbal Analogy", "text": "ONION is to TEARS as PEPPER is to ___", "choices": [{"l": "A", "t": "salt"}, {"l": "B", "t": "sneeze"}, {"l": "C", "t": "soup"}, {"l": "D", "t": "spice"}], "ans": "B"}, {"id": "cv19", "tag": "🐍 CogAT · Verbal Analogy", "text": "CAREFUL is to SAFE as CARELESS is to ___", "choices": [{"l": "A", "t": "quiet"}, {"l": "B", "t": "risky"}, {"l": "C", "t": "hidden"}, {"l": "D", "t": "slow"}], "ans": "B"}, {"id": "cv20", "tag": "🐍 CogAT · Verbal Analogy", "text": "DESERT is to HOT as TUNDRA is to ___", "choices": [{"l": "A", "t": "cold"}, {"l": "B", "t": "wet"}, {"l": "C", "t": "green"}, {"l": "D", "t": "flat"}], "ans": "A"}, {"id": "cv21", "tag": "🐍 CogAT · Verbal Analogy", "text": "SHRUG is to SHOULDERS as NOD is to ___", "choices": [{"l": "A", "t": "arm"}, {"l": "B", "t": "ear"}, {"l": "C", "t": "nose"}, {"l": "D", "t": "head"}], "ans": "D"}, {"id": "cv22", "tag": "🐍 CogAT · Verbal Analogy", "text": "PEAK is to TOP as FOUNDATION is to ___", "choices": [{"l": "A", "t": "bottom"}, {"l": "B", "t": "roof"}, {"l": "C", "t": "middle"}, {"l": "D", "t": "side"}], "ans": "A"}, {"id": "cv23", "tag": "🐍 CogAT · Verbal Analogy", "text": "SPONGE is to ABSORB as MIRROR is to ___", "choices": [{"l": "A", "t": "hide"}, {"l": "B", "t": "shine"}, {"l": "C", "t": "reflect"}, {"l": "D", "t": "break"}], "ans": "C"}, {"id": "cv24", "tag": "🐍 CogAT · Verbal Analogy", "text": "TAKE OFF is to RUNWAY as LIFT OFF is to ___", "choices": [{"l": "A", "t": "open air"}, {"l": "B", "t": "night sky"}, {"l": "C", "t": "rocket ship"}, {"l": "D", "t": "launch pad"}], "ans": "D"}], "iowa_math": [{"id": "im01", "skill": "elapsed_time", "tag": "🕐 Iowa · Elapsed Time", "text": "A soccer game lasted from 6:45 PM to 8:20 PM. How long did it last?", "choices": [{"l": "A", "t": "1 hr 15 min"}, {"l": "B", "t": "1 hr 35 min"}, {"l": "C", "t": "1 hr 45 min"}, {"l": "D", "t": "2 hr 20 min"}], "ans": "B"}, {"id": "im02", "skill": "elapsed_time", "tag": "🕐 Iowa · Elapsed Time", "text": "Lincoln starts reading at 10:15 AM and stops at 11:50 AM. How long did he read?", "choices": [{"l": "A", "t": "1 hr 25 min"}, {"l": "B", "t": "1 hr 35 min"}, {"l": "C", "t": "1 hr 45 min"}, {"l": "D", "t": "2 hr 5 min"}], "ans": "B"}, {"id": "im03", "skill": "elapsed_time", "tag": "🕐 Iowa · Elapsed Time", "text": "A hike began at 2:30 PM and finished at 5:05 PM. How long did it take?", "choices": [{"l": "A", "t": "2 hr 15 min"}, {"l": "B", "t": "2 hr 25 min"}, {"l": "C", "t": "2 hr 35 min"}, {"l": "D", "t": "2 hr 45 min"}], "ans": "C"}, {"id": "im04", "skill": "elapsed_time", "tag": "🕐 Iowa · Elapsed Time", "text": "A science experiment starts at 9:40 AM and ends at 12:15 PM. How long does it run?", "choices": [{"l": "A", "t": "2 hr 25 min"}, {"l": "B", "t": "2 hr 35 min"}, {"l": "C", "t": "2 hr 45 min"}, {"l": "D", "t": "3 hr 15 min"}], "ans": "B"}, {"id": "im05", "skill": "elapsed_time", "tag": "🕐 Iowa · Elapsed Time", "text": "A star-watching club met from 7:55 PM to 11:10 PM. How long did they meet?", "choices": [{"l": "A", "t": "3 hr 5 min"}, {"l": "B", "t": "3 hr 15 min"}, {"l": "C", "t": "3 hr 25 min"}, {"l": "D", "t": "4 hr 5 min"}], "ans": "B"}, {"id": "im06", "skill": "elapsed_time", "tag": "🕐 Iowa · Elapsed Time", "text": "Math class begins at 10:35 AM and ends at 12:00 PM. How long is math class?", "choices": [{"l": "A", "t": "1 hr 15 min"}, {"l": "B", "t": "1 hr 25 min"}, {"l": "C", "t": "1 hr 35 min"}, {"l": "D", "t": "1 hr 45 min"}], "ans": "B"}, {"id": "im07", "skill": "elapsed_time", "tag": "🕐 Iowa · Elapsed Time", "text": "Lincoln's school day runs from 10:00 AM to 4:15 PM. How long is that?", "choices": [{"l": "A", "t": "5 hr 45 min"}, {"l": "B", "t": "6 hr 5 min"}, {"l": "C", "t": "6 hr 15 min"}, {"l": "D", "t": "6 hr 25 min"}], "ans": "C"}, {"id": "im08", "skill": "multi_step", "tag": "🔢 Iowa · Multi-Step", "text": "A music store sells 3 ukuleles for $45 each and 2 keyboards for $50 each. What is the total cost?", "choices": [{"l": "A", "t": "$215"}, {"l": "B", "t": "$235"}, {"l": "C", "t": "$295"}, {"l": "D", "t": "$315"}], "ans": "B"}, {"id": "im09", "skill": "multi_step", "tag": "🔢 Iowa · Multi-Step", "text": "Lincoln does 12 math problems per day. He has done 3 days of work. He needs 60 total. How many more days to finish?", "choices": [{"l": "A", "t": "1 day"}, {"l": "B", "t": "2 days"}, {"l": "C", "t": "3 days"}, {"l": "D", "t": "4 days"}], "ans": "B"}, {"id": "im10", "skill": "multi_step", "tag": "🔢 Iowa · Multi-Step", "text": "A plant is watered every 10 days. It was first watered on Day 1, and today is Day 34. How many times has it been watered (not counting Day 1)?", "choices": [{"l": "A", "t": "2"}, {"l": "B", "t": "3"}, {"l": "C", "t": "4"}, {"l": "D", "t": "5"}], "ans": "B"}, {"id": "im11", "skill": "multi_step", "tag": "🔢 Iowa · Multi-Step", "text": "A shelf is 36 inches long. Two boxes take up 8 inches each. How many inches are left for books?", "choices": [{"l": "A", "t": "18 in"}, {"l": "B", "t": "20 in"}, {"l": "C", "t": "22 in"}, {"l": "D", "t": "24 in"}], "ans": "B"}, {"id": "im12", "skill": "multi_step", "tag": "🔢 Iowa · Multi-Step", "text": "A bag of flour weighs 9 kg. A bag of rice weighs 1.5 kg. How many bags of rice equal the flour's weight?", "choices": [{"l": "A", "t": "4"}, {"l": "B", "t": "5"}, {"l": "C", "t": "6"}, {"l": "D", "t": "7"}], "ans": "C"}, {"id": "im13", "skill": "multi_step", "tag": "🔢 Iowa · Multi-Step", "text": "Lincoln earns 5 points per spelling word and 3 points per math problem. He got 8 spelling words and 10 math problems right. What is his score?", "choices": [{"l": "A", "t": "60"}, {"l": "B", "t": "65"}, {"l": "C", "t": "70"}, {"l": "D", "t": "75"}], "ans": "C"}, {"id": "im14", "skill": "multi_step", "tag": "🔢 Iowa · Multi-Step", "text": "A chess club has 24 members. Half are boys. A third of the boys play in tournaments. How many boys play in tournaments?", "choices": [{"l": "A", "t": "3"}, {"l": "B", "t": "4"}, {"l": "C", "t": "5"}, {"l": "D", "t": "6"}], "ans": "B"}, {"id": "im15", "skill": "fractions", "tag": "½ Iowa · Fractions", "text": "Two same-size pitchers hold lemonade. One is 3/4 full. The other is 1/2 full. How much more lemonade does the first have?", "choices": [{"l": "A", "t": "1/4"}, {"l": "B", "t": "1/3"}, {"l": "C", "t": "1/2"}, {"l": "D", "t": "2/3"}], "ans": "A"}, {"id": "im16", "skill": "fractions", "tag": "½ Iowa · Fractions", "text": "Lincoln finished 2/5 of his reading on Monday and 1/5 on Tuesday. What fraction has he finished?", "choices": [{"l": "A", "t": "1/5"}, {"l": "B", "t": "2/5"}, {"l": "C", "t": "3/5"}, {"l": "D", "t": "4/5"}], "ans": "C"}, {"id": "im17", "skill": "fractions", "tag": "½ Iowa · Fractions", "text": "A bowl of popcorn is 5/6 full. Friends eat 2/6 of the bowl. What fraction is left?", "choices": [{"l": "A", "t": "1/6"}, {"l": "B", "t": "2/6"}, {"l": "C", "t": "3/6"}, {"l": "D", "t": "4/6"}], "ans": "C"}, {"id": "im18", "skill": "fractions", "tag": "½ Iowa · Fractions", "text": "Which fraction is greater: 3/4 or 5/8?", "choices": [{"l": "A", "t": "5/8, because 8 > 4"}, {"l": "B", "t": "3/4, because it equals 6/8"}, {"l": "C", "t": "They are equal"}, {"l": "D", "t": "Cannot compare"}], "ans": "B"}, {"id": "im19", "skill": "fractions", "tag": "½ Iowa · Fractions", "text": "A baker has 1 and 1/3 cups of flour. The baker uses 2/3 of a cup. How much is left?", "choices": [{"l": "A", "t": "1/3"}, {"l": "B", "t": "2/3"}, {"l": "C", "t": "1"}, {"l": "D", "t": "1 and 2/3"}], "ans": "B"}, {"id": "im20", "skill": "fractions", "tag": "½ Iowa · Fractions", "text": "A tree grew 3/10 of a meter in the first year and 4/10 of a meter the second. How much total growth?", "choices": [{"l": "A", "t": "1/10 m"}, {"l": "B", "t": "7/10 m"}, {"l": "C", "t": "7/20 m"}, {"l": "D", "t": "12/10 m"}], "ans": "B"}, {"id": "im21", "skill": "fractions", "tag": "½ Iowa · Fractions", "text": "If 3/8 of a class prefers soccer and 2/8 prefer basketball, what fraction prefers something else?", "choices": [{"l": "A", "t": "1/8"}, {"l": "B", "t": "2/8"}, {"l": "C", "t": "3/8"}, {"l": "D", "t": "5/8"}], "ans": "C"}, {"id": "im22", "skill": "measurement", "tag": "📏 Iowa · Measurement", "text": "A climbing wall is 6 meters tall. How many centimeters is that?", "choices": [{"l": "A", "t": "60 cm"}, {"l": "B", "t": "600 cm"}, {"l": "C", "t": "6,000 cm"}, {"l": "D", "t": "60,000 cm"}], "ans": "B"}, {"id": "im23", "skill": "measurement", "tag": "📏 Iowa · Measurement", "text": "A rain barrel holds 20 gallons. 1 gallon ≈ 3.785 liters. About how many liters is that?", "choices": [{"l": "A", "t": "About 57 L"}, {"l": "B", "t": "About 66 L"}, {"l": "C", "t": "About 76 L"}, {"l": "D", "t": "About 85 L"}], "ans": "C"}, {"id": "im24", "skill": "measurement", "tag": "📏 Iowa · Measurement", "text": "A soccer ball weighs 450 grams. There are 1,000 grams in a kilogram. How many kilograms does it weigh?", "choices": [{"l": "A", "t": "0.045 kg"}, {"l": "B", "t": "0.45 kg"}, {"l": "C", "t": "4.5 kg"}, {"l": "D", "t": "45 kg"}], "ans": "B"}, {"id": "im25", "skill": "measurement", "tag": "📏 Iowa · Measurement", "text": "A garden bed is 4 feet long and 2 feet wide. What is its area?", "choices": [{"l": "A", "t": "6 sq ft"}, {"l": "B", "t": "8 sq ft"}, {"l": "C", "t": "10 sq ft"}, {"l": "D", "t": "12 sq ft"}], "ans": "B"}, {"id": "im26", "skill": "measurement", "tag": "📏 Iowa · Measurement", "text": "A model sailboat is 18 inches long. A real sailboat is 12 feet long. How many times longer is the real sailboat? (12 in = 1 ft)", "choices": [{"l": "A", "t": "6 times"}, {"l": "B", "t": "7 times"}, {"l": "C", "t": "8 times"}, {"l": "D", "t": "9 times"}], "ans": "C"}, {"id": "im27", "skill": "measurement", "tag": "📏 Iowa · Measurement", "text": "A heating pad uses 8 watts for 6 hours. Total energy = watts × hours. How many watt-hours is that?", "choices": [{"l": "A", "t": "14 Wh"}, {"l": "B", "t": "36 Wh"}, {"l": "C", "t": "48 Wh"}, {"l": "D", "t": "56 Wh"}], "ans": "C"}, {"id": "im28", "skill": "measurement", "tag": "📏 Iowa · Measurement", "text": "The temperature at noon is 95°F. At midnight it is 75°F. What is the difference in temperature?", "choices": [{"l": "A", "t": "15°F"}, {"l": "B", "t": "20°F"}, {"l": "C", "t": "25°F"}, {"l": "D", "t": "30°F"}], "ans": "B"}], "conventions": [{"id": "cf01", "error": "pronoun", "tag": "✏️ Conventions · Pronouns", "sentence": "Me and my brother seen a rainbow at the park yesterday.", "corrected": "My brother and I saw a rainbow at the park yesterday."}, {"id": "cf02", "error": "pronoun", "tag": "✏️ Conventions · Pronouns", "sentence": "Him and his friend builded the volcano model for science fair.", "corrected": "He and his friend built the volcano model for the science fair."}, {"id": "cf03", "error": "pronoun", "tag": "✏️ Conventions · Pronouns", "sentence": "The teacher gave my sister and I the star chart.", "corrected": "The teacher gave my sister and me the star chart."}, {"id": "cf04", "error": "pronoun", "tag": "✏️ Conventions · Pronouns", "sentence": "Us kids have always been interested in volcanoes.", "corrected": "We kids have always been interested in volcanoes."}, {"id": "cf05", "error": "pronoun", "tag": "✏️ Conventions · Pronouns", "sentence": "Between you and I, that blue kite is the prettiest one.", "corrected": "Between you and me, that blue kite is the prettiest one."}, {"id": "cf06", "error": "pronoun", "tag": "✏️ Conventions · Pronouns", "sentence": "Her and her grandmother found an old coin under the garden stones.", "corrected": "She and her grandmother found an old coin under the garden stones."}, {"id": "cf07", "error": "pronoun", "tag": "✏️ Conventions · Pronouns", "sentence": "The guide telled my family and I about the old lighthouse.", "corrected": "The guide told my family and me about the old lighthouse."}, {"id": "cf08", "error": "agreement", "tag": "✏️ Conventions · Agreement", "sentence": "The puppies in the big basket was sleeping under the warm blanket.", "corrected": "The puppies in the big basket were sleeping under the warm blanket."}, {"id": "cf09", "error": "agreement", "tag": "✏️ Conventions · Agreement", "sentence": "Neither the coach nor the players was ready for the rain.", "corrected": "Neither the coach nor the players were ready for the rain."}, {"id": "cf10", "error": "agreement", "tag": "✏️ Conventions · Agreement", "sentence": "The stack of library books were sitting on the kitchen table.", "corrected": "The stack of library books was sitting on the kitchen table."}, {"id": "cf11", "error": "agreement", "tag": "✏️ Conventions · Agreement", "sentence": "Every one of the eggs have a unique shell pattern.", "corrected": "Every one of the eggs has a unique shell pattern."}, {"id": "cf12", "error": "agreement", "tag": "✏️ Conventions · Agreement", "sentence": "The color of the maple leaves change every fall.", "corrected": "The color of the maple leaves changes every fall."}, {"id": "cf13", "error": "agreement", "tag": "✏️ Conventions · Agreement", "sentence": "Either the drummer or the singers needs a bigger stage.", "corrected": "Either the drummer or the singers need a bigger stage."}, {"id": "cf14", "error": "agreement", "tag": "✏️ Conventions · Agreement", "sentence": "The results of the experiment shows that bean plants grow toward light.", "corrected": "The results of the experiment show that bean plants grow toward light."}, {"id": "cf15", "error": "comma", "tag": "✏️ Conventions · Commas", "sentence": "Dark storm clouds gathered over the hills and then heavy rain poured down on the soccer field.", "corrected": "Dark storm clouds gathered over the hills, and then heavy rain poured down on the soccer field."}, {"id": "cf16", "error": "comma", "tag": "✏️ Conventions · Commas", "sentence": "During the hot summer months our garden grows tomatoes peppers and other vegetables.", "corrected": "During the hot summer months, our garden grows tomatoes, peppers, and other vegetables."}, {"id": "cf17", "error": "comma", "tag": "✏️ Conventions · Commas", "sentence": "Although sound cannot travel through space astronauts can talk by radio.", "corrected": "Although sound cannot travel through space, astronauts can talk by radio."}, {"id": "cf18", "error": "comma", "tag": "✏️ Conventions · Commas", "sentence": "My neighbor loves baseball but he has never seen a game in person.", "corrected": "My neighbor loves baseball, but he has never seen a game in person."}, {"id": "cf19", "error": "comma", "tag": "✏️ Conventions · Commas", "sentence": "The chef tasted the soup stirred it and added more salt.", "corrected": "The chef tasted the soup, stirred it, and added more salt."}, {"id": "cf20", "error": "comma", "tag": "✏️ Conventions · Commas", "sentence": "After a long afternoon of steady rain the garden looked greener than before.", "corrected": "After a long afternoon of steady rain, the garden looked greener than before."}, {"id": "cf21", "error": "comma", "tag": "✏️ Conventions · Commas", "sentence": "Our town's mayor who used to be a teacher visited our class.", "corrected": "Our town's mayor, who used to be a teacher, visited our class."}, {"id": "cf22", "error": "apostrophe", "tag": "✏️ Conventions · Apostrophes", "sentence": "The owls eyes are its most noticeable feature.", "corrected": "The owl's eyes are its most noticeable feature."}, {"id": "cf23", "error": "apostrophe", "tag": "✏️ Conventions · Apostrophes", "sentence": "Its very unusual for our team to lose its first game two years in a row.", "corrected": "It's very unusual for our team to lose its first game two years in a row."}, {"id": "cf24", "error": "apostrophe", "tag": "✏️ Conventions · Apostrophes", "sentence": "One scientists findings were published in the magazines latest issue.", "corrected": "One scientist's findings were published in the magazine's latest issue."}, {"id": "cf25", "error": "apostrophe", "tag": "✏️ Conventions · Apostrophes", "sentence": "The museums space exhibit doesnt open until 10:00 AM on weekdays.", "corrected": "The museum's space exhibit doesn't open until 10:00 AM on weekdays."}, {"id": "cf26", "error": "apostrophe", "tag": "✏️ Conventions · Apostrophes", "sentence": "Grandpas favorite thing about thunderstorms is how they're so loud and bright.", "corrected": "Grandpa's favorite thing about thunderstorms is how they're so loud and bright."}, {"id": "cf27", "error": "apostrophe", "tag": "✏️ Conventions · Apostrophes", "sentence": "We loved the Ferris wheel because its lights were so bright that we couldnt stop looking.", "corrected": "We loved the Ferris wheel because its lights were so bright that we couldn't stop looking."}, {"id": "cf28", "error": "apostrophe", "tag": "✏️ Conventions · Apostrophes", "sentence": "The two teams locker rooms are side by side in the basement.", "corrected": "The two teams' locker rooms are side by side in the basement."}], "words": [{"id": "w01", "word": "strain", "pos": "verb / noun", "def": "To push or pull with all your effort; also a particular type or variety of something.", "ex1": "He had to <strong>strain</strong> to lift the heavy cage.", "ex2": "Scientists discovered a new <strong>strain</strong> of bacteria in the cave."}, {"id": "w02", "word": "trait", "pos": "noun", "def": "A quality or feature that makes a person, animal, or thing what it is.", "ex1": "Patience is a useful <strong>trait</strong> for a gardener.", "ex2": "Her most admirable <strong>trait</strong> is her curiosity."}, {"id": "w03", "word": "obtain", "pos": "verb", "def": "To get or acquire something, usually through effort.", "ex1": "The explorers had to <strong>obtain</strong> fresh water before crossing the desert.", "ex2": "You must <strong>obtain</strong> permission before borrowing equipment."}, {"id": "w04", "word": "sustain", "pos": "verb", "def": "To keep something going over a long period; to support or nourish.", "ex1": "Solar panels help <strong>sustain</strong> power on the space station.", "ex2": "She worked hard to <strong>sustain</strong> her focus during the long exam."}, {"id": "w05", "word": "contain", "pos": "verb", "def": "To hold something within limits; to include or consist of.", "ex1": "The fence must safely <strong>contain</strong> the goats in the pasture.", "ex2": "This chapter will <strong>contain</strong> everything you need to know."}, {"id": "w06", "word": "convey", "pos": "verb", "def": "To carry or transport something; to communicate a feeling or idea.", "ex1": "A smile can <strong>convey</strong> more than a long speech.", "ex2": "His letter tried to <strong>convey</strong> how much he appreciated her help."}, {"id": "w07", "word": "display", "pos": "verb / noun", "def": "To show something openly; the act of showing something.", "ex1": "The peacock will <strong>display</strong> its tail feathers to attract a mate.", "ex2": "The library's <strong>display</strong> of old maps drew a large crowd."}, {"id": "w08", "word": "retreat", "pos": "verb / noun", "def": "To move back or withdraw from a difficult situation.", "ex1": "When the storm rolled in, the hikers chose to <strong>retreat</strong> to the cabin.", "ex2": "The army's <strong>retreat</strong> saved many lives."}, {"id": "w09", "word": "reveal", "pos": "verb", "def": "To make something known that was hidden or unknown.", "ex1": "A clear night can <strong>reveal</strong> thousands of stars.", "ex2": "The letter will <strong>reveal</strong> the answer at the end."}, {"id": "w10", "word": "appeal", "pos": "verb / noun", "def": "To attract or interest someone; a request for something important.", "ex1": "Bright, simple pictures <strong>appeal</strong> to young readers.", "ex2": "Her <strong>appeal</strong> for help finally got a response."}, {"id": "w11", "word": "defeat", "pos": "verb / noun", "def": "To win against an opponent; the state of having lost.", "ex1": "Even after one <strong>defeat</strong>, she kept practicing her math facts.", "ex2": "The underdog team managed to <strong>defeat</strong> the champions in overtime."}, {"id": "w12", "word": "compete", "pos": "verb", "def": "To strive against others to achieve the same goal.", "ex1": "Dozens of bakers <strong>compete</strong> for a ribbon at the county fair.", "ex2": "She trains every day so she can <strong>compete</strong> at the state level."}, {"id": "w13", "word": "extreme", "pos": "adjective", "def": "At the very end of a scale; much more than usual.", "ex1": "Camels can survive in <strong>extreme</strong> desert heat.", "ex2": "The storm brought <strong>extreme</strong> cold to the region overnight."}, {"id": "w14", "word": "supreme", "pos": "adjective", "def": "Highest in rank, power, or quality; the very best.", "ex1": "The emperor held <strong>supreme</strong> power over the ancient empire.", "ex2": "She put forth <strong>supreme</strong> effort on the final test."}, {"id": "w15", "word": "sway", "pos": "verb / noun", "def": "To move slowly back and forth; to influence someone's opinion.", "ex1": "Tall palm trees <strong>sway</strong> in the ocean breeze.", "ex2": "His calm speech began to <strong>sway</strong> even his critics."}, {"id": "w16", "word": "spray", "pos": "verb / noun", "def": "To scatter liquid in tiny drops; a stream of fine drops.", "ex1": "The fire hose can <strong>spray</strong> water higher than the roof.", "ex2": "A light <strong>spray</strong> of mist keeps the ferns green."}, {"id": "w17", "word": "betray", "pos": "verb", "def": "To be disloyal; or to accidentally reveal something.", "ex1": "A single giggle can <strong>betray</strong> where a hide-and-seek player is hiding.", "ex2": "He tried to stay calm, but his voice <strong>betrayed</strong> his nerves."}, {"id": "w18", "word": "detail", "pos": "noun / verb", "def": "A small but important piece of information or part of something.", "ex1": "Every <strong>detail</strong> on the old map helped the sailors find the harbor.", "ex2": "The author used precise <strong>detail</strong> to bring the jungle to life."}, {"id": "w19", "word": "approach", "pos": "verb / noun", "def": "To come near to something; a method or way of doing something.", "ex1": "The sailors watched the storm <strong>approach</strong> from the west.", "ex2": "A patient <strong>approach</strong> works best when training a nervous animal."}, {"id": "w20", "word": "throat", "pos": "noun", "def": "The passage in your neck used for breathing, swallowing, and speaking.", "ex1": "The singer sipped warm tea to soothe a sore <strong>throat</strong>.", "ex2": "She had to clear her <strong>throat</strong> before answering the question."}, {"id": "w21", "word": "boast", "pos": "verb / noun", "def": "To brag or talk too proudly about yourself.", "ex1": "Good winners do not <strong>boast</strong> after a game.", "ex2": "It's better to let your work speak than to <strong>boast</strong> about it."}, {"id": "w22", "word": "coast", "pos": "verb / noun", "def": "Land that meets the sea; also to glide along without effort.", "ex1": "Lighthouses guide ships along the rocky <strong>coast</strong>.", "ex2": "She finished early and let herself <strong>coast</strong> through the last problems."}, {"id": "w23", "word": "plain", "pos": "adjective / noun", "def": "Simple, without decoration; or a large flat area of open land.", "ex1": "The cake was <strong>plain</strong>, with no frosting or sprinkles.", "ex2": "The great <strong>plain</strong> stretched as far as the eye could see."}, {"id": "w24", "word": "await", "pos": "verb", "def": "To wait for something that is coming; to be in store for someone.", "ex1": "Fans <strong>await</strong> the first pitch of the season every spring.", "ex2": "A big surprise <strong>awaits</strong> you at the end of the chapter."}, {"id": "w25", "word": "grain", "pos": "noun", "def": "A small, hard seed; also the pattern of lines in wood or stone.", "ex1": "Sand is made of millions of tiny <strong>grains</strong> of rock.", "ex2": "The <strong>grain</strong> of the wood made each board look unique."}, {"id": "w26", "word": "claim", "pos": "verb / noun", "def": "To say something is yours or that something is true; the statement itself.", "ex1": "The explorers planted a flag to <strong>claim</strong> the island.", "ex2": "His <strong>claim</strong> about the world record needs to be verified."}, {"id": "w27", "word": "complete", "pos": "adjective / verb", "def": "Whole, with nothing missing; to finish something fully.", "ex1": "A <strong>complete</strong> puzzle has every piece in its place.", "ex2": "You must <strong>complete</strong> every problem before turning in the test."}, {"id": "w28", "word": "repeat", "pos": "verb / noun", "def": "To do or say something again.", "ex1": "The chorus will <strong>repeat</strong> the last line two more times.", "ex2": "Practice means you <strong>repeat</strong> the skill until it becomes automatic."}], "fallback_passages": [{"week": 0, "tag": "🐍 CogAT · Verbal Battery · Reading", "lexile_note": "~800L", "html": "Most people think of crows as noisy and <em>indifferent</em> birds, but scientists who watch them closely describe something more interesting. Crows appear to <em>distinguish</em> between human faces — they remember people who treated them badly and scold them for years. Young crows are known for playful <em>theatrics</em>: they slide down snowy rooftops, hang upside down from wires, and toss twigs to one another, as if putting on a show. Even the rhythm of a crow's call is <em>meaningful</em> — a few slow caws keep the group in touch, while a burst of harsh calls gathers the flock to chase off an owl. These behaviors suggest that crows respond to their world in ways that reward patient observation.", "q1_stem": "What does <em>theatrics</em> most likely mean here?", "q1": [{"l": "A", "t": "dangerous attacks"}, {"l": "B", "t": "dramatic behavior"}, {"l": "C", "t": "silent movement"}, {"l": "D", "t": "hiding from danger"}], "q1_ans": "B", "q2_stem": "What is the main point of this passage?", "q2": [{"l": "A", "t": "Crows are the smartest birds in the world"}, {"l": "B", "t": "Crows behave in more complex ways than most people expect"}, {"l": "C", "t": "Crows use their calls mainly to find food"}, {"l": "D", "t": "People should not be afraid of crows"}], "q2_ans": "B"}, {"week": 0, "tag": "🐍 CogAT · Verbal Battery · Reading", "lexile_note": "~820L", "html": "When a dog learns a new trick, its body language reveals far more than whether it understands. A dog's <em>signals</em> show how the lesson is going — a relaxed dog with a loose, wagging tail is usually ready to learn, while one that yawns, licks its lips, or looks away is often stressed or worn out. A calm, curious dog is far more <em>receptive</em> to new commands, so good trainers keep lessons to just a few minutes and end each one with an easy success. Trainers also watch closely: a quick, eager response means the length of the lesson is <em>optimal</em>, while a dog that wanders off in the middle of a lesson is usually a sign that lessons need to be shorter.", "q1_stem": "What does <em>receptive</em> most likely mean in this passage?", "q1": [{"l": "A", "t": "open and willing"}, {"l": "B", "t": "aggressive and alert"}, {"l": "C", "t": "hungry and searching"}, {"l": "D", "t": "slow and tired"}], "q1_ans": "A", "q2_stem": "According to the passage, what does it usually mean when a dog wanders off in the middle of a lesson?", "q2": [{"l": "A", "t": "The dog is ready to learn a harder trick"}, {"l": "B", "t": "The dog has already learned the trick"}, {"l": "C", "t": "The lessons need to be shorter"}, {"l": "D", "t": "The dog is about to eat"}], "q2_ans": "C"}, {"week": 0, "tag": "🐍 CogAT · Verbal Battery · Reading", "lexile_note": "~840L", "html": "Most telescopes collect visible light, the kind our eyes can see. One large space telescope, launched in 2021, detects <em>infrared radiation</em> instead — light that warm objects give off but human eyes cannot see. This gives the telescope a major <em>advantage</em> when studying newborn stars, which are often hidden inside thick clouds of dust that block visible light. Infrared light passes through much of that dust, so the telescope can photograph stars that visible-light telescopes cannot see at all. Its main mirror is made of 18 gold-coated pieces that must line up to within a tiny fraction of the width of a human hair, making it one of the most <em>precise</em> instruments ever sent into space.", "q1_stem": "What does <em>precise</em> mean as used in the passage?", "q1": [{"l": "A", "t": "large and powerful"}, {"l": "B", "t": "exactly accurate"}, {"l": "C", "t": "fast and efficient"}, {"l": "D", "t": "easy to understand"}], "q1_ans": "B", "q2_stem": "Why does this telescope have an advantage when studying newborn stars?", "q2": [{"l": "A", "t": "It is closer to the stars than other telescopes"}, {"l": "B", "t": "It takes pictures faster than other telescopes"}, {"l": "C", "t": "It can detect light that passes through the dust around them"}, {"l": "D", "t": "It works only at night when the sky is dark"}], "q2_ans": "C"}]}}; // {banks:{cogat_verbal,iowa_math,conventions,words,fallback_passages}}
   // LN_PLAINQ_END
   // LN_ANSWER_SPREAD_START — spread the right-answer letters in the built-in questions (Mom 2026-11-24: "Yes, spread them").
   // B was right for 10 of 24 analogies and 17 of 28 number questions: a test-practice child could score by "it's usually B".
@@ -4307,6 +4859,20 @@
     }
     return boxes + "\n" + pills;
   }
+  // NB_SCORECARD_START — 📊 a kid's test-score card comes from the family's own test reports, never from this shared file (Mom
+  // 2026-12-02: "Yes, move them", then "just link their test data"). ctx.scoreCard is built by index.html nbScoreCardCtx (NBSCORECTX)
+  // from the 📊 Test scores data. No report → the score block is simply left off its page; nothing is made up. Notes: NOTES_notebook_hub_blocks.md.
+  function nbScList(v) { return Array.isArray(v) ? v.filter(Boolean) : (v && typeof v === "object" ? Object.keys(v).sort(function (a, b) { return a - b; }).map(function (k) { return v[k]; }).filter(Boolean) : []); }
+  function nbScTxt(v) { return String(v == null ? "" : v).replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; }); }
+  function nbScoreCard(sc) {
+    if (!sc || typeof sc !== "object") return null;
+    var iowa = nbScList(sc.iowa).map(function (r) { return { key: String(r.key || "").replace(/[^a-z_]/g, ""), subject: nbScTxt(r.subject), ge: nbScTxt(r.ge), npr: nbScTxt(r.npr), flag: String(r.flag || "").replace(/[^a-z]/g, "") }; }).filter(function (r) { return r.subject; });
+    var focus = nbScList(sc.focus).map(function (f) { return { head: nbScTxt(f.head), note: nbScTxt(f.note), tone: f.tone === "blue" ? "blue" : "red" }; }).filter(function (f) { return f.head; });
+    var cg = sc.cogat && typeof sc.cogat === "object" ? { verbal: nbScTxt(sc.cogat.verbal), quantitative: nbScTxt(sc.cogat.quantitative), nonverbal: nbScTxt(sc.cogat.nonverbal) } : null;
+    if (!iowa.length && !focus.length) return null;
+    return { test_date: nbScTxt(sc.test_date), iowa: iowa, cogat: cg, focus: focus };
+  }
+  // NB_SCORECARD_END
   function lnIowaScores(scoresData) {
     var fm = {
       focus: { color: "{{ln:behindInk}}", weight: "700", bg: "{{ln:focusBg}}", label: "🎯 #1 focus" },
@@ -4331,9 +4897,9 @@
       '    <div style="font-size:6.5px;color:{{ln:wh30}};font-family:\'DM Mono\',monospace;letter-spacing:0.08em;text-transform:uppercase;">Subject</div>\n' +
       '    <div style="font-size:6.5px;color:{{ln:wh30}};font-family:\'DM Mono\',monospace;text-align:right;">GE</div>\n' +
       '    <div style="font-size:6.5px;color:{{ln:wh30}};font-family:\'DM Mono\',monospace;text-align:right;">%ile</div>\n' +
-      '    <div></div>' + rows + '\n  </div>\n' +
+      '    <div></div>' + rows + '\n  </div>\n' + (!scoresData.cogat ? '</div>' :   // NB_SCORECARD: no CogAT on the card → no CogAT line
       '  <div style="margin-top:5px;padding-top:4px;border-top:1px solid {{ln:wh10}};">\n' +
-      '    <div style="font-size:8px;color:{{ln:wh30}};font-family:\'DM Mono\',monospace;">CogAT: Verbal <span style="color:var(--green-light);">' + (cg.verbal || "—") + '</span> · Q <span style="color:{{ln:behindInk}};">' + (cg.quantitative || "—") + '</span> · NV <span style="color:{{ln:behindInk}};">' + (cg.nonverbal || "—") + '</span></div>\n  </div>\n</div>';
+      '    <div style="font-size:8px;color:{{ln:wh30}};font-family:\'DM Mono\',monospace;">CogAT: Verbal <span style="color:var(--green-light);">' + (cg.verbal || "—") + '</span> · Q <span style="color:{{ln:behindInk}};">' + (cg.quantitative || "—") + '</span> · NV <span style="color:{{ln:behindInk}};">' + (cg.nonverbal || "—") + '</span></div>\n  </div>\n</div>');
   }
   function lnScheduleHtml(weekData, student) {
     var tasks = (weekData.tasks || []).filter(function (t) { return t.who === student; });
@@ -4520,7 +5086,8 @@ ${extraStrip || ""}
 
   function lnWeeklyPage(weekNum, weekDates, prevWeekNum, prevWeekDates, config, scheduleHtml, passage, scoresData, paceSubjects, prevSummary) {
     var ss = config.student_short, sf = config.student_full || ss, grade = config.grade, te = config.theme_emoji || "🐍";
-    var iowaH = lnIowaScores(scoresData);
+    var hasSc = !!(scoresData && scoresData.iowa && scoresData.iowa.length);   // NB_SCORECARD: no card → stats alone, full width
+    var iowaH = hasSc ? lnIowaScores(scoresData) : "";
     var paceRows = (paceSubjects || []).slice(0, 6).map(function (row) {
       var name = row[0], pct = row[1], status = row[2];
       var barClass = status === "ahead" ? "ahead" : (status === "behind" ? "behind" : "");
@@ -4552,20 +5119,14 @@ ${extraStrip || ""}
 
     <div>
       <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px;">
-        <div class="slabel" style="margin-bottom:0;">Last week's stats — Week ${prevWeekNum}</div>
-        <div class="slabel" style="margin-bottom:0;">Iowa baseline · ${scoresData.test_date || "March 2026"}</div>
+        <div class="slabel" style="margin-bottom:0;">Last week's stats — Week ${prevWeekNum}</div>${hasSc ? '\n        <div class="slabel" style="margin-bottom:0;">Iowa baseline' + (scoresData.test_date ? " · " + scoresData.test_date : "") + '</div>' : ""}
       </div>
-      <div style="background:var(--green-dark);border-radius:11px;padding:9px 14px;display:grid;grid-template-columns:1.2fr auto 0.85fr;gap:0;align-items:start;color:{{ln:whiteName}};">
+      <div style="background:var(--green-dark);border-radius:11px;padding:9px 14px;display:grid;grid-template-columns:${hasSc ? "1.2fr auto 0.85fr" : "1fr"};gap:0;align-items:start;color:{{ln:whiteName}};">
 
         <div style="padding-right:16px;">
           <div class="summary-title">Week ${prevWeekNum}${prevWeekDates ? (" · " + prevWeekDates) : ""}</div>
           ${lnSummaryStats(prevSummary, prevWeekNum)}
-        </div>
-
-        <div style="width:1px;background:{{ln:wh10}};align-self:stretch;margin:0 2px;"></div>
-
-        ${iowaH}
-
+        </div>${hasSc ? '\n\n        <div style="width:1px;background:{{ln:wh10}};align-self:stretch;margin:0 2px;"></div>\n\n        ' + iowaH + '\n' : ""}
       </div>
     </div>
 
@@ -6890,7 +7451,8 @@ ${extraStrip || ""}
     var schoolDays = nbCalendarDays(datesMap);   // NBDAYORDER: calendar order from the week's real start day
     var skillSubjects = lnSkillSubjects(tasks, student, 6);
     var paceRows = (ctx.pace && ctx.pace.length) ? ctx.pace.map(function (p) { return [p.subject, p.pct, p.status]; }) : lnPaceRows(tasks, student);
-    var scores = LINCOLN_DATA.iowa_default;
+    var scores = nbScoreCard(ctx.scoreCard);   // NB_SCORECARD: built from the family's test reports, or null
+    if (scores) scores.iowa = scores.iowa.filter(function (r) { return ["conventions", "reading", "computation", "mathematics", "vocabulary"].indexOf(r.key) >= 0; });   // his Weekly Review's five subjects
     var passages = LINCOLN_DATA.banks.fallback_passages;
     var wn = parseInt(weekNum, 10) || 1;
     // Use this week's stored story if one exists (offline/proxy-generated, synced via Firebase); else the built-in fallback.
@@ -6976,7 +7538,7 @@ ${extraStrip || ""}
    *  (_css(), includes <style>) + brain-break (word-search/scramble/riddle/WYR)
    *  + daily page + 2 parent pages. Reuses the enrichment pages (ellis theme)
    *  + a Notes page. Logo (../Transformer/11.svg) → 🤖 (won't resolve in-app).
-   *  Header reads "4th Grade" and the Iowa tables show his Aug-2026 scores (her "lets start" on the
+   *  Header reads "4th Grade" and the Iowa tables print the family's test reports (NB_SCORECARD) (her "lets start" on the
    *  Ellis notebook rework, 2026-10-05 — the 3rd-grade label and the 2025 grade-2 scores had carried
    *  over from the Python source).
    * ========================================================================== */
@@ -7016,7 +7578,8 @@ ${extraStrip || ""}
     },
     warm: {   // the yellows and golds — turned to its warm colour, or kept
       yellow: "#f5c200", yellowPrint: "#e0a800", wordBg: "#fff3c0", startBg2: "#fffaf0", pale2: "#fef6da", goldInk: "#a87f00",
-      goldLine: "#d4a820", goldWash: "#f5f0e8", maybeInk: "#5a3a00", unitGoldD: "#b58a00", unitCream: "#fffbe8"
+      goldLine: "#d4a820", goldWash: "#f5f0e8", maybeInk: "#5a3a00", unitGoldD: "#b58a00", unitCream: "#fffbe8",
+      lrHowLine: "#e8d9a8"   // the Read and answer instructions box's border (the 4th/6th-grade reading pages follow the set, 2026-12-01)
     },
     keep: {   // the same on every colour set
       fff: "#fff", whiteHex: "#ffffff", whiteName: "white", screenBg: "#3a3a3a", ink: "#1a1a2e", g111: "#111", g333: "#333",
@@ -7228,7 +7791,22 @@ ${ellFooter("Howe Academy · Training Simulation · Week " + weekNum + " · Chal
 </div>`;
   }
 
-  function ellWeeklyPage(weekNum, weekDates, weekData, paceRows, summary, prevWeekNum) {
+  // NB_SCORECARD: the Mission Briefing's score table and the parent guide's focus cards, from the family's card (nbScoreCard);
+  // this page has no "building" badge colour of its own — it wears the "growing" one
+  function ellScoreTable(sc) {
+    if (!sc || !sc.iowa.length) return "";
+    var w = sc.iowa.reduce(function (m, r) { return Math.max(m, r.subject.length); }, 0);
+    return '      <div class="sec-label sec-navy">Field Intel — Iowa' + (sc.test_date ? " · " + sc.test_date : "") + '</div>\n      <table class="iowa-table">\n' +
+      sc.iowa.map(function (r) { return '        <tr><td class="subj">' + r.subject + '</td>' + new Array(w - r.subject.length + 1).join(" ") + '<td class="stat">GE ' + r.ge + '</td><td class="stat">' + r.npr + '</td><td><span class="iowa-badge badge-' + (r.flag === "building" ? "growing" : r.flag) + '">' + r.flag.toUpperCase() + '</span></td></tr>\n'; }).join("") +
+      '      </table>\n\n';
+  }
+  function ellScoreFocus(sc) {
+    if (!sc || !sc.focus.length) return "";
+    return '      <div class="sec-label sec-gold" style="color:var(--tf-dark);">🎯 Iowa Focus Areas</div>\n      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">' +
+      sc.focus.map(function (f) { var red = f.tone !== "blue"; return '<div style="background:' + (red ? "{{el:red@0.08}}" : "{{el:blueTint@0.07}}") + ';border-radius:3px;padding:5px 7px;"><div style="font-family:\'Orbitron\',sans-serif;font-size:6.5px;color:' + (red ? "var(--tf-red)" : "var(--tf-dark)") + ';font-weight:700;margin-bottom:2px;">' + f.head + '</div><div style="font-size:7.5px;color:{{el:g333}};">' + f.note + '</div></div>'; }).join("") +
+      '</div>\n\n      <div style="height:1px;background:{{el:rule@0.1}};flex-shrink:0;"></div>\n\n';
+  }
+  function ellWeeklyPage(weekNum, weekDates, weekData, paceRows, summary, prevWeekNum, scoreCard) {
     var sched = ellSchedule(weekData), pacing = ellPaceBars(paceRows), stats = ellSummaryStats(summary, prevWeekNum);
     var nDays = Object.keys(weekData.dates || {}).length;
     var schedStyled = sched.replace('<div class="sched-grid">', '<div class="sched-grid" style="grid-template-columns:repeat(' + nDays + ',1fr);">');
@@ -7242,19 +7820,7 @@ ${ellHeader("Howe Academy · " + lvG("4th Grade") + " · Samuel Ellis Howe", "MI
       <div class="sec-label sec-red">Last Mission Report — Week ${prevWeekNum}</div>
       ${stats}
 
-      <div class="sec-label sec-navy">Field Intel — Iowa · Aug 2026</div>
-      <table class="iowa-table">
-        <tr><td class="subj">Conventions</td>   <td class="stat">GE 2.9</td><td class="stat">40th</td><td><span class="iowa-badge badge-focus">FOCUS</span></td></tr>
-        <tr><td class="subj">Vocabulary</td>    <td class="stat">GE 3.8</td><td class="stat">68th</td><td><span class="iowa-badge badge-growing">GROWING</span></td></tr>
-        <tr><td class="subj">Reading</td>       <td class="stat">GE 4.5</td><td class="stat">82nd</td><td><span class="iowa-badge badge-strong">STRONG</span></td></tr>
-        <tr><td class="subj">Social Studies</td><td class="stat">GE 4.6</td><td class="stat">83rd</td><td><span class="iowa-badge badge-strong">STRONG</span></td></tr>
-        <tr><td class="subj">Written Expr.</td> <td class="stat">GE 5.0</td><td class="stat">86th</td><td><span class="iowa-badge badge-strong">STRONG</span></td></tr>
-        <tr><td class="subj">Computation</td>   <td class="stat">GE 4.5</td><td class="stat">94th</td><td><span class="iowa-badge badge-elite">ELITE</span></td></tr>
-        <tr><td class="subj">Mathematics</td>   <td class="stat">GE 6.5</td><td class="stat">99th</td><td><span class="iowa-badge badge-elite">ELITE</span></td></tr>
-        <tr><td class="subj">Science</td>       <td class="stat">GE 8.0</td><td class="stat">99th</td><td><span class="iowa-badge badge-elite">ELITE</span></td></tr>
-      </table>
-
-      <div style="flex:1;min-height:50px;border:2px dashed {{el:red@0.25}};border-radius:4px;position:relative;
+${ellScoreTable(scoreCard)}      <div style="flex:1;min-height:50px;border:2px dashed {{el:red@0.25}};border-radius:4px;position:relative;
            background:linear-gradient({{el:yellow@0.03}} 1px,transparent 1px);background-size:100% 22px;">
         <span style="position:absolute;top:6px;left:8px;font-family:'Orbitron',sans-serif;
           font-size:6.5px;color:{{el:red@0.25}};letter-spacing:0.15em;text-transform:uppercase;">Notes &amp; doodles</span>
@@ -7615,7 +8181,7 @@ ${ellFooter("Howe Academy · Parent Guide · Answer Keys · Week " + weekNum)}
 </div>`;
   }
 
-  function ellParentPage2(weekNum, weekDates, dayAssignments) {
+  function ellParentPage2(weekNum, weekDates, dayAssignments, scoreCard) {
     var fullKeys = (dayAssignments || []).map(function (da) {
       var lang = da.lang, mathQ = da.math_q, b = da.bank || {};
       var laRows = ellChoiceRows(lang.choices || [], lang.answer || "");
@@ -7649,12 +8215,6 @@ ${ellFooter("Howe Academy · Parent Guide · Answer Keys · Week " + weekNum)}
         k1 + k2 + k3 +
         '</div>\n';
     }).join("");
-    var iowaFocus = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">' +
-      '<div style="background:{{el:red@0.08}};border-radius:3px;padding:5px 7px;"><div style="font-family:\'Orbitron\',sans-serif;font-size:6.5px;color:var(--tf-red);font-weight:700;margin-bottom:2px;">CONVENTIONS · 40th %ile · GE 2.9</div><div style="font-size:7.5px;color:{{el:g333}};">Spelling 38% · capital letters 25%. Find-the-error practice: Fix-It box, Daily Grams, All About Spelling.</div></div>' +
-      '<div style="background:{{el:red@0.08}};border-radius:3px;padding:5px 7px;"><div style="font-family:\'Orbitron\',sans-serif;font-size:6.5px;color:var(--tf-red);font-weight:700;margin-bottom:2px;">VOCABULARY · 68th %ile · GE 3.8</div><div style="font-size:7.5px;color:{{el:g333}};">Closest meaning of a word in a phrase. Word of the Day builds this directly.</div></div>' +
-      '<div style="background:{{el:blueTint@0.07}};border-radius:3px;padding:5px 7px;"><div style="font-family:\'Orbitron\',sans-serif;font-size:6.5px;color:var(--tf-dark);font-weight:700;margin-bottom:2px;">COGAT VERBAL · 62nd %ile</div><div style="font-size:7.5px;color:{{el:g333}};">Reasoning is strong; reading the item for its clue is the gap. "Read the whole sentence first."</div></div>' +
-      '<div style="background:{{el:blueTint@0.07}};border-radius:3px;padding:5px 7px;"><div style="font-family:\'Orbitron\',sans-serif;font-size:6.5px;color:var(--tf-dark);font-weight:700;margin-bottom:2px;">READING · 82nd %ile · GE 4.5</div><div style="font-size:7.5px;color:{{el:g333}};">Implicit meaning 100%. Keep the reading volume up — speed under a clock is the lever.</div></div>' +
-      '</div>';
     var record = (dayAssignments || []).map(function (da) {
       return '<div class="record-box"><div class="record-day">' + cap(da.day) + '<span class="key-date"> ' + da.date + '</span></div><div class="record-line"></div><div class="record-line"></div><div class="record-line"></div></div>\n';
     }).join("");
@@ -7675,12 +8235,7 @@ ${ellHeader("TEACHING COMPANION · PARENT REFERENCE", "FULL", "KEYS", "WEEK", el
 
     <div style="width:195px;flex-shrink:0;display:flex;flex-direction:column;gap:7px;">
 
-      <div class="sec-label sec-gold" style="color:var(--tf-dark);">🎯 Iowa Focus Areas</div>
-      ${iowaFocus}
-
-      <div style="height:1px;background:{{el:rule@0.1}};flex-shrink:0;"></div>
-
-      <div class="sec-label sec-navy">📝 Running Record</div>
+${ellScoreFocus(scoreCard)}      <div class="sec-label sec-navy">📝 Running Record</div>
       <div style="display:flex;flex-direction:column;gap:5px;">
         ${record}
       </div>
@@ -7725,7 +8280,8 @@ ${ellFooter("Howe Academy · Parent Guide · Full Keys · Week " + weekNum)}
 
     var pages = [];
     var day0 = orderedDays[0] || "monday";   // NBT_TODAY: the week's briefing and the first brain break go with the first school day
-    pages.push(nbTag(ctx, ellWeeklyPage(wn, weekDates, weekData, paceRows, summary, prevWeek), day0, "Week overview"));
+    var scoreCard = nbScoreCard(ctx.scoreCard);   // NB_SCORECARD: built from the family's test reports, or null
+    pages.push(nbTag(ctx, ellWeeklyPage(wn, weekDates, weekData, paceRows, summary, prevWeek, scoreCard), day0, "Week overview"));
     pages.push(nbTag(ctx, ellBrainBreakPage(0, wn), day0, "Brain break"));
     if (xpOn(ctx, "allAboutMe")) pages.push(nbTagXp(ctx, enPageAllAboutMe(T, ctx.personal || null, wn), "allAboutMe", "All About Me"));
     if (xpOn(ctx, "moneyLife")) pages.push(nbTagXp(ctx, enPageMoneyLife(T, wn), "moneyLife", "Money & Life Skills"));
@@ -7756,7 +8312,7 @@ ${ellFooter("Howe Academy · Parent Guide · Full Keys · Week " + weekNum)}
     });
 
     var cp1 = ellParentPage1(wn, weekDates, dayAssignments, ctx.weekNotes || []);
-    var cp2 = ellParentPage2(wn, weekDates, dayAssignments);
+    var cp2 = ellParentPage2(wn, weekDates, dayAssignments, scoreCard);
     var dgAns = dgAnswerPagesHtml("ellis", dgPlan, wn, dgTitle);
     var out = { student: ellShell(pages.join("\n\n")), parent: ellShell(cp1 + "\n\n" + cp2 + (dgAns ? "\n\n" + dgAns : "")) };
     if (dgPlan) { out.dailyGramsCursor = dgPlan.cursor; if (dgPlan.warnings.length) out.warnings = dgPlan.warnings.slice(); }
@@ -9329,6 +9885,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   // opt = the app's view of the kid: { notebookTheme, nbLevel } (a Pre-K look builds a Pre-K notebook — not this one).
   function nbLadReadPages(kid, opt) {
     opt = opt || {};
+    if (!pkSpec(kid, opt) && !GENERATORS[kid]) return { reading: true, number: true, starter: true };   // STARTER_LADDERS: the starter notebook (generateGeneric) prints both
     var g = pkSpec(kid, opt) ? null : GENERATORS[kid];
     if (lr3Prints(g)) return { reading: true, number: false };   // NBLADREAD3: the 4th- and 6th-grade notebooks print it too
     return { reading: !!(g && g.build === generateLucy), number: lntPrints(kid, opt) };   // NBLADNUM: number questions print in the Pre-K / K and 1st-grade notebooks
@@ -9454,6 +10011,19 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       list.push(nbTag(ctx, lr3Page(look, day, pg.x, "back"), day, "Read and answer — check"));
     });
   }
+  // LR3_LOOKSETS_START — the 4th- and 6th-grade Read and answer pages follow the colour set Mom picked for that notebook. Her
+  // answer 2026-12-01, "Yes, build it", to "Should the 4th and 6th grade Read and answer pages use each kid's own colour set?"
+  // (told: those pages take their three colours from the kid's own colour set). The rest of those pages already did (their
+  // look's map is that notebook's own variables and tokens); these three were still the fixed colours LR3_TOKFIX put back:
+  // the instructions box's border, the question numbers' white, the choice letters' white fill. Each now names the entry
+  // that does the same job in that notebook's own palette, painted by that build's own last step like every other token:
+  //  • 6th grade: goldLine (the thin gold border of its pale-gold boxes — the same colour as today) and whiteName.
+  //  • 4th grade: lrHowLine (a warm-group entry holding today's border colour, beside wordBg, the box's own fill) and whiteName.
+  // Its own look paints today's colours exactly, so its pages are byte for byte what they were; white is the same on every set.
+  // Anything not named here still goes through lr3LuFix, so no raw token ever reaches the CSS. The 1st-grade path is untouched.
+  var LR3_SETS = { tf: { goldLine: "{{el:lrHowLine}}", whiteName: "{{el:whiteName}}" }, ln: { goldLine: "{{ln:goldLine}}", whiteName: "{{ln:whiteName}}" } };
+  function lr3SetFix(css, k) { var F = LR3_SETS[k] || {}; return lr3LuFix(css.replace(/\{\{lu:(\w+)\}\}/g, function (m, n) { return F[n] || m; })); }
+  // LR3_LOOKSETS_END
   // The CSS: the older notebooks get slice 2's rules in their own colours + the write-first rules; the 1st-grade one already
   // has slice 2's (LR_CSS) and gets only the write-first rules.
   // LR3_TOKFIX_START — the 1st-grade colour sets (PR 551, commit 805e6683) made three of LR_CSS's colours 1st-grade palette
@@ -9464,7 +10034,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   function lr3LuFix(css) { return css.replace(/\{\{lu:(\w+)\}\}/g, function (m, n) { return LR3_LUFIX[n] || m; }); }
   // LR3_TOKFIX_END
   function lr3Css(k) {
-    var L = LR3_LOOKS[k], base = k === "lu" ? "" : lr3LuFix(LR_CSS).replace(/var\((--[\w-]+)\)/g, function (m, v) { return L.map[v] || m; }).replace(/'Fredoka One',cursive/g, L.font) +
+    var L = LR3_LOOKS[k], base = k === "lu" ? "" : lr3SetFix(LR_CSS, k).replace(/var\((--[\w-]+)\)/g, function (m, v) { return L.map[v] || m; }).replace(/'Fredoka One',cursive/g, L.font) +
       "  .lr-body { gap:4px; }\n  .lr-title { font-weight:800; }\n  .lr-kbody { gap:8px; padding-top:10px; }\n  .lr-khead { font-weight:800; font-size:11px; margin:2px 0 3px; }\n  .lr-kwf { font-size:8.5px; font-weight:700; color:var(--lu-mid); }\n".replace("var(--lu-mid)", L.map["--lu-mid"]);
     return base + "  /* NBLADREAD3 — write-first */\n  .lr-lines { display:flex; flex-direction:column; }\n  .lr-wl { border-bottom:1.5px solid " + L.line + "; }\n" +
       "  .lr-back { font-size:15px !important; padding:9px 16px !important; }\n  .lr-pad { flex:1; border-radius:9px; background:repeating-linear-gradient(transparent,transparent 33px," + L.line + " 33px," + L.line + " 34.5px); }\n" +
@@ -9609,19 +10179,120 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   // prints one page that says where to turn things on. When a custom notebook is built, these pages move into it.
   function generateGeneric(ctx) {
     ctx = ctx || {};
+    // STARTERTIDY: the app hands the week's KEY ("week15"); every starter page (guide, "Nothing to print", unit, Spelling) prints its
+    // NUMBER, read once here by the ladder pages' own rule (the app's nbTargetWkNum: digits, else 1) — it printed "Week week15" (study 2026-12-02)
+    ctx = Object.assign({}, ctx, { weekNum: parseInt(String(ctx.weekNum == null ? "" : ctx.weekNum).replace(/\D/g, ""), 10) || 1 });
     var esc = function (v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); };
-    var name = ctx.nbKidName || "Student", wn = ctx.weekNum || "", T = UNIT_INSERT_THEMES.generic, parts = [];
+    var name = ctx.nbKidName || "Student", wn = ctx.weekNum, T = UNIT_INSERT_THEMES.generic, parts = [];
     (ctx.units || []).forEach(function (ins) { nbTagUnit(ctx, ins, unitInsertPages(ins, wn, T)).forEach(function (p) { parts.push(p); }); });   // NBT_TODAY: each page's day + name (tablet only)
     spellNbPages(ctx, T).forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });
+    var sl = slWeek(ctx);   // STARTER_LADDERS: this week's ladder pages (Read and answer, Number thinking), or null → nothing new prints
+    if (sl) slPush(ctx, parts, sl);   // STARTER_LADDERS: after the unit and Spelling pages
     var hdr = function (t) { return '<div style="background:' + T.GD + ';padding:14px 40px;display:flex;justify-content:space-between;align-items:flex-end">' +
       '<div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;color:#fff">' + esc(t) + '</div><div style="font-family:\'Fraunces\',serif;font-size:14px;color:' + T.GOLD + '">Week ' + esc(wn) + '</div></div><div style="height:5px;background:' + T.GM + '"></div>'; };
     if (!parts.length) parts.push(nbTag(ctx, '<div class="page-label">' + esc(name) + ' — Week ' + esc(wn) + '</div>\n<div class="page">\n' + hdr("📓 " + name + "’s Notebook") +
       '<div style="padding:30px 40px;font-size:14px;line-height:1.6;color:#334155">Nothing to print yet this week.<br><br>Pages land here as they’re turned on — for example <b>📝 Spelling</b> (Units ▸ All About Spelling ▸ ' + esc(name) + ' ▸ 📓 Notebook). When ' + esc(name) + '’s own notebook is built, these pages move into it.</div>\n</div>', "week", "My notebook"));
     var guide = '<div class="page-label">Parent guide — Week ' + esc(wn) + '</div>\n<div class="page">\n' + hdr("📓 " + name + " — this week’s pages") +
       '<div style="padding:24px 40px;font-size:13px;line-height:1.6;color:#334155">' + (ctx.spelling ? 'Spelling: ' + (ctx.spelling.sections || []).map(function (s) { return esc(s.label) + (s.lesson != null ? " (Lesson " + esc(s.lesson) + ")" : ""); }).join(" · ") + ((ctx.spelling.practice || []).length ? " · " + ctx.spelling.practice.length + " practice words" : "") : "No add-on pages this week.") + '</div>\n</div>';
+    if (sl) return slFinish(ctx, sl, name, wn, parts, guide);   // STARTER_LADDERS: the pages' CSS, the answer pages in the parent guide, the places to save
     return { student: lnFullHtml(name + "'s Notebook — Week " + wn, parts.join("\n\n\n")), parent: lnFullHtml(name + "'s Parent Guide — Week " + wn, guide) };
   }
   // GENERICNB_END
+  // STARTER_LADDERS_START — 📚 the starter notebook prints the two ladders (route step 1 of the "another family" check; her "Yes,
+  // start it" 2026-12-02). 📖 Read and answer / 🔢 Number thinking On for a kid with no notebook of their own → the grade notebooks'
+  // own pages (lrWeek + lr3Push + lr3Parent; lntWeek + lntQs) after the unit and Spelling pages: the kid's level, the same days,
+  // answers only in the parent guide, the starter's slate/teal look. Off, no level, or no shared questions at the level (number at
+  // 4th / 6th) → nothing here runs and the starter is byte for byte what it was. More: NOTES_notebook_hub_blocks.md § STARTER_LADDERS.
+  var SL_T = UNIT_INSERT_THEMES.generic, SL_INK = "#1e293b", SL_MUTED = "#475569";
+  function slHead(eyebrow, title, right, sub) {
+    return '<div style="background:' + SL_T.GD + ';padding:12px 40px 11px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-shrink:0">' +
+      '<div><div style="font-family:\'DM Mono\',monospace;font-size:8px;letter-spacing:0.2em;text-transform:uppercase;color:' + SL_T.GL + ';margin-bottom:3px">' + eyebrow + '</div>' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;color:#fff;line-height:1.15">' + title + '</div></div>' +
+      '<div style="text-align:right;font-family:\'Fraunces\',serif;font-size:14px;color:' + SL_T.GOLD + ';line-height:1.3;white-space:nowrap">' + right +
+      (sub ? '<div style="font-family:\'DM Sans\',sans-serif;font-size:10px;color:' + SL_T.GL + '">' + sub + '</div>' : '') + '</div></div>' +
+      '<div style="height:5px;background:' + SL_T.GM + ';flex-shrink:0"></div>';
+  }
+  function slFoot(l, r) {
+    return '<div style="flex-shrink:0;border-top:1.5px solid ' + SL_T.GL + ';padding:6px 40px;display:flex;justify-content:space-between;gap:12px;font-family:\'DM Mono\',monospace;font-size:8.5px;letter-spacing:0.08em;color:' + SL_T.EXTRA + '">' +
+      '<span>' + l + '</span><span>' + r + '</span></div>';
+  }
+  // The Read and answer look: slice 2's colours mapped onto the starter's, its pages, its parent page, its Notes pad.
+  // Each piece below is typeof-guarded, so a test can cut out NBLADREAD3 / NBLADNUM / LR3_LOOKSETS on its own (their baselines).
+  if (typeof LR3_LOOKS === "object") LR3_LOOKS.gn = { map: { "--lu-dark": SL_T.GD, "--lu-gpale": SL_T.GP, "--lu-pale": SL_T.GP, "--lu-light": SL_T.GL, "--lu-mid": SL_T.GM, "--lu-pink": SL_T.GD, "--ink": SL_INK, "--muted": SL_MUTED },
+    font: "'Fraunces',serif", line: SL_T.GL,
+    page: function (o) {
+      return '<div class="page-label">Read and Answer — ' + cap(o.day) + (o.mode === "back" ? " (back)" : "") + '</div>\n<div class="page">\n' +
+        slHead("Read and Answer · " + o.lab + " reading", o.title, cap(o.day), lrEsc(o.date)) +
+        '\n<div class="body sl-b ' + o.cls + '">\n' + o.body + '</div>\n' + slFoot("Read and Answer · " + cap(o.day), o.foot) + '\n</div>';
+    },
+    parent: function (o) {
+      return '<div class="page-label">Teaching Companion — Read and Answer · answers</div>\n<div class="page">\n' +
+        slHead("Teaching Companion · for the grown-up", "Read and Answer — answers", "Week " + o.wn, o.dates) +
+        '\n<div class="body sl-b lr-kbody">\n' + o.body + '</div>\n' + slFoot("Teaching Companion · Not for the child", "Week " + o.wn + " · " + o.dates) + '\n</div>';
+    },
+    pad: function () {
+      return '<div class="page-label">Notes</div>\n<div class="page">\n' + slHead("Notes", "My notes", "", "") +
+        '\n<div class="body sl-b"><div class="lr-pad"></div></div>\n' + slFoot("Notes", "") + '\n</div>';
+    } };
+  if (typeof LR3_SETS === "object") LR3_SETS.gn = { goldLine: SL_T.GM, whiteName: "#fff" };   // the instructions box's border, the question numbers' white
+  var SL_LNT_CSS = typeof lntCss !== "function" ? "" : lntCss({ dark: SL_T.GD, mid: SL_T.GM, pale: SL_T.GP, light: SL_T.GL, num: SL_T.GD });
+  // This week: { read (lr3Week), num (lntWeek), days, wn } from the week's own school days (Mon–Fri, calendar order), or null.
+  var SL_WEEK = ["monday", "tuesday", "wednesday", "thursday", "friday"];
+  function slWeek(ctx) {
+    if (typeof lr3Week !== "function" || typeof lntWeek !== "function") return null;
+    var G = ctx.weekData || {}; if (Array.isArray(G)) G = G[0] || {};
+    var dates = G.dates || {}, days = nbCalendarDays(dates, SL_WEEK.filter(function (d) { return Object.prototype.hasOwnProperty.call(dates, d); }));
+    var wn = parseInt(String(ctx.weekNum == null ? "" : ctx.weekNum).replace(/\D/g, ""), 10) || 1;
+    var read = lr3Week(ctx, days, { k: "gn", wn: wn, dates: dates }), num = lntWeek(ctx, days);
+    return (read || num) ? { read: read, num: num, days: days, wn: wn } : null;
+  }
+  function slNumPage(wn, weekDates, w) {
+    return '<div class="page-label">Number Thinking — Week ' + wn + '</div>\n<div class="page">\n' +
+      slHead("Number Thinking · " + ladEsc(w.items[0].label) + (lntAnyGrown(w) ? " · with a grown-up" : ""), "Number thinking", "Week " + wn, ladEsc(weekDates)) +
+      '\n<div class="body sl-b lnt-body">\n' + lntQs(w) + '</div>\n' + slFoot("Number Thinking", "Week " + wn + " · " + lntSpan(w)) + '\n</div>';
+  }
+  function slNumKey(wn, weekDates, w) {
+    var tail = w.stop ? "After these, the ladder reaches " + ladEsc(ladWord(w.stop.lv)) + ", which has no shared questions yet, so it stops there: pick another level on the Ladders card."
+      : w.end ? "These are the last questions on the ladder." : "Next week picks up right after these questions.";
+    return '<div class="page-label">Teaching Companion — Number Thinking · answers</div>\n<div class="page">\n' +
+      slHead("Teaching Companion · for the grown-up", "Number Thinking — answers", "Week " + wn, ladEsc(weekDates)) +
+      '\n<div class="body sl-b lnt-body">\n' +
+      '  <div class="lnt-how" style="font-size:11px;font-weight:600;line-height:1.45;"><b>How to use this page —</b> ' +
+      (lntAnyGrown(w) ? 'Read each question aloud (its “Read aloud” line is on the page) and let your child circle an answer — the picture or its letter. '
+        : 'Your child reads each question alone and circles one letter — help with a word only if asked. ') +
+      'Check it together afterward. If an answer is off, say the rule out loud together and let your child find the answer again, rather than giving it.</div>\n' +
+      '  <div style="flex-shrink:0;"><div style="font-weight:800;font-size:11px;color:' + SL_T.GD + ';margin:2px 0 3px;">Number thinking · ' + lntSpan(w) + '</div>' + lntKeyRows(w, lntKeyRow) + '</div>\n' +
+      '  <div style="flex-shrink:0;font-size:10px;color:' + SL_MUTED + ';line-height:1.45;">From the number ladder on the Notebook tab (the Ladders card): the level is set there. ' + tail + '</div>\n' +
+      '</div>\n' + slFoot("Teaching Companion · Not for the child", "Week " + wn + " · " + ladEsc(weekDates)) + '\n</div>';
+  }
+  // The pages, after the unit and Spelling pages: each reading day in week order (a write-first front + back, a Notes pad first
+  // when the front would land on a sheet back), then the one Number thinking page (🔊 words on the tablet copy, as the 1st grade's).
+  function slPush(ctx, parts, sl) {
+    if (sl.read) sl.days.forEach(function (day) { lr3Push(ctx, parts, sl.read, day); });
+    if (sl.num) parts.push(nbTag(ctx, nbSayTag(ctx, slNumPage(sl.wn, ctx.weekDates || "", sl.num), sl.num), "week", "Number thinking"));
+  }
+  // The parent guide's line for this week's ladder pages: in place of "No add-on pages this week.", or after the Spelling line.
+  function slGuideLine(guide, sl) {
+    var bits = [];
+    if (sl.read) bits.push("📖 Read and answer — " + sl.read.pages.map(function (pg) { return cap(pg.day); }).join(", ") + " (" + lrEsc(sl.read.pages[0].x.label) + ")");
+    if (sl.num) bits.push("🔢 Number thinking — one page, " + sl.num.items.length + " question" + (sl.num.items.length === 1 ? "" : "s") + " (" + ladEsc(sl.num.items[0].label) + ")");
+    var line = "Ladder pages: " + bits.join(" · ") + ". Their answers are on the pages after this one.";
+    if (guide.indexOf("No add-on pages this week.") >= 0) return guide.replace("No add-on pages this week.", line);
+    var k = guide.lastIndexOf("</div>\n</div>");
+    return guide.slice(0, k) + "<br>" + line + guide.slice(k);
+  }
+  function slFinish(ctx, sl, name, wn, parts, guide) {
+    var css = "  /* STARTER_LADDERS */\n  .sl-b { --ink:" + SL_INK + "; --muted:" + SL_MUTED + "; }\n" + (sl.read ? lr3Css("gn") : "") + (sl.num ? SL_LNT_CSS : "");
+    var keys = [];
+    if (sl.read) keys.push(lr3Parent(sl.read.look, ctx.weekDates || "", sl.read));
+    if (sl.num) keys.push(slNumKey(sl.wn, ctx.weekDates || "", sl.num));
+    var out = { student: lr3AddCss(lnFullHtml(name + "'s Notebook — Week " + wn, parts.join("\n\n\n")), css),
+      parent: lr3AddCss(lnFullHtml(name + "'s Parent Guide — Week " + wn, slGuideLine(guide, sl) + "\n\n\n" + keys.join("\n\n\n")), css) };
+    if (sl.read && sl.read.cursor) out.readingCursor = sl.read.cursor;   // the app saves it (…/ladders/reading/cur) after a Mom print, PDF or tablet send
+    if (sl.num && sl.num.cursor) out.numberLadderCursor = sl.num.cursor;   // the same, the number ladder's cur
+    return out;
+  }
+  // STARTER_LADDERS_END
   // looks (PREKLEVEL, her ask 2026-11-08 "for every kid, there will be a quick theme changer"): the looks each notebook can
   // wear, for the Notebook tab's picker — an older kid's notebook has its own one look today; a second is one more entry here
   // plus the theme object its generator reads. prek: a Pre-K notebook (generatePreK) — its own look, its levels, and any
