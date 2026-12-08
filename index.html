@@ -2638,7 +2638,7 @@ function mealCfg(){
 function mealOf(slot,st){ return (st&&st.meal&&MEAL_SLOT[st.meal]===slot)?st.meal:""; }
 function mealHour(meal){ const c=mealCfg(); return meal==="lunch"?c.lunchHour:meal==="supper"?c.supperHour:null; }
 function mealOpen(meal,d){ const h=mealHour(meal); return h==null||d!==_todayDay||new Date().getHours()>=h; }
-function rtStepAvail(slot,kid,d,st){ if(st&&st.house&&typeof hdLocked==="function"&&hdLocked(slot,kid,d)) return false;   /* 🚪 HOUSEDAY: school first */ const m=mealOf(slot,st); return m?mealOpen(m,d):rtAvailable(slot,kid,d); }
+function rtStepAvail(slot,kid,d,st){ if(st&&st.house/*CAREGRID*/&&!st.hdOwn/*CAREGRID_*/&&typeof hdLocked==="function"&&hdLocked(slot,kid,d)) return false;   /* 🚪 HOUSEDAY: school first */ const m=mealOf(slot,st); return m?mealOpen(m,d):rtAvailable(slot,kid,d); }
 function mealHeadHTML(meal,d){
   const h=mealHour(meal), open=mealOpen(meal,d);
   return '<div style="font-size:11.5px;font-weight:800;color:#9a3412;margin:6px 0 0;padding-top:6px;border-top:1.5px dashed #fed7aa">'+
@@ -3644,6 +3644,7 @@ function dayRollCheck(){
   try{ if(typeof lwCheck==="function") lwCheck(); }catch(e){}   // 📅 LISTWK: the list week moved (a day roll, a calendar or plan change) → its listener follows
   const now=todayDay();
   if(now===_dayRollSeen) return false;
+  /*HADJ*/try{ if(typeof hadjRoll==="function") hadjRoll(); }catch(e){}   // ❤️ HADJDOOR: a Mom or Dad health item with a start or end date: their lists are built again for the new day/*HADJ_*/
   const wasOnToday=(day===_dayRollSeen);
   _dayRollSeen=now;
   if(wasOnToday) day=now;
@@ -3963,7 +3964,7 @@ var _momSusp=null;
 function _momSuspend(){ if(_momSusp) return; _momSusp={m:momModeActive,p:momPinUnlocked,a:adminPinUnlocked,x:mastAdminPinOk}; momModeActive=false; momPinUnlocked=false; adminPinUnlocked=false; mastAdminPinOk=false; }
 function _momResume(){ if(!_momSusp) return; const o=_momSusp; _momSusp=null; momModeActive=o.m; momPinUnlocked=o.p; adminPinUnlocked=o.a; mastAdminPinOk=o.x; }
 function momHereReal(){ return _momSusp?!!(_momSusp.m||_momSusp.a):(momModeActive||adminPinUnlocked); }   // background jobs: the device's real Mom state
-function haMomOn(){ _momSusp=null; momModeActive=true; momPinUnlocked=true; adminPinUnlocked=true; mastAdminPinOk=true; try{ HA_LS.setItem('ha_mom_on','1'); }catch(e){} if(typeof nfAfterOpen==="function") nfAfterOpen("mom"); }   // NFCODE: the built-in just opened Mom mode → her own PIN card
+function haMomOn(){ _momSusp=null; momModeActive=true; momPinUnlocked=true; adminPinUnlocked=true; mastAdminPinOk=true; try{ HA_LS.setItem('ha_mom_on','1'); }catch(e){} if(typeof wpStart==="function") wpStart(); if(typeof nfAfterOpen==="function") nfAfterOpen("mom"); }   // NFCODE: the built-in just opened Mom mode → her own PIN card
 function haMomOff(){ _momSusp=null; momModeActive=false; momPinUnlocked=false; adminPinUnlocked=false; mastAdminPinOk=false; try{ HA_LS.setItem('ha_mom_on','0'); }catch(e){} }
 try{ if(HA_LS.getItem('ha_mom_on')==="1"){ momModeActive=true; momPinUnlocked=true; adminPinUnlocked=true; mastAdminPinOk=true; } }catch(e){}
 // MOMSWITCH_START — the one Mom switch, beside Live in the header (her ask 2026-11-02: "a little switch at the top beside live —
@@ -4408,6 +4409,55 @@ function lgLiteGate(){
 }
 try{ lgLite(); }catch(e){}
 // LGLITE_END
+// WELLPRIV_START — Health slice 9: private pages load on parents' devices only (PLAN_health_category_2026-11-17.md §1 and slice 9;
+// her answers 2026-11-18, "Decided so far" row 5: her Weigh-In is "Yours only", "Your weight, period and symptom pages open only on
+// your own device or with your code. Today Dad's device can open them"; and Dad's blood pressure stays his). Before this, all seven
+// wellness feeds were downloaded to EVERY signed-in device at start, the kids' tablets too, and kept in that device's storage:
+// hidden, not locked. Now:
+//   · her six feeds (weighins, cycle, periods, bp, symptoms, symptomBank) start only where Mom mode is really on (momHereReal: her own
+//     device, or any device where her code turned the Mom switch on), or on Dad's link after her code is typed on her Weigh-In there;
+//   · Dad's blood pressure (bpDad) starts there too, and on Dad's link (_kioskD), where his 🫀 card reads it;
+//   · anywhere else (a kid's tablet, Kids' Corner, a routines link) none of them is read, and the copies an older version saved in this
+//     device's storage are deleted when the page loads, so nothing is left behind;
+//   · Mom's code typed later (haMomOn) starts them at once; each feed is started once per page load (wpFeedSkip).
+// The feed code itself is unchanged: it stays in initFb, wrapped in one function that is run here (wpBoot) at the same moment as before.
+// This is "not downloaded", not "locked": the database rules still let any signed-in device read wellness/. Leaves wellness/meds and
+// wellness/medLog alone (Health slice 6). Device storage only; nothing new is written to the database.
+var WP_HER=["wellness/weighins","wellness/cycle","wellness/periods","wellness/bp","wellness/symptoms","wellness/symptomBank"];
+var WP_DAD=["wellness/bpDad"];
+var WP_LS={"wellness/weighins":"wellness_weighins","wellness/cycle":"wellness_cycle","wellness/periods":"wellness_periods","wellness/bp":"wellness_bp",
+  "wellness/symptoms":"wellness_symptoms","wellness/symptomBank":"wellness_symbank","wellness/bpDad":"wellness_bp_dad"};
+var _wpOpen=false;   // her code typed on her Weigh-In on Dad's link: open for this page load only (memory, never saved)
+var _wpOn={};        // feed → started on this page load
+var _wpFeeds=null;   // initFb's wellness feeds, kept so Mom's code can start them later
+function wpHerOk(){ try{ return (typeof momHereReal==="function"&&momHereReal())||_wpOpen===true; }catch(e){ return false; } }
+function wpDadOk(){ try{ return wpHerOk()||(typeof _kioskD==="function"&&_kioskD()); }catch(e){ return false; } }
+function wpOk(p){ return WP_DAD.indexOf(p)>=0?wpDadOk():(WP_HER.indexOf(p)>=0?wpHerOk():true); }
+function wpFeedSkip(p){ if(!wpOk(p)||_wpOn[p]) return true; _wpOn[p]=1; return false; }
+function wpBoot(feeds){ _wpFeeds=feeds; try{ feeds(); }catch(e){ try{ console.error("[HA] wellness feeds",e); }catch(_e){} } }
+function wpStart(){ if(typeof _wpFeeds==="function"&&typeof db!=="undefined"&&db) wpBoot(_wpFeeds); }
+// her Weigh-In page: on Dad's link it opens only with her code (pinOk), for this page load. Everywhere else the Mom door already asked.
+function wpHerPage(){ return !(typeof _kioskD==="function"&&_kioskD())||wpHerOk(); }
+function wpLockHTML(err){
+  return '<div style="font-family:\'DM Sans\',sans-serif;min-height:60vh;display:flex;align-items:center;justify-content:center;padding:24px">'
+    +'<div style="background:#fff;border-radius:16px;box-shadow:0 4px 20px rgba(43,122,120,0.13);padding:24px 22px;max-width:320px;width:100%;text-align:center">'
+    +'<div style="font-size:38px">\u{1F512}</div>'
+    +'<div style="font-family:\'Fraunces\',serif;font-size:21px;font-weight:700;margin:6px 0 2px">⚖️ Weigh-In</div>'
+    +'<div style="font-size:12.5px;color:var(--muted);margin-bottom:14px">This page is Mom’s. Type her code to open it here.</div>'
+    +'<input id="wp-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" onkeydown="if(event.key===\'Enter\')wpLockTry(this,true)" style="width:140px;text-align:center;font-size:22px;letter-spacing:6px;padding:8px;border:2px solid #2B7A78;border-radius:12px;font-family:\'DM Sans\',sans-serif">'
+    +'<div id="wp-err" style="color:#b91c1c;font-size:12px;font-weight:700;min-height:16px;margin-top:8px">'+(err?esc(err):'')+'</div>'
+    +'<button onclick="wpLockTry(document.getElementById(\'wp-pin\'),true)" style="margin-top:6px;border:none;background:#2B7A78;color:#fff;border-radius:10px;padding:9px 22px;font-size:14px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">Open</button>'
+    +'<div><button onclick="mpGoto(\'dad\')" style="margin-top:10px;border:1.5px solid var(--border);background:none;border-radius:20px;padding:6px 14px;font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">← Dad’s Day</button></div>'
+    +'</div></div>';
+}
+function wpLockTry(inp,final){
+  const v=String((inp&&inp.value)||"");
+  if(v.length>=4&&typeof pinOk==="function"&&pinOk(v)){ _wpOpen=true; wpStart(); const el=document.getElementById("content"); if(el&&typeof renderMomsPlan==="function") renderMomsPlan(el); return; }
+  if(final){ const e=document.getElementById("wp-err"); if(e) e.textContent="That code didn’t match"; if(inp){ inp.value=""; inp.focus(); } }
+}
+// page load: a device that may not read a feed keeps no copy of it
+try{ Object.keys(WP_LS).forEach(function(p){ if(!wpOk(p)) HA_LS.removeItem(WP_LS[p]); }); }catch(e){}
+// WELLPRIV_END
 
 // ── SCHEDULER WRITE LOCK ─────────────────────────────────────────────────────
 // Only ONE device plays scheduler at a time. A device claims /regen_lock (atomic
@@ -5573,48 +5623,58 @@ function initFb() {
       try{HA_LS.setItem('momday_data',JSON.stringify(momdayData));}catch(e){}
       if(tab==="moms-plan"){const el=document.getElementById("content");if(el)renderMomsPlan(el);}
     });
+    const _wpF=function(){   // WELLPRIV: the seven wellness feeds, unchanged; wpBoot runs them now and again when Mom's code is typed
+    if(typeof wpFeedSkip==="function"&&wpFeedSkip("wellness/weighins")){} else   // WELLPRIV: only where it is needed
     if(!(typeof lgSkip==="function"&&lgSkip("wellness/weighins")))   // LGLITE: not loaded on the LG (only Mom's Day ▸ Wellness reads it)
     db.ref("wellness/weighins").on("value",s=>{
       const v=s.val(); if(v) wellnessWeighins=Object.values(v);
       try{HA_LS.setItem('wellness_weighins',JSON.stringify(wellnessWeighins));}catch(e){}
       if(tab==="moms-plan"&&mpSubView==="weigh"){const el=document.getElementById("content");if(el)renderMomsPlan(el);}
     });
+    if(typeof wpFeedSkip==="function"&&wpFeedSkip("wellness/cycle")){} else   // WELLPRIV: only where it is needed
     if(!(typeof lgSkip==="function"&&lgSkip("wellness/cycle")))   // LGLITE: not loaded on the LG (only Mom's Day ▸ Wellness reads it)
     db.ref("wellness/cycle").on("value",s=>{
       if(s.val()) wellnessCycle=Object.assign(wellnessCycle,s.val());
       try{HA_LS.setItem('wellness_cycle',JSON.stringify(wellnessCycle));}catch(e){}
       if(tab==="moms-plan"&&mpSubView==="weigh"){const el=document.getElementById("content");if(el)renderMomsPlan(el);}
     });
+    if(typeof wpFeedSkip==="function"&&wpFeedSkip("wellness/periods")){} else   // WELLPRIV: only where it is needed
     if(!(typeof lgSkip==="function"&&lgSkip("wellness/periods")))   // LGLITE: not loaded on the LG (only Mom's Day ▸ Wellness reads it)
     db.ref("wellness/periods").on("value",s=>{
       const v=s.val(); if(v) wellnessPeriods=Object.values(v);
       try{HA_LS.setItem('wellness_periods',JSON.stringify(wellnessPeriods));}catch(e){}
       if(tab==="moms-plan"&&mpSubView==="weigh"){const el=document.getElementById("content");if(el)renderMomsPlan(el);}
     });
+    if(typeof wpFeedSkip==="function"&&wpFeedSkip("wellness/bpDad")){} else   // WELLPRIV: only where it is needed
     if(!(typeof lgSkip==="function"&&lgSkip("wellness/bpDad")))   // LGLITE: not loaded on the LG (only Mom's Day ▸ Wellness reads it)
     db.ref("wellness/bpDad").on("value",s=>{
       wellnessBPDad=s.val()||{};
       try{HA_LS.setItem('wellness_bp_dad',JSON.stringify(wellnessBPDad));}catch(e){}
       if(tab==="moms-plan"){const el=document.getElementById("content");if(el)renderMomsPlan(el);}
     });
+    if(typeof wpFeedSkip==="function"&&wpFeedSkip("wellness/bp")){} else   // WELLPRIV: only where it is needed
     if(!(typeof lgSkip==="function"&&lgSkip("wellness/bp")))   // LGLITE: not loaded on the LG (only Mom's Day ▸ Wellness reads it)
     db.ref("wellness/bp").on("value",s=>{
       if(s.val()) wellnessBP=s.val();
       try{HA_LS.setItem('wellness_bp',JSON.stringify(wellnessBP));}catch(e){}
       if(tab==="moms-plan"){const el=document.getElementById("content");if(el)renderMomsPlan(el);}
     });
+    if(typeof wpFeedSkip==="function"&&wpFeedSkip("wellness/symptoms")){} else   // WELLPRIV: only where it is needed
     if(!(typeof lgSkip==="function"&&lgSkip("wellness/symptoms")))   // LGLITE: not loaded on the LG (only Mom's Day ▸ Wellness reads it)
     db.ref("wellness/symptoms").on("value",s=>{
       if(s.val()) wellnessSymptoms=s.val();
       try{HA_LS.setItem('wellness_symptoms',JSON.stringify(wellnessSymptoms));}catch(e){}
       if(tab==="moms-plan"){const el=document.getElementById("content");if(el)renderMomsPlan(el);}
     });
+    if(typeof wpFeedSkip==="function"&&wpFeedSkip("wellness/symptomBank")){} else   // WELLPRIV: only where it is needed
     if(!(typeof lgSkip==="function"&&lgSkip("wellness/symptomBank")))   // LGLITE: not loaded on the LG (only Mom's Day ▸ Wellness reads it)
     db.ref("wellness/symptomBank").on("value",s=>{
       if(s.val()) wellnessSymBank=s.val();
       try{HA_LS.setItem('wellness_symbank',JSON.stringify(wellnessSymBank));}catch(e){}
       if(tab==="moms-plan"){const el=document.getElementById("content");if(el)renderMomsPlan(el);}
     });
+    };   // WELLPRIV
+    if(typeof wpBoot==="function") wpBoot(_wpF); else _wpF();   // WELLPRIV
     db.ref("dadChores").on("value",s=>{
       hhLive.dadChores=s.val()||{}; const v=hhTakeoverOn()?hhDerivePerson("dad"):hhLive.dadChores;   // 🏡 HOUSEHOLD_TAKEOVER
       Object.keys(dadChoresData).forEach(k=>{ delete dadChoresData[k]; });
@@ -8784,6 +8844,7 @@ function haLazyReady(name){
   if(name==="bookset") return typeof bksOpen==="function";   // ⚙ BOOKSET (bookset.js: About this book, Mom's ⚙ Set up)
   if(name==="draw") return typeof kcdOpen==="function";   // 🎨 KCDRAW (draw.js: the Draw page and My Art)
   if(name==="raceboard") return typeof raceBoardHtml==="function";   // 🎲 RACEBOARD (raceboard.js: the printed Race to 100 board game)
+  /*HPG*/ /* ❤️ HEALTHPAGE (health.js: the Health page) */ if(name==="health") return typeof hpgRender==="function";/*HPG_*/
   return false;
 }
 function haLazyLoad(name){
@@ -11393,6 +11454,7 @@ function renderSchedule(el){
   // Stage 2: the kid's own "Mom's ready for you" banner — their page only, today only.
   if(day===_todayDay&&kid!=="all"&&kid!=="mom"){ try{ h+=mlBannerHTML(kid); }catch(e){} }
   if(day===_todayDay&&kid!=="all"&&kid!=="mom"){ try{ h+=hrKidButtonHTML(kid); }catch(e){} }   // 🙋 NEEDMOM: the kid's own page (hidden when Mom is here)
+  if(day===_todayDay&&kid!=="all"&&kid!=="mom"&&typeof mrLineHTML==="function"){ try{ h+=mrLineHTML(kid); }catch(e){} }   // 💊 MEDREMIND: the medicine line (not a checklist row)
   if(day===_todayDay&&momHere()&&!momSchedView){ try{ const _hr=hrMomCardHTML((kid!=="all"&&kid!=="mom")?kid:null); if(_hr) h+='<div style="margin:0 0 10px">'+_hr+'</div>'; }catch(e){} }   // 🙋 NEEDMOM: who asked for Mom → ✓ Helped
   if(momHere()&&schedDayOffOpen) h+=schedRenderDayOffPicker(day);
   if(day===_todayDay&&typeof nstSheetHTML==="function") h+=nstSheetHTML();   // 🎄 HOLTODAY: its sheet, where Kid Off's picker opens
@@ -14386,7 +14448,11 @@ function renderMomsPlanView(el){
   if(typeof tfView==="function"&&tfView(el)) return;   // 🧳 TRIPFACE: the trip screen
   if(mpSubView==='prep'){ return renderMPPrep(el); }
   if(mpSubView==='house'){ return renderHousehold(el); }   // 🏡 HOUSEHOLD
+  if(mpSubView==='weigh'&&typeof wpHerPage==="function"&&!wpHerPage()){ el.innerHTML=wpLockHTML(); return; }   // WELLPRIV: on Dad's link her Weigh-In asks for her code
   if(mpSubView==='weigh'){ return renderMPWeigh(el); }
+  /*MEDS*/if(mpSubView==='meds'&&typeof renderMPMeds==="function"){ return renderMPMeds(el); }   // 💊 MEDS: ❤️ Health ▸ 💊 Medicines (meds.js, lazy)/*MEDS_*/
+  /*HPG*/ /* ❤️ HEALTHDOOR: Health ▸ 📋 Today and a page per person */ if(mpSubView==='health'&&typeof renderMPHealth==="function"){ return renderMPHealth(el); }/*HPG_*/
+  /*ANIM*/if(mpSubView==='animals'&&typeof renderMPAnimals==="function"){ return renderMPAnimals(el); }   // 🐾 ANIMALSDOOR: ❤️ Health ▸ 🐾 Animals (house.js, lazy)/*ANIM_*/
   if(mpSubView==='gifts'){ return renderMPGifts(el); }   // 🎁 GIFTS: Mom's Day ▸ 💰 Budget (gifts.js, lazy)
   if(mpSubView==='budget'){ return renderMPBudget(el); }   // 📊 BUDGETTAB: Mom's Day ▸ 💰 Budget ▸ Overview
   if(mpSubView==='esa'){ return renderMPEsa(el); }         // 💰 BUDGETTAB: Mom's Day ▸ 💰 Budget ▸ ESA & purchases (esa.js, lazy)
@@ -15256,8 +15322,10 @@ function hhHabitsHTML(only){   // HH_PEOPLE: only = one person (👤 By person �
   const jobs=hhJobs(), ids=Object.keys(jobs); let h='';
   if(!ids.length) return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)">'+(typeof hhFirstNote==="function"?hhFirstNote('Bring in every chore on 📋 Review first — Habits reads the same table.'):'Bring in every chore on 📋 Review first — Habits reads the same table.')+'</div>';   // 🧹 HHDEADENDS D1
   h+='<div style="font-size:11px;color:var(--muted);margin-bottom:8px">Every daily item. 28 dots = the last 4 weeks, oldest → yesterday, a gap after each week. 🔥 = days in a row ending yesterday.</div>';
+  /*HLV*/if(typeof hlvHabitsLine==="function") h+=hlvHabitsLine(only);/*HLV_*/   // ❤️ HEALTHLEAVES (house.js): health dailies are on the Health tab
+  /*ANIM*/if(typeof anLeftLine==="function") h+=anLeftLine(only?{who:only}:{});   // 🐾 ANIMALS (house.js): animal dailies are on ❤️ Health ▸ 🐾 Animals/*ANIM_*/
   HH_WHO.forEach(function(w){ if(only&&w!==only) return;
-    const mine=ids.filter(function(id){ const j=jobs[id]; return j.who===w&&j.status!=="retired"&&(!j.cad||j.cad==="daily"); }).sort(function(a,b){ const A=jobs[a],B=jobs[b]; return (Object.keys(HH_AREAS).indexOf(A.area)-Object.keys(HH_AREAS).indexOf(B.area))||(SL_SLOTS.indexOf(A.slot)-SL_SLOTS.indexOf(B.slot))||((A.order||0)-(B.order||0)); });
+    const mine=ids.filter(function(id){ const j=jobs[id]; return j.who===w&&j.status!=="retired"&&(!j.cad||j.cad==="daily")/*HLV*/&&!(typeof hlvGone==="function"&&hlvGone(j))/*HLV_*//*ANIM*/&&!(typeof anGone==="function"&&anGone(j))/*ANIM_*/; }).sort(function(a,b){ const A=jobs[a],B=jobs[b]; return (Object.keys(HH_AREAS).indexOf(A.area)-Object.keys(HH_AREAS).indexOf(B.area))||(SL_SLOTS.indexOf(A.slot)-SL_SLOTS.indexOf(B.slot))||((A.order||0)-(B.order||0)); });
     if(!mine.length||w==="grab") return;
     const col=(typeof KID_COLOR!=="undefined"&&KID_COLOR[w])||(w==="mom"?"#6B4C93":"#2C5F8A");
     h+='<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);margin-bottom:10px;overflow:hidden"><div style="padding:9px 12px;border-left:4px solid '+col+';font-size:14px;font-weight:800">'+hhWhoName(w)+'</div>';
@@ -15691,7 +15759,7 @@ function hhStepOf(job,id){ const o=_hhPickStep(job); Object.defineProperty(o,"_h
 function hhLevelOut(j){ return !(j.area==="cleaning"||j.area==="pickup")||hhLevelOf(j)<=hhLevelCurFor(j.who); }   // HH_LEVEL_PERSON
 function hhKidJobIds(slot,kid){ const jobs=hhJobs(); return Object.keys(jobs).filter(function(id){ const j=jobs[id]; return _hhIsKidJob(j)&&j.who===kid&&j.slot===slot&&j.status!=="retired"&&hhLevelOut(j)&&/*CPAUSE*/(/*CPAUSE_*/!j.hold/*CPAUSE*/||(typeof chpIs==="function"&&chpIs(j)))/*CPAUSE_*/; }).sort(function(a,b){ return ((jobs[a].order||0)-(jobs[b].order||0))||(a<b?-1:1); }); }
 function hhDeriveKids(){ const jobs=hhJobs(), out={}; SL_SLOTS.forEach(function(slot){ out[slot]={}; ROSTER.forEach(function(kid){ const ids=hhKidJobIds(slot,kid); if(ids.length) out[slot][kid]=ids.map(function(id){ return /*CPAUSE*/(typeof chpStep==="function"?chpStep:function(j,st){ return st; })(jobs[id],/*CPAUSE_*/hhStepOf(jobs[id],id)/*CPAUSE*/)/*CPAUSE_*/; }); }); }); return out; }
-function hhDerivePerson(who){ const jobs=hhJobs(), out={_seeded:true}; Object.keys(jobs).filter(function(id){ const j=jobs[id]; return j.who===who&&j.status!=="retired"&&hhLevelOut(j)&&!j.hold; }).sort(function(a,b){ return ((jobs[a].order||0)-(jobs[b].order||0))||(a<b?-1:1); }).forEach(function(id){ const j=jobs[id], key=(j.src&&j.src.id)||id, c={label:j.label||"",cad:j.cad||"daily",ts:(j.srcTs!==undefined?j.srcTs:(j.ts||0))}; if(j.slot) c.slot=j.slot; out[key]=c; if(typeof hhNdTag==="function") hhNdTag(c,id); /* HHNODOUBLE */ }); return (typeof hdOn==="function"&&hdOn())?hdDerivePerson(who,out,jobs):out; }   // 🚪 HOUSEDAY: + today's plan rows
+function hhDerivePerson(who){ const jobs=hhJobs(), out={_seeded:true}; Object.keys(jobs).filter(function(id){ const j=jobs[id]; return /*HADJ*/!(typeof hadjOff==="function"&&hadjOff(j))&&/*HADJ_*/j.who===who&&j.status!=="retired"&&hhLevelOut(j)&&!j.hold; }).sort(function(a,b){ return ((jobs[a].order||0)-(jobs[b].order||0))||(a<b?-1:1); }).forEach(function(id){ const j=jobs[id], key=(j.src&&j.src.id)||id, c={label:j.label||"",cad:j.cad||"daily",ts:(j.srcTs!==undefined?j.srcTs:(j.ts||0))}; if(j.slot) c.slot=j.slot; out[key]=c; if(typeof hhNdTag==="function") hhNdTag(c,id); /* HHNODOUBLE */ }); return (typeof hdOn==="function"&&hdOn())?hdDerivePerson(who,out,jobs):out; }   // 🚪 HOUSEDAY: + today's plan rows
 function _hhRefill(target,v){ Object.keys(target).forEach(function(k){ delete target[k]; }); Object.keys(v||{}).forEach(function(k){ target[k]=v[k]; }); }
 function hhMaterialize(){
   if(hhTakeoverOn()){ _hhWasOn=true; routineCfg2=hhDeriveKids(); morningRoutineCfg={}; _hhRefill(momChoresData,hhDerivePerson("mom")); _hhRefill(dadChoresData,hhDerivePerson("dad")); }
@@ -15869,6 +15937,8 @@ function hhAddSave(){
   if(kind==="project") job.layer="project";   // HH_PROJECTS
   if(kind==="once") job.hold=true;             // HH_ONCEPILE: in the pile until she sends it
   if(hhAdd.trav==="only"&&kid) job.trav="only";   // TRIPMODE
+  /*HTD*/if(kind==="once"&&hhAdd.hfor&&typeof hpgPeople==="function"&&hpgPeople().indexOf(hhAdd.hfor)>=0) job.hfor=hhAdd.hfor;   // HEALTHTODO: a health to-do is filed to its person (health.js httSave)/*HTD_*/
+  /*ANIM*/if(hhAdd.animal&&typeof anTagOk==="function"&&anTagOk(hhAdd.animal)) job.animal=String(hhAdd.animal);   // 🐾 ANIMALSDOOR: a to-do from an animal's page is filed to it/*ANIM_*/
   const others=Object.keys(hhAdd.can||{}).filter(function(w){ return hhAdd.can[w]&&w!==who&&HH_WHO.indexOf(w)>=0&&w!=="grab"; }); if(others.length) job.can=[who].concat(others);   // HH_SETTINGS_METER
   householdData.jobs=householdData.jobs||{}; householdData.jobs[id]=job; householdOnValue(householdData);
   if(_hhWrite()) db.ref("household/jobs/"+id).set(job);                                         // one targeted write
@@ -16874,7 +16944,7 @@ const HouseEng=(function(){
   // handed out: "done Mon" in place of a second turn. ov.missed.done = the real last-done dates (✓ ticks and Mom's ✓ Done today — never
   // a ✕ skip). Covered is not a skip and not a miss: no stars, no note. A turn of it still waiting from an earlier day ends with it when
   // it was done since that turn (nothing missed), or drops "its next day came" when it was not (📌 keeps it). Pure; saves nothing.
-  function covOf(ov,s,id,j,d){ const M=ov&&ov.missed; if(!M||!isIso(M.from)||s<M.from||!d||d.k!=="set"||!M.cover||!M.done||!isHouse(j)) return "";
+  function covOf(ov,s,id,j,d){ const M=ov&&ov.missed; if(!M||!isIso(M.from)||s<M.from||!d||d.k!=="set"||!M.cover||!M.done||!isHouse(j)/*CAREGRID*/&&!(M.care&&M.care[id])/*CAREGRID_*/) return "";
     const N=+M.cover[id]||0, l=M.done[id]; if(!(N>0)||!isIso(l)) return ""; const g=dnum(s)-dnum(l); return (g>=1&&g<=N)?l:""; }
   function covCarry(cov,cands,missed,Mk){ Object.keys(cov).forEach(function(id){ const v=cov[id];
     for(let i=missed.length-1;i>=0;i--) if(missed[i].id===id&&missed[i].since&&v.done>=missed[i].since) missed.splice(i,1);   // done since that turn: nothing was missed
@@ -16926,15 +16996,16 @@ const HouseEng=(function(){
     ov=ov||{};/*BRKSTAND*/ ov=restOv(table,s,ov);/*BRKSTAND_*/ const jobs=(table&&table.jobs)||{}, last=ov.lastDone||{}, skip=ov.skip||{}, off=ov.off||{}, n=dnum(s);
     const M=(ov.missed&&isIso(ov.missed.from)&&s>=ov.missed.from)?ov.missed:null, Mw=function(id,k){ return (k==="daily"||!M.wait)?0:Math.max(0,+M.wait[id]||0); }, Mk=function(id,k){ return k!=="daily"&&!!(M.keep&&M.keep[id]); };   // MISSEDPLAN (📌 is never on a daily: tomorrow has its own)
     /*BRKSTAND*/ const RZ=Array.isArray(ov.rest)?ov.rest.find(function(r){ return r&&s>=r.s&&s<=r.e; }):null; if(RZ){ const z={}; Object.keys(people).forEach(function(w){ z[w]=0; }); const r0={iso:s,plan:{},list:{},over:[],carryOut:[],missed:[],limit:z,used:Object.assign({},z),rest:RZ.name||"break"}; if(M){ r0.wait=[]; r0.covered=[]; } return r0; }/*BRKSTAND_*/
-    const lastOf=function(id){ return /*CPAUSE*/chpLast(jobs[id],/*CPAUSE_*/last[id]!==undefined?last[id]:(jobs[id]&&jobs[id].lastDone)/*CPAUSE*/)/*CPAUSE_*/; };
+    /*CAREGRID*/const CG=function(id){ return !!(M&&M.care&&M.care[id]); }, cgSd=function(id,l){ return (!isIso(l)&&CG(id)&&M.seed&&isIso(M.seed[id]))?M.seed[id]:l; };/*CAREGRID_*/
+    const lastOf=function(id){ return /*CPAUSE*/chpLast(jobs[id],/*CPAUSE_*//*CAREGRID*/cgSd(id,/*CAREGRID_*/last[id]!==undefined?last[id]:(jobs[id]&&jobs[id].lastDone)/*CAREGRID*/)/*CAREGRID_*//*CPAUSE*/)/*CPAUSE_*/; };
     const due={}, cands=[], routine=[], cov={};   // COVERED: the turns done just before their day
     const consider=function(id,turn,cad){ const j=jobs[id]; if(due[id]||skip[id]||never(j,people)/*CPAUSE*/||chpWait(j,s)/*CPAUSE_*/) return; if(isHouse(j)&&!levelOut(j,people)) return;
       let jj=j; if(M&&M.roll&&M.roll[id]&&cad===j.cad){ cad=M.roll[id]+"d"; jj={from:j.from,to:j.to}; }   // MISSEDPLAN: 🔄 a rolling chore on the card
-      const d=M&&isHouse(j)?dueOf(jj,cad,s,lastOf(id),ov.on,{W:Mw(id,"every"),keep:Mk(id,"every")}):dueOf(j,cad,s,lastOf(id),ov.on); if(!d) return; due[id]=1;
+      const d=M&&isHouse(j)/*CAREGRID*/||CG(id)/*CAREGRID_*/?dueOf(jj,cad,s,lastOf(id),ov.on,{W:Mw(id,"every"),keep:Mk(id,"every")}):dueOf(j,cad,s,lastOf(id),ov.on); if(!d) return; due[id]=1;
       const cv=covOf(ov,s,id,j,d); if(cv){ cov[id]={id:id,turn:turn,done:cv,k:d.k}; return; }   // COVERED (slice F): done within its window before its day
       const g=deepOf(jobs,id,turn,people,ov), c={id:id,turn:g||turn,mins:minsOf(j,ov.minDefault),k:d.k,late:d.late,carried:d.k==="every"&&d.late>0}; if(g) c.deep=1;/*GUC*/ if(g&&ov.gu) c.kid=turn;/*GUC_*/   // 🔁 the grown-up turn
       if(M){ c.at=d.at; c.since=isoOf(d.at); c.cad=cad; c.j=jj; }
-      if(isHouse(j)) cands.push(c); else routine.push(c); };
+      /*CAREGRID*/if(CG(id)) c.own=1;/*CAREGRID_*/if(isHouse(j)/*CAREGRID*/||CG(id)/*CAREGRID_*/) cands.push(c); else routine.push(c); };
     const R=rotOn(jobs,s,people,ov);
     R.list.forEach(function(x){ if(people[x.kid]) consider(x.pick,x.kid,x.cad); });
     cardOn(jobs,s,people,ov,R.members).forEach(function(x){ consider(x.id,x.turn,x.cad); });   // 🔁 wheels made on the card
@@ -16944,15 +17015,16 @@ const HouseEng=(function(){
     if(M){ const byId={}; cands.forEach(function(c){ byId[c.id]=c; });   // MISSEDPLAN: a turn not done waits its wait, then drops (missed)
       (Array.isArray(ov.carry)?ov.carry:[]).forEach(function(c){ const j=jobs[c.id], x={turn:c.turn,by:c.by||"",sk:+c.sk||0,k:c.k}, cur=byId[c.id];
         const drop=function(why){ missed.push(Object.assign({id:c.id,since:c.since,why:why},x)); };
-        if(never(j,people)||!isHouse(j)||skip[c.id]) return drop("no longer handed out");
+        if(never(j,people)||!isHouse(j)/*CAREGRID*/&&!CG(c.id)/*CAREGRID_*/||skip[c.id]) return drop("no longer handed out");
         if(cur){ if(cur.since!==c.since&&!(Mk(c.id,cur.k)&&cur.k!=="every")) return drop("its next day came");   // 📌 on its days: the old turn goes on
           cur.at=dnum(c.since); cur.since=c.since; cur.late=n-cur.at; cur.by=x.by; cur.sk=x.sk; if(people[x.turn]&&!cur.deep) cur.turn=x.turn; return; }
         if(c.k==="every"||(!Mk(c.id,c.k)&&n-dnum(c.since)>Mw(c.id,c.k))) return drop("wait");   // a rolling chore's own clock says so
-        due[c.id]=1; cands.push({id:c.id,turn:people[c.turn]?c.turn:j.who,mins:minsOf(j,ov.minDefault),k:c.k,late:n-dnum(c.since),at:dnum(c.since),since:c.since,cad:j.cad||"daily",j:j,by:x.by,sk:x.sk}); }); }
+        due[c.id]=1; cands.push({id:c.id,turn:people[c.turn]?c.turn:j.who,mins:minsOf(j,ov.minDefault),k:c.k,late:n-dnum(c.since),at:dnum(c.since),since:c.since,cad:j.cad||"daily",j:j,by:x.by,sk:x.sk});/*CAREGRID*/ if(CG(c.id)) cands[cands.length-1].own=1;/*CAREGRID_*/ }); }
     else (Array.isArray(ov.carry)?ov.carry:[]).forEach(function(c){ const j=jobs[c.id];
       if(due[c.id]||never(j,people)||!isHouse(j)||skip[c.id]){ missed.push({id:c.id,since:c.since,why:due[c.id]?"its next day came":"no longer handed out"}); return; }
       due[c.id]=1; cands.push({id:c.id,turn:people[c.turn]?c.turn:j.who,mins:minsOf(j,ov.minDefault),k:c.k,late:n-dnum(c.since),carried:true,since:c.since}); });
     if(M) covCarry(cov,cands,missed,Mk);   // COVERED
+    /*CAREGRID*/const OWN=[]; for(let i=cands.length-1;i>=0;i--) if(cands[i].own) OWN.unshift(cands.splice(i,1)[0]);/*CAREGRID_*/
     const ord=function(id){ return (jobs[id]&&+jobs[id].order)||0; };/*GUC*/
     // GROWNUPCYCLE: which of today's chores a grown-up could take (a kid's turn, not a skipped one staying with its person, a grown-up with
     // the level and a limit today that fits it); only those get the kidRun tie-break, so with none of them the order and the day are as before.
@@ -17011,6 +17083,7 @@ const HouseEng=(function(){
         return; }
       left[who]-=c.mins; if(M){ asg.push({c:c,who:who,why:why}); return; } const o={who:who,mins:c.mins,why:why,late:c.late,k:c.k,house:true}; if(who!==c.turn) o.from=c.turn; put(c.id,o); });
     if(M) asg.sort(function(a,b){ return (RANK[a.c.k]-RANK[b.c.k])||(ord(a.c.id)-ord(b.c.id))||(a.c.id<b.c.id?-1:1); }).forEach(function(x){ const c=x.c, o={who:x.who,mins:c.mins,why:x.why,late:c.late,k:c.k,house:true}; if(x.who!==c.turn) o.from=c.turn; if(c.sk) o.sk=c.sk; put(c.id,o); });
+    /*CAREGRID*/OWN.forEach(function(c){ const w=jobs[c.id].who; if(off[w]){ wait.push({id:c.id,who:w,turn:w,mins:c.mins,k:c.k,late:c.late,sk:c.sk||0}); carryOut.push({id:c.id,turn:w,k:c.k,since:c.since,by:w,sk:c.sk||0}); return; } const o={who:w,mins:c.mins,why:c.late>0?"carried":"turn",late:c.late,k:c.k,house:true,own:1}; if(c.sk) o.sk=c.sk; put(c.id,o); });/*CAREGRID_*/
     const used={}; Object.keys(limit).forEach(function(w){ used[w]=limit[w]-left[w]; });
     const r={iso:s,plan:plan,list:list,over:over,carryOut:carryOut,missed:missed,limit:limit,used:used}; if(M) r.wait=wait; if(M) r.covered=Object.keys(cov).sort().map(function(id){ return cov[id]; }); return r;   // COVERED
   }
@@ -17116,7 +17189,7 @@ function hdOv(iso,extraSkip){ const J=hhJobs(), r=houseDayData[iso]||{}, skip={}
   const o={rotations:hhTurnsAll()||{},kids:SL_KIDS.slice(),slots:SL_SLOTS.slice(),rotPeriod:Object.assign({},(typeof rotationPeriod!=="undefined"&&rotationPeriod)||{}),on:/^\d{4}-\d{2}-\d{2}$/.test(e.on||"")?e.on:iso,minDefault:HH_MIN_DEFAULT,lastDone:last,carry:hdCarryFrom(hdAdd(iso,-1),Object.assign({},skip,am),M),skip:skip,off:off};/*GUC*/ const gu=(typeof hhGuOv==="function")?hhGuOv():null; if(gu) o.gu=gu;/*GUC_*/
   if(M) o.missed=hdMissedOv();/*BRKSTAND*/ if(typeof brkHdOv==="function") brkHdOv(o,iso);/*BRKSTAND_*/ return (typeof tripHdOv==="function")?tripHdOv(o,iso):o; }   // TRIPMODE
 // One day's plan → the stored shape (house rows only; health and animals stay on their own lists, untouched).
-function hdShape(p){ const plan={}, over={}; Object.keys(p.plan).forEach(function(id){ const x=p.plan[id]; if(!x.house) return; const o={who:x.who,mins:x.mins,order:x.order,why:x.why,late:x.late||0,k:x.k,since:hdAdd(p.iso,-(x.late||0))}; if(x.from) o.from=x.from; plan[id]=o; });
+function hdShape(p){ const plan={}, over={}; Object.keys(p.plan).forEach(function(id){ const x=p.plan[id]; if(!x.house) return; const o={who:x.who,mins:x.mins,order:x.order,why:x.why,late:x.late||0,k:x.k,since:hdAdd(p.iso,-(x.late||0))}; if(x.from) o.from=x.from;/*CAREGRID*/if(x.own) o.own=1;/*CAREGRID_*/ plan[id]=o; });
   p.over.forEach(function(o){ over[o.id]={turn:o.turn,mins:o.mins,k:o.k,late:o.late||0,since:hdAdd(p.iso,-(o.late||0))}; });
   if(!p.wait) return {plan:plan,over:over}; const wait={}; Object.keys(plan).forEach(function(id){ if(p.plan[id].sk) plan[id].sk=p.plan[id].sk; });   // MISSEDDAY: the days skipped; who waits with no room
   p.wait.forEach(function(w){ const o={who:w.who,mins:w.mins,k:w.k,late:w.late||0,since:hdAdd(p.iso,-(w.late||0)),sk:w.sk||0}; if(w.turn&&w.turn!==w.who) o.turn=w.turn; wait[w.id]=o; }); return {plan:plan,over:over,wait:wait}; }
@@ -17140,6 +17213,7 @@ function hdEnsure(){
     if(hdOk(houseDayData[t])) return; const b=hdBuild(t), P="houseDay/"+t+"/", upd={}, at=Date.now();
     Object.keys(b.plan).forEach(function(id){ upd[P+"plan/"+id]=b.plan[id]; }); Object.keys(b.over).forEach(function(id){ upd[P+"over/"+id]=b.over[id]; }); Object.keys(b.miss).forEach(function(id){ upd[P+"miss/"+id]=b.miss[id]; }); Object.keys(b.grabs||{}).forEach(function(id){ upd[P+"grabs/"+id]=b.grabs[id]; }); Object.keys(b.wait||{}).forEach(function(id){ upd[P+"wait/"+id]=b.wait[id]; });
     upd[P+"built/ok"]=at; upd[P+"built/sig"]=hdSig();
+    /*CAREGRID*/if(typeof cgBuiltOn==="function"&&cgBuiltOn(t)) upd[P+"built/cg"]=1;/*CAREGRID_*/
     db.ref().update(upd).then(function(){ _hdBad=null; hdLogMisses(t,b.miss); },function(e){ hdRefused(t,e); }); }).catch(function(){}); }catch(e){ hdRefused(t,e); }   // a refused claim is answered in the callback
 }
 // A set-day chore dropped because its next day came: "— not done" in the Click-off Log under the day it was due (one key per chore and
@@ -17164,6 +17238,7 @@ function hdMissedOv(){ if(typeof rtWaitDays!=="function") return undefined; cons
   Object.keys(J).forEach(function(id){ const j=J[id]; if(!hhIsHouse(j)) return; o.wait[id]=rtWaitDays({cad:j.cad||"daily",cycW:j.cycW,cycN:j.cycN,_hh:id}); if(j.keep===true) o.keep[id]=1;
     if(j.clock==="roll"&&/^(wk:\d|sat|sun)$/.test(j.cad||"")) o.roll[id]=7*(j.cycW?Math.max(1,parseInt(j.cycN,10)||4):1); });
   if(typeof hdCoverOv==="function") hdCoverOv(o,J);   // COVERED (slice F)
+  /*CAREGRID*/if(typeof cgMissedOv==="function") cgMissedOv(o,J);/*CAREGRID_*/
   return o; }
 function hdCarryM(r,y,skip){ const out=[], gone=function(id){ return !!((r.done||{})[id]||(r.skip||{})[id]||skip[id]||hdDoneRec(y,id)); };
   Object.keys(r.plan||{}).forEach(function(id){ const p=r.plan[id]; if(!p||p.k==="daily"||gone(id)||hdDoneEnd(id,p.since||y)) return; /* HDDONEEND */ const sk=(+p.sk||0)+((hhIsKid(p.who)&&hdKidOff(p.who,y))?0:1), c={id:id,turn:p.from||p.who,k:p.k,since:p.since||y,listed:1};   // 😷 Kid Off: not a skip
@@ -17214,7 +17289,7 @@ function hdTick(){ if(!hdOn()) return; hdAttach(); const t=_todayStr(); if(t!==_
 try{ if(typeof setInterval==="function") setInterval(function(){ try{ hdTick(); }catch(e){} },60000); }catch(e){}
 // ── the kids' lists ──
 function hdStep(id,p,iso){ const j=hhJobs()[id]||{}, o=hhStepOf(j,id); ["from","to","cycW","cycN","cycStart","rot","since","free"].forEach(function(k){ delete o[k]; });
-  o.cad="daily"; o.house=id; o.hdIso=iso; o.hdLate=p.late||0; if(p.from) o.hdFrom=p.from;
+  o.cad="daily"; o.house=id;/*CAREGRID*/if(p.own) o.hdOwn=1;/*CAREGRID_*/ o.hdIso=iso; o.hdLate=p.late||0; if(p.from) o.hdFrom=p.from;
   if(hdMissedOn(iso)){ o.hdSince=p.since||iso; if(p.sk&&o.hdSince>=HD_MISSED_FROM) o.hdFall=+p.sk; if((p.late||0)>0&&rtWaitAsBefore({cad:j.cad})) o.hdTag=1; o.hdW=j.keep===true?p.late||0:rtWaitDays({cad:j.cad||"daily",cycW:j.cycW,cycN:j.cycN,_hh:id}); }   // Mom's note: "day 2 of 2"   // MISSEDDAY: falling stars; 3+ a week keep the red tag
   return o; }
 function hdRtSteps(slot,kid,steps,dn){ try{
@@ -17222,7 +17297,8 @@ function hdRtSteps(slot,kid,steps,dn){ try{
   const key=slot+"|"+kid+"|"+dn, m=_hdM[key], J=hhJobs(); if(m&&m.s===steps&&m.r===r&&m.J===J&&m.h===hdSbSig(r,kid,iso)) return m.v;
   const raw=(routineCfg2&&routineCfg2[slot]&&routineCfg2[slot][kid])||[];
   const out=steps.map(function(st,i){ const rw=raw[i], j=rw&&rw._hh&&J[rw._hh]; return (st&&j&&hdManaged(j)&&!(r.built&&r.built.hol&&j.hol===true))?Object.assign({},st,{cad:"none",hdHidden:true}):st; });   // HOLHOME: a house chore on the holiday list stays its owner's row
-  const idx={}; Object.keys(r.plan||{}).filter(function(id){ const p=r.plan[id]; return p&&p.who===kid&&J[id]&&hdSlotOf(J[id])===slot&&!hdSbHid(p,id,iso); })
+  /*CAREGRID*/const cgI=(typeof cgInPlace==="function")?cgInPlace(r,J,raw,out,kid,iso):{};/*CAREGRID_*/
+  const idx={};/*CAREGRID*/Object.assign(idx,cgI);/*CAREGRID_*/ Object.keys(r.plan||{}).filter(function(id){ const p=r.plan[id]; return p&&p.who===kid&&J[id]&&hdSlotOf(J[id])===slot&&!hdSbHid(p,id,iso)/*CAREGRID*/&&!p.own/*CAREGRID_*/; })
     .sort(function(a,b){ return ((r.plan[a].order||0)-(r.plan[b].order||0))||(a<b?-1:1); }).forEach(function(id){ idx[out.length]=id; out.push(hdStep(id,r.plan[id],iso)); });
   _hdIdx[key]={iso:iso,r:r,idx:idx}; _hdM[key]={s:steps,r:r,J:J,v:out,h:hdSbSig(r,kid,iso)}; return out;
 }catch(e){ return steps; } }
@@ -17254,7 +17330,7 @@ function hdLocked(slot,kid,d){ if(slot!=="chores"||!hdOn()||!hhIsKid(kid)||hdFit
 // ✓ / un-✓ a plan row (toggleRtStep / toggleMorningStep hand it over after their own locks): the old toggle's pay, hold, log, bonuses
 // and tail, with the record kept by chore. Un-✓ takes back exactly the stored amount and puts lastDone / lastBy / counters back.
 function hdToggle(slot,kid,i,st){
-  if(!(typeof _rtMomTick!=="undefined"&&_rtMomTick)&&hdLocked(slot,kid,day)){ if(typeof gwShowToast==="function") gwShowToast("House chores open when school work is done, or at "+rtFmtHour(rtAfternoonHour())+" 📚"); return; }
+  if(!(typeof _rtMomTick!=="undefined"&&_rtMomTick)&&hdLocked(slot,kid,day)/*CAREGRID*/&&!st.hdOwn/*CAREGRID_*/){ if(typeof gwShowToast==="function") gwShowToast("House chores open when school work is done, or at "+rtFmtHour(rtAfternoonHour())+" 📚"); return; }
   const iso=st.hdIso, id=st.house, r=hdLive(iso), j=hhJobs()[id]; if(!r||!j) return;
   const d0=hdDoneRec(iso,id); if(d0&&d0.src==="list"){ if(!hdUnlist(slot,kid,id,iso)&&typeof gwShowToast==="function") gwShowToast("That one was checked off on Mom’s or Dad’s own list"); return; }
   const now=!d0, wk=activeWk(), _slB=slBefore(), P="houseDay/"+iso+"/done/"+id, b0=st.pts||0, label=st.label||j.label||"Chore", upd={};
@@ -17311,8 +17387,8 @@ function hdSkipToggle(iso,id,kid){
 // as their stamps already are; due today only).
 function hdDerivePerson(who,out,jobs){ try{
   const t=_todayStr(), r=hdLive(t)/*BRKSTAND*/||(typeof brkStandR==="function"?brkStandR(t):null)/*BRKSTAND_*/; if(!r) return out; const o={};
-  Object.keys(out).forEach(function(k){ if(k.charAt(0)==="_"){ o[k]=out[k]; return; } const id=Object.keys(jobs).find(function(x){ return jobs[x].who===who&&((jobs[x].src&&jobs[x].src.id)||x)===k; }); if(!(id&&hdManaged(jobs[id]))) o[k]=out[k]; });
-  Object.keys(r.plan||{}).filter(function(id){ return r.plan[id].who===who&&jobs[id]; }).sort(function(a,b){ return (r.plan[a].order||0)-(r.plan[b].order||0); }).forEach(function(id){ const j=jobs[id], key=(j.src&&j.src.id)||id;
+  Object.keys(out).forEach(function(k){ if(k.charAt(0)==="_"){ o[k]=out[k]; return; } const id=Object.keys(jobs).find(function(x){ return jobs[x].who===who&&((jobs[x].src&&jobs[x].src.id)||x)===k; }); if(!(id&&hdManaged(jobs[id]))/*CAREGRID*/&&!(typeof cgPersonRow==="function"&&cgPersonRow(o,k,id,jobs,r,who,t))/*CAREGRID_*/) o[k]=out[k]; });
+  Object.keys(r.plan||{}).filter(function(id){ return r.plan[id].who===who&&jobs[id]/*CAREGRID*/&&!r.plan[id].own/*CAREGRID_*/; }).sort(function(a,b){ return (r.plan[a].order||0)-(r.plan[b].order||0); }).forEach(function(id){ const j=jobs[id], key=(j.src&&j.src.id)||id;
     const c={label:j.label||"",cad:"wk:"+_hhDow(t),ts:(j.srcTs!==undefined?j.srcTs:(j.ts||0)),hd:id}; if(MC_SLOTS[j.slot]) c.slot=j.slot; o[key]=c; if(typeof hhNdTag==="function") hhNdTag(c,id); /* HHNODOUBLE */ });
   return o; }catch(e){ return out; } }
 // Mom's / Dad's own tick on a plan row (mcToggle / dcToggle, after their stamp): the plan's record, last-done and the counters; the
@@ -17325,12 +17401,12 @@ function hdParentTick(who,key,on){ try{ const t=_todayStr(), r=hdLive(t); if(!r)
 // ── the doors (§4.3): Kid Off here (it must run without house.js); → Give to…, 🔁 Re-lay today and the "Re-lay today too / Keep today"
 // question are Mom's taps on 👤 By person, so they live in house.js (HOUSESWITCH) ──
 function hdMom(){ return typeof momHere!=="function"||momHere(); }
-function hdUsed(r,skipId){ const u={}; Object.keys(r.plan||{}).forEach(function(id){ if(id===skipId) return; const p=r.plan[id]; u[p.who]=(u[p.who]||0)+(p.mins||0); }); return u; }
+function hdUsed(r,skipId){ const u={}; Object.keys(r.plan||{}).forEach(function(id){ if(id===skipId) return;/*CAREGRID*/if(r.plan[id]&&r.plan[id].own) return;/*CAREGRID_*/ const p=r.plan[id]; u[p.who]=(u[p.who]||0)+(p.mins||0); }); return u; }
 function hdLimitOn(who,iso){ const P=hdPeople()[who]; if(!P) return 0; return _hhDow(iso)>=5?P.weekend:P.school; }
 // 😷 Kid Off (§4.3): a kid marked off today has their unstarted house chores handed out again — each to the person ticked on its card
 // with the most minutes left today, else onto "fit nobody" (first in line tomorrow). Run on Mom's device; idempotent.
 function hdSweepOff(iso){ const r=hdLive(iso); if(!r||!_hdWrite()) return 0; const J=hhJobs(), P=hdPeople(), upd={}, ng=[]; let n=0;
-  Object.keys(r.plan||{}).forEach(function(id){ const p=r.plan[id]; if(!p||!hhIsKid(p.who)||!hdKidOff(p.who,iso)||hdDone(iso,id)||!J[id]) return;
+  Object.keys(r.plan||{}).forEach(function(id){ const p=r.plan[id]; if(!p||!hhIsKid(p.who)||!hdKidOff(p.who,iso)||hdDone(iso,id)||!J[id]/*CAREGRID*/||p.own/*CAREGRID_*/) return;
     if(hdMissedOn(iso)&&p.sk>0){ r.plan=Object.assign({},r.plan); delete r.plan[id]; r.wait=Object.assign({},r.wait); r.wait[id]={who:p.who,mins:p.mins,k:p.k,late:p.late||0,since:p.since||iso,sk:p.sk}; upd["houseDay/"+iso+"/plan/"+id]=null; upd["houseDay/"+iso+"/wait/"+id]=r.wait[id]; n++; return; }   // MISSEDDAY: skipped → it stays theirs, waiting
     const used=hdUsed(r,id); let best=null, bl=-1; HouseEng.canOf(J[id],P).forEach(function(w){ if(w===p.who||(hhIsKid(w)&&hdKidOff(w,iso))) return; const l=hdLimitOn(w,iso)-(used[w]||0); if(l>=(p.mins||0)&&l>bl){ bl=l; best=w; } });/*GUC*/ if(!best&&typeof hdGuMore==="function") hdGuMore(J[id],P).forEach(function(w){ const l=hdLimitOn(w,iso)-(used[w]||0); if(l>=(p.mins||0)&&l>bl){ bl=l; best=w; } });   // GROWNUPCYCLE: no kid ticked has room → a grown-up/*GUC_*/
     r.plan=Object.assign({},r.plan); n++;
@@ -17401,9 +17477,9 @@ function hdUnlist(slot,kid,id,iso){ const k=hdOwnerKey(id,iso), s=k&&slState[k],
 // 🏡 The House card on a kid's day and Mom's / Dad's house blocks (hhCleanRows) read the day's plan (§7 "reads the day's plan"): the
 // person's plan rows with that day's done marks, in room walking order; the rows the engine hands out leave as they leave the lists.
 function hdCleanRows(who,iso,dn,out){ try{ const r=hdLive(hdIsoOf(dn))/*BRKSTAND*/||(typeof brkStandR==="function"?brkStandR(hdIsoOf(dn)):null)/*BRKSTAND_*/; if(!r) return out; const J=hhJobs(), o=out.filter(function(x){ return !hdManaged(x.job)||!!(r.built&&r.built.hol&&x.job.hol===true); });   // HOLHOME: …and in its room list
-  if(hhIsKid(who)) SL_SLOTS.forEach(function(slot){ (rtStepsFor(slot,who,false,dn)||[]).forEach(function(st,i){ if(!st||!st.house||!J[st.house]) return; if(rtWaved(slot,who,dn,i)) return;
+  if(hhIsKid(who)) SL_SLOTS.forEach(function(slot){ (rtStepsFor(slot,who,false,dn)||[]).forEach(function(st,i){ if(!st||!st.house||!J[st.house]/*CAREGRID*/||st.hdOwn/*CAREGRID_*/) return; if(rtWaved(slot,who,dn,i)) return;
       o.push({id:st.house,job:J[st.house],label:st.label,emoji:st.emoji||"",pts:st.pts||0,mins:(r.plan[st.house]||{}).mins||hhMinutesOf(J[st.house]),done:slot==="morning"?mStepDoneOn(who,dn,i):rtDoneOn(slot,who,dn,i),late:false,on:slot==="morning"?"toggleMorningStep('"+who+"',"+i+")":"toggleRtStep('"+slot+"','"+who+"',"+i+")"}); }); });
-  else { const list=(who==="dad")?dcAll():mcAll(), doneOn=(who==="dad")?dcDoneOn:mcDoneOn; Object.keys(list).forEach(function(k){ const c=list[k], j=c&&c.hd&&J[c.hd]; if(!j) return;
+  else { const list=(who==="dad")?dcAll():mcAll(), doneOn=(who==="dad")?dcDoneOn:mcDoneOn; Object.keys(list).forEach(function(k){ const c=list[k], j=c&&c.hd&&J[c.hd]; if(!j/*CAREGRID*/||((r.plan||{})[c.hd]||{}).own/*CAREGRID_*/) return;
       o.push({id:c.hd,job:j,label:j.label,emoji:j.emoji||"",pts:0,mins:(r.plan[c.hd]||{}).mins||hhMinutesOf(j),done:doneOn(iso,k),late:false,on:(who==="dad"?"dcToggle('":"mcToggle('")+k+"')"}); }); }
   const order=hhRoomList().map(function(x){ return x[0]; }); o.sort(function(a,b){ return (order.indexOf(hhRoomOf(a.job))-order.indexOf(hhRoomOf(b.job)))||((a.job.order||0)-(b.job.order||0)); });
   return o; }catch(e){ return out; } }
@@ -17468,6 +17544,61 @@ function chpResume(id){ if(!chpOk()) return null; const j=hhJobs()[id]; if(!chpI
   householdOnValue(householdData); if(_hhWrite()) db.ref().update(upd);
   chpTell("▶ "+(j.label||"Chore")+" is back."+(b.next?" Next turn "+chpDay(b.next)+".":"")); return upd; }
 // CHOREPAUSE_END
+// CAREGRID_START — 🐰 the animal and health chores that are not daily join the plan's grid (her "Yes, build it" 2026-12-05: "with it
+// being a grid, like the school system, it should keep it on the grid and have it ready, and its formula number should be going up for
+// all of the chores"; "Lincoln did on Wednesday, he did the bunny [bedding]. That was supposed to be last Saturday, and now it's up again.
+// I need it to be a week from that time."; "all the chores should all be in the house chores… things that are just on a kid's, they should
+// still be incorporated into the house and all be in the house brain of the system."; the dailies: "it's not going to double up… It's just
+// going to come up every day").
+//  • Which rows (cgIs): area animals or health on set days (wk:…, sat, sun) or every N days (2d and up, 2w). Not daily, once, as needed or
+//    none; not a rotation, a free day, a grab, a project, a meal or a laundry job; not retired. Daily rows stay exactly as they were.
+//  • From HD_MISSED_FROM, with the plan on (MISSEDDAY's gate: hdOv passes ov.missed only then), HouseEng.day takes them as it takes house
+//    chores (ov.missed.care): the due rule with its wait, 📌 keep, 🔄 rolling, COVERED, the carry and the drop, and a tick stamps lastDone
+//    and lastBy (hdToggle / hdParentTick → hdStamp). But each one is its OWNER's: never moved, never Up for Grabs, never a grown-up turn,
+//    never counted against a limit (the engine places it with no minutes taken; plan/<id>.own = 1 in the stored day).
+//  • On the lists it keeps its own place: the kid's row at its position, Mom's / Dad's row under its key, shown as the plan's row (done by
+//    chore, so the position keys are never re-keyed; hdOwnerMark still marks the old key with 0 ⭐, for a switch off).
+//  • A stored day that holds them says so (built/cg = 1, from the day's builder or 🔁 Re-lay today). A day without it (built before, by an
+//    older copy, or a break day) leaves these rows on their own lists exactly as before, and the plan's rows for them are not added.
+//  • Before the first tick under the plan there is no lastDone: the clock then starts from the last tick already in the lists (the kid's
+//    Click-off Log, Mom's / Dad's day stamps), read only, never written (ov.missed.seed).
+function cgIso(s){ return /^\d{4}-\d{2}-\d{2}$/.test(String(s||"")); }
+function cgIs(j){ if(!j||typeof j!=="object"||(j.area!=="animals"&&j.area!=="health")) return false; const c=j.cad||"daily";
+  if(!(/^wk:\d/.test(c)||c==="sat"||c==="sun"||c==="2w"||(/^\d+d$/.test(c)&&parseInt(c,10)>=2))) return false;
+  return j.status!=="retired"&&j.who!=="grab"&&j.layer!=="project"&&!j.rot&&!j.free&&!j.meal&&!j.laundry; }
+function cgCare(J){ const o={}; Object.keys(J||{}).forEach(function(id){ if(cgIs(J[id])) o[id]=1; }); return o; }
+function cgAny(){ try{ return Object.keys(cgCare(hhJobs())).length>0; }catch(e){ return false; } }
+let _cgSM={S:null,v:{}};
+// The last real tick before any lastDone: a kid's latest "on" in the Click-off Log for that row (by the tick's own date), or the latest
+// day Mom's / Dad's own list has it stamped. "" = none.
+function cgSeed(id,j){ if(!j||cgIso(j.lastDone)) return ""; try{ const t=_todayStr();
+  if(j.who==="mom"||j.who==="dad"){ const D=(j.who==="mom"?(typeof momdayData!=="undefined"&&momdayData):(typeof daddayData!=="undefined"&&daddayData))||{}, key=(j.src&&j.src.id)||id; let b="";
+    Object.keys(D).forEach(function(d){ if(cgIso(d)&&d<=t&&d>b&&D[d]&&D[d].chores&&D[d].chores[key]) b=d; }); return b; }
+  if(!hhIsKid(j.who)||typeof hhLogState!=="function") return ""; const S=hhLogState(); if(_cgSM.S!==S) _cgSM={S:S,v:{}};
+  const pre=j.who+"|"+j.slot+"|"+_hhNorm(j.label)+"|"; if(!(pre in _cgSM.v)){ let b=""; Object.keys(S.state||{}).forEach(function(k){ if(k.indexOf(pre)!==0) return; const x=S.state[k]; if(x&&x.act==="on"&&x.at){ const d=_hhIsoLocal(x.at); if(d>b) b=d; } }); _cgSM.v[pre]=b; }
+  const b=_cgSM.v[pre]; return b&&b<=t?b:""; }catch(e){ return ""; } }
+// hdMissedOv's part (so the stored day, 🔭 and 📅 read the same): which rows, their waits, 📌, 🔄, cover window, done dates, seeds.
+function cgMissedOv(o,J){ const C=cgCare(J), ids=Object.keys(C); if(!ids.length) return o; o.care=C; o.seed={};
+  ids.forEach(function(id){ const j=J[id], s=cgSeed(id,j); o.wait[id]=rtWaitDays({cad:j.cad||"daily",cycW:j.cycW,cycN:j.cycN,_hh:id}); if(j.keep===true) o.keep[id]=1;
+    if(j.clock==="roll"&&/^(wk:\d|sat|sun)$/.test(j.cad||"")) o.roll[id]=7*(j.cycW?Math.max(1,parseInt(j.cycN,10)||4):1);
+    if(s) o.seed[id]=s;
+    if(o.cover&&o.done){ const n=(typeof hdCoverN==="function")?hdCoverN(j):0; if(n>0) o.cover[id]=n; const d=cgIso(j.lastDone)?j.lastDone:s; if(d) o.done[id]=d; } });
+  return o; }
+// Does a day built now hold them? (the day's builder and 🔁 Re-lay today write built/cg)
+function cgBuiltOn(iso){ return !!iso&&hdMissedOn(iso)&&cgAny(); }
+// A row of theirs on a stored day that holds them: its plan row (or none) is the whole story for that day.
+function cgDayRow(j,r){ return !!(r&&r.built&&r.built.cg&&cgIs(j)); }
+// Today's plan row of theirs (By person: no → Give to…).
+function cgOwnOn(iso,id){ const r=(typeof hdLive==="function")?hdLive(iso):null; return !!(r&&r.plan&&r.plan[id]&&r.plan[id].own); }
+// hdRtSteps: each row of theirs stays at its own position, as the plan's row when the day has its turn for this kid, else hidden there.
+function cgInPlace(r,J,raw,out,kid,iso){ const idx={}; if(!r||!r.built||!r.built.cg) return idx;
+  out.forEach(function(st,i){ const rw=raw[i], id=rw&&rw._hh, j=id&&J[id]; if(!st||!cgIs(j)) return; const p=r.plan&&r.plan[id];
+    if(p&&p.own&&p.who===kid&&!hdSbHid(p,id,iso)){ out[i]=hdStep(id,p,iso); idx[i]=id; } else out[i]=Object.assign({},st,{cad:"none",hdHidden:true}); });
+  return idx; }
+// hdDerivePerson: Mom's / Dad's row of theirs keeps its key and place, as the plan's row (hd) on its turn, else off the list that day.
+function cgPersonRow(o,k,id,jobs,r,who,t){ if(!id||!cgDayRow(jobs[id],r)) return false; const p=r.plan&&r.plan[id]; if(!(p&&p.own&&p.who===who)) return true;
+  const j=jobs[id], c={label:j.label||"",cad:"wk:"+_hhDow(t),ts:(j.srcTs!==undefined?j.srcTs:(j.ts||0)),hd:id}; if(MC_SLOTS[j.slot]) c.slot=j.slot; o[k]=c; if(typeof hhNdTag==="function") hhNdTag(c,id); return true; }
+// CAREGRID_END
 // HOUSEOVER_START — 🙌 ×2 a house chore the day's plan could give to nobody goes to THAT DAY's Up for Grabs at double stars, only
 // for the kids who can do it; not grabbed → first in line tomorrow (Household by room, step 6b of DESIGN_household_rooms_2026-11-15
 // §1 rule 5, §4.3 step 4, §4.4, §4.7, §5; her "Yes, start 6b" 2026-11-18). Only with the plan ON and today's plan stored (hdLive): off,
@@ -22081,6 +22212,7 @@ function hbAlertItems(){
     const byId={}; (src||[]).forEach(t=>{ if(t&&t.id) byId[t.id]=t; });
     hbClaimedWaiting().forEach(id=>{ const t=byId[id]||{}; add("check",id+"@"+claimed[id],(t.who?nm(t.who)+" — ":"")+(t.title||"a card"),"hb-now"); });
   }catch(e){}
+  try{ if(typeof mrAlerts==="function") mrAlerts().forEach(a=>add("med",a.key,a.label,"hb-now")); }catch(e){}   // 💊 MEDREMIND: a dose due (dings like a person waiting)
   // 🔴 close-out — the yes/no rows in 🔴 Now, study flags, spelling tests to grade
   kids.forEach(k=>{
     try{ rlBooks(k).forEach(b=>{ if(b&&b.finishClaim&&b.status!=="done") add("close","book_"+k+"_"+b.id,nm(k)+" finished "+(b.title||"a book")); }); }catch(e){}
@@ -22327,6 +22459,7 @@ function renderMomsDay(el){
     const _dp=kitDuePrepHTML();
     nowN+=_dp.n; h+=_dp.html;
   }catch(e){}
+  try{ if(typeof mrNowHTML==="function"){ const _md=mrNowHTML(); nowN+=_md.n; h+=_md.html; } }catch(e){}   // 💊 MEDREMIND: a dose due now, with ✓ Taken
   try{ const _ro=grRanOutHTML(); if(_ro){ nowN++; h+=_ro; } }catch(e){}   // 🛒 ran out after a meal → on the list
   try{ const _kf=kitFlagNowHTML(); nowN+=_kf.n; h+=_kf.html; }catch(e){}   // KITFLAG: ⚠ a meal the kids rate low → ✓ Got it · Swap…
   try{ const _lr=lrNowHTML(); nowN+=_lr.n; h+=_lr.html; }catch(e){}   // LESSONRES: 🧺 check out / order by — due within two days → ✓ Got it
@@ -29465,8 +29598,8 @@ function mpSubnav(active){
   const sch=(typeof MP_SCHOOL!=="undefined")&&MP_SCHOOL.indexOf(active)>=0;     // SCHOOLTAB: on Notebooks / Mastery / Units / Curriculum the 🎓 School tab is
   const tbtn=(on,click,lbl)=>`<button onclick="${click}" style="flex:1 1 auto;white-space:nowrap;padding:9px 6px;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:800;border:none;border-radius:9px;cursor:pointer;color:${on?'#fff':'#9ca3af'};background:${on?'#2B7A78':'transparent'};transition:all .2s">${lbl}</button>`;
   const kbtn=tbtn(kit,"mpGoto(mpKitchenLast())",'🍳 Kitchen'), sbtn=tbtn(sch,"mpSchoolOpen(mpSchoolLast())",'🎓 School');
-  const home=(active==='plan'||active==='hq'||active==='gen'||active==='sset'), house=(active==='house'||active==='chores'), hlth=(active==='weigh');   // MPGROUPS: each top tab with a sub-row
-  const hbtn=tbtn(home,"mpGoto('plan')",'🏡 Home Base'), hsbtn=tbtn(house,"mpGoto('house')",'🧹 Household'), hlbtn=tbtn(hlth,"mpGoto('weigh')",'❤️ Health');   // ❤️ Health (was ⚖️ Weigh-In — now its first sub-tab)
+  const home=(active==='plan'||active==='hq'||active==='gen'||active==='sset'), house=(active==='house'||active==='chores'), hlth=(active==='weigh'/*MEDS*/||active==='meds'/*MEDS_*/);   // MPGROUPS: each top tab with a sub-row
+  const hbtn=tbtn(home,"mpGoto('plan')",'🏡 Home Base'), hsbtn=tbtn(house,"mpGoto('house')",'🧹 Household'), hlbtn=tbtn(hlth,/*HPG*/(typeof renderMPHealth==="function")?"mpGoto('health')":/*HPG_*/"mpGoto('weigh')",'❤️ Health');   // ❤️ Health (was ⚖️ Weigh-In — now its first sub-tab)
   const bud=(typeof MP_BUDGET!=="undefined")?MP_BUDGET.indexOf(active)>=0:active==='gifts';   // BUDGETTAB: on Overview / Gifts / ESA the 💰 Budget tab is the lit one
   const gbtn=tbtn(bud,(typeof mpBudgetLast==="function")?"mpGoto(mpBudgetLast())":"mpGoto('gifts')",'💰 Budget');   // GIFTS (her ask 2026-11-20: "a new tab in Mom's Day called budget") · BUDGETTAB: reopens the last Budget page
   const sub=(kit&&typeof mpKitchenRow==="function")?mpKitchenRow(active):((sch&&typeof mpSchoolRow==="function")?mpSchoolRow(active):((bud&&typeof mpBudgetRow==="function")?mpBudgetRow(active):((typeof mpGroupRow==="function")?mpGroupRow(active):'')));   // MPSUBROW: inside the sticky element
@@ -29570,6 +29703,8 @@ function mpGroupRow(active){
   const chip=(on,click,lbl)=>`<button onclick="${click}" style="flex:0 0 auto;white-space:nowrap;padding:6px 12px;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:800;border:1.5px solid ${on?'#2B7A78':'transparent'};border-radius:20px;cursor:pointer;color:${on?'#1f5e5c':'#6b7280'};background:${on?'#DEF2F1':'transparent'}">${lbl}</button>`;
   if(active==='plan'||active==='hq'||active==='gen'||active==='sset') return `<div id="mp-home-row" class="mp-sub">${chip(active==='plan',"mpGoto('plan')",'🏡 Today')}${chip(active==='hq'||active==='gen',"mpGoto('hq')",'🗺 HQ')}${chip(active==='sset',"mpGoto('sset')",'⚙️ Settings')}</div>`;   // 🧩 AREAS: ⚙️ Settings' home, every family
   if(active==='house'||active==='chores') return `<div id="mp-house-row" class="mp-sub">${chip(active==='house',"mpGoto('house')",'🧹 Household')}${((typeof areaOn!=="function")||areaOn('chores'))?chip(active==='chores',"mpGoto('chores')",'⭐ Chores & Stars'):''}</div>`;
+  /*MEDS*/if(active==='meds'&&typeof medRowHTML==="function") return medRowHTML(chip);   // 💊 MEDS: the one Health row, 💊 lit; its people chips pick whose medicines/*MEDS_*/
+  /*HPG*/ /* ❤️ HEALTHDOOR: 📋 Today · a chip per person · ⚖️ Weigh-In */ if(active==='weigh'&&typeof hpgRowHTML==="function") return hpgRowHTML(active,chip);/*HPG_*/
   if(active==='weigh') return `<div id="mp-health-row" class="mp-sub">${chip(true,"mpGoto('weigh')",'⚖️ Weigh-In')}</div>`;
   return '';
 }
@@ -29580,6 +29715,163 @@ function renderMPGroupPage(el){
   renderMomHQ(el,mwBanner(((typeof areaOn!=="function")||areaOn("school"))?'Alerts, Generate Week, links and doors':'Alerts, links and doors')+mpSubnav('hq'));
 }
 // MPGROUPS_END
+// HEALTHDOOR_START — ❤️ Health gets a page per person (slice 1 of PLAN_health_category_2026-11-17.md; her "start those other 9"
+// 2026-12-05). Her ask 2026-11-17: "things like take vitamins, brush teeth, shower... Those are actually health things ... they need
+// to move to the health tab ... so the health things can be adjusted individually as well"; her answer the same day: "I think they
+// can stay stored where they are currently". This block is only the door: the sub-row (📋 Today · each kid · Mom · Dad · ⚖️ Weigh-In),
+// the route and the loader. The page itself is health.js (HEALTHPAGE, below its marker), fetched the first time Health opens.
+// It saves nothing and removes nothing: health rows stay in household/jobs and on every checklist exactly as now. Mom only.
+HA_LAZY_FILES.health="health.js";   // LAZYSPLIT: health.js, fetched the first time Health opens (haLazyReady knows hpgRender)
+AREA_VIEWS.health=["health"];       // 🧩 AREAS: switched off with ❤️ Health, like Weigh-In
+SS_OTHER_VIEWS.push("health");      // not a Today page: no jump row
+var hpgWho="today";   // the Health page showing: "today", a kid's key, "mom" or "dad" (this device's memory only, never saved)
+function hpgPeople(){ return ((typeof ROSTER!=="undefined"&&Array.isArray(ROSTER))?ROSTER.slice():[]).concat(["mom","dad"]); }
+function hpgName(w){ return (typeof hhWhoName==="function")?hhWhoName(w):String(w); }
+function hpgRowHTML(active,chip){   // the Health page draws mpSubnav('weigh') (❤️ Health lit, as for Weigh-In); which chip is lit is read here
+  if(hpgShowing()) active='health';
+  /*ANIM*/if(typeof anShowing==="function"&&anShowing()) active='animals';   // 🐾 ANIMALSDOOR: the Animals page draws this row too/*ANIM_*/
+  const on=w=>active==='health'&&hpgWho===w;
+  return '<div id="mp-health-row" class="mp-sub">'+chip(on('today'),"hpgGo('today')",'📋 Today')+hpgPeople().map(w=>chip(on(w),"hpgGo('"+w+"')",esc(hpgName(w)))).join('')/*ANIM*/+((typeof anChipHTML==="function")?anChipHTML(active,chip):'')/*ANIM_*/+/*HPARENTS*/((typeof hpWeighChip==="function"&&!hpWeighChip(active))?'':/*HPARENTS_*/chip(active==='weigh',"mpGoto('weigh')",'⚖️ Weigh-In')/*HPARENTS*/)/*HPARENTS_*//*MEDS*/+((typeof medChipHTML==="function")?medChipHTML(active,chip):'')/*MEDS_*/+'</div>';
+}
+function hpgGo(w){ hpgWho=(hpgPeople().indexOf(w)>=0)?w:"today"; mpGoto('health'); }
+function hpgShowing(){ try{ return tab==="moms-plan"&&mpSubView==="health"&&!momSchedView; }catch(e){ return false; } }
+const HPG_WAIT="the Health page";
+function renderMPHealth(el){
+  if(hpgPeople().indexOf(hpgWho)<0) hpgWho="today";
+  const top=mwBanner('Daily health for each person')+mpSubnav('weigh');   // ❤️ Health lit; hpgRowHTML lights this page's chip
+  const msg=t=>'<div style="padding:40px;text-align:center;color:var(--muted)">'+t+'</div>';
+  if(!(typeof momHere==="function"&&momHere())){ el.innerHTML=top+msg('🔒 Mom only.'); return; }
+  /*MEDS*/if(hpgWho!=="today"&&typeof medEnsure==="function") medEnsure();   // 💊 MEDS: a person's page has the 💊 card (meds.js, lazy)/*MEDS_*/
+  if(typeof hpgRender==="function"){ hpgRender(el,top); return; }
+  el.innerHTML=top+rlLoadingHTML(HPG_WAIT);
+  const still=()=>{ const c=document.getElementById("content"); return hpgShowing()&&c&&String(c.innerHTML||"").indexOf(HPG_WAIT)>=0?c:null; };   // never drawn over a page she has left
+  if(typeof haLazyLoad==="function") haLazyLoad("health").then(function(){ const c=still(); if(c) renderMPHealth(c); },function(){ const c=still(); if(c) c.innerHTML=top+msg('Couldn’t load the Health page. Check the internet and tap ❤️ Health again.'); });
+}
+// For the later slices (💊 Medicines, Mom's and Dad's pages, To do and Schedule, Animals): when a file of theirs lands, draw the
+// Health page again if it is the one showing. Safe to call any time.
+function healthPageRedraw(){ const c=(typeof document!=="undefined")?document.getElementById("content"):null; if(c&&hpgShowing()&&!String(c.innerHTML||"").includes(HPG_WAIT)) renderMPHealth(c); }
+// ⇢ health.js: HEALTHPAGE
+// ⇢ health.js: HEALTHLOOK
+// ⇢ health.js: HEALTHTODO
+// HEALTHDOOR_END
+// HADJDOOR_START — ❤️ Adjust on Health (slice 2 of PLAN_health_category_2026-11-17.md; her "start those other 9" 2026-12-05). Her ask
+// 2026-11-17: "so that the health things can be adjusted individually as well"; her answer the same day: "I think they can stay stored
+// where they are currently". The Health card itself is health.js (HEALTHADJ, below its marker): it edits a health item with the chore
+// card's own controls, so it saves the same fields to the same place (household/jobs/<id>). What is new needs a reader on every device,
+// so it lives here:
+//  • Mom's and Dad's health items get a start and an end date (plan §2: "For your list and Dad's, start, end and pause are new code").
+//    hadjOff: a Mom or Dad row with area "health" is off her (his) list on a day before its `from` or after its `to`. Their check marks
+//    are kept by item, never by place, so no other row's tick moves. A kid's row already obeys `from` / `to` (stepWindowOk, in place).
+//  • "Pause until a date" is that start date: the item is off the list, in its place, until the day it comes back (nothing is late
+//    before it, LATE_FROM). The open-ended ⏸ Pause is the chore card's own.
+//  • hadjRoll: at a new day, Mom's and Dad's lists are built again, only when one of their health items has a date (their lists are
+//    built when the table changes; a date that arrives overnight would otherwise wait for the next change).
+// Other families, other rows: a row that is not a Mom or Dad health item, or has no dates, is exactly as before.
+// ⇢ health.js: HEALTHADJ
+function hadjIso(s){ return /^\d{4}-\d{2}-\d{2}$/.test(String(s||"")); }
+function hadjOff(j){ if(!j||j.area!=="health"||(j.who!=="mom"&&j.who!=="dad")) return false; const t=_todayStr(); return (hadjIso(j.from)&&t<j.from)||(hadjIso(j.to)&&t>j.to); }
+function hadjRoll(){ const J=hhJobs(); if(Object.keys(J).some(function(id){ const j=J[id]; return j&&j.area==="health"&&(j.who==="mom"||j.who==="dad")&&(hadjIso(j.from)||hadjIso(j.to)); })&&typeof hhMaterialize==="function") hhMaterialize(); }
+// HADJDOOR_END
+// MEDS_START — 💊 Medicines, slice 6 of PLAN_health_category_2026-11-17.md (her "start those other 9", 2026-12-05). Her words
+//   2026-11-17: "I would love for there to be an option per person to like add medicine reminders". Her answers 2026-11-18: who taps
+//   Taken for a kid = her choice per medicine (a parent only, unless "this kid can tap it" is on); "every N hours" counts from when
+//   the last one was really taken. The app keeps only what a parent types: it never suggests a medicine, an amount or a time.
+//   Everything lives in meds.js (lazy): entering, the times table, Taken, the record, and medCardHTML(person), the one entry each
+//   person's Health page calls. This block only names the file, gives ❤️ Health its 💊 Medicines chip and page (behind Mom's Day's
+//   own door, momGateOpen), fetches meds.js for a person's Health page, and adds no listener: wellness/meds and wellness/medLog
+//   are read only after meds.js loads.
+HA_LAZY_FILES.meds="meds.js";
+AREA_VIEWS.meds=["health"];   // 🧩 AREAS: the page goes with the ❤️ Health area, like ⚖️ Weigh-In
+SS_OTHER_VIEWS.push("meds");  // not a Today page: no jump row
+// Fitted to slice 1 (HEALTHDOOR, merged 2026-12-05): ONE Health row. Slice 1's row (📋 Today · each kid · Mom · Dad · ⚖️ Weigh-In)
+// gains 💊 Medicines after Weigh-In (medChipHTML, tagged in hpgRowHTML). On the Medicines page the same row is drawn by medRowHTML,
+// 💊 lit, and its people chips pick whose medicines show (medPick), so the page has no second row of people.
+function medShowing(){ try{ return tab==="moms-plan"&&mpSubView==="meds"&&!momSchedView; }catch(e){ return false; } }
+function medChipHTML(active,chip){ return chip(active==='meds',"mpGoto('meds')",'💊 Medicines'); }
+function medRowHTML(chip){
+  const who=(typeof medWho!=="undefined")?medWho:null, n=w=>(typeof medCountOf==="function")?medCountOf(w):0;
+  return '<div id="mp-health-row" class="mp-sub">'+chip(false,"hpgGo('today')",'📋 Today')
+    +hpgPeople().map(w=>chip(w===who,"if(typeof medPick==='function')medPick('"+w+"')",esc(hpgName(w))+(n(w)?' \u00b7 '+n(w):''))).join('')/*ANIM*/+((typeof anChipHTML==="function")?anChipHTML('meds',chip):'')/*ANIM_*/
+    +/*HPARENTS*/((typeof hpWeighChip==="function"&&!hpWeighChip('meds'))?'':/*HPARENTS_*/chip(false,"mpGoto('weigh')",'⚖️ Weigh-In')/*HPARENTS*/)/*HPARENTS_*/+medChipHTML('meds',chip)+'</div>';
+}
+// A person's Health page calls medCardHTML(who) (health.js, typeof-guarded): fetch meds.js the first time one opens, then draw it again
+function medEnsure(){ if(typeof medCardHTML!=="function"&&typeof haLazyLoad==="function") haLazyLoad("meds").then(function(){ if(typeof healthPageRedraw==="function") healthPageRedraw(); },function(){}); }
+function renderMPMeds(el){
+  if(typeof medPage==="function"){ medPage(el); return; }
+  const top=mwBanner('Medicines you type in, and when they were taken')+mpSubnav('meds');
+  el.innerHTML=top+'<div style="padding:28px 16px;text-align:center;color:var(--muted);font-size:13px">Opening…</div>';
+  haLazyLoad("meds").then(function(){ if(tab==="moms-plan"&&mpSubView==="meds"){ const c=document.getElementById("content"); if(c) renderMomsPlan(c); } },
+    function(){ if(tab==="moms-plan"&&mpSubView==="meds") el.innerHTML=top+'<div style="padding:28px 16px;text-align:center;color:var(--muted);font-size:13px">Couldn’t open that. Try again.</div>'; });
+}
+// MEDS_END
+// HEALTHPARENTS_START — ❤️ Health slice 5, "Mom's and Dad's pages" (PLAN_health_category_2026-11-17.md §4 and slice 5; her "start
+// those other 9", 2026-12-05). The plan, §4: Mom's page holds "⚖️ Weigh-In · 🩸 Period · 🫀 Blood pressure · 🌡 Symptoms. Today's one
+// long page becomes folding cards in the same order, with the same data and the same saves" (drawn open here, not folded: a question
+// for her); Dad's holds "🫀 Blood pressure (the card from Dad's Day, which stays there too)". Her answers 2026-11-18 ("Decided so far" row 5): her Weigh-In is "Yours only"; Dad's own weight
+// page comes later (not built here).
+//   · The cards: health.js HPCARDS (below its marker), in slice 1's slot healthPersonCardsHTML(who). Mom's are renderMPWeigh's own
+//     cards (renderMPWeigh("cards"), one tagged line there), so the numbers and every save are the Weigh-In page's. Dad's is his
+//     Dad's Day card, mdCardBPDad(), which stays on Dad's Day too.
+//   · The ⚖️ Weigh-In chip leaves the Health row where her page shows those cards: Mom here (WELLPRIV's wpHerOk) and Take over on (the
+//     person pages need it). Anywhere else the row is as before: Dad's link keeps the chip and WELLPRIV's lock behind it, and a
+//     family with Take over off keeps the chip. The Weigh-In page itself stays (Home Base's "Full view →" opens it), its chip lit.
+//   · Saves nothing new. Reads no wellness feed: the cards draw what this device already holds (WELLPRIV decides what that is).
+function hpWeighChip(active){   // true = the ⚖️ Weigh-In chip stays on the Health row
+  try{
+    if(active==='weigh'&&!(typeof hpgShowing==="function"&&hpgShowing())) return true;   // on the Weigh-In page itself: lit, as before
+    return !((typeof momHere==="function"&&momHere())&&(typeof wpHerOk!=="function"||wpHerOk())&&(typeof hhTakeoverOn==="function"&&hhTakeoverOn()));
+  }catch(e){ return true; }
+}
+// ⇢ health.js: HPCARDS
+// HEALTHPARENTS_END
+// MEDREMIND_START — 💊 slice 7 of PLAN_health_category_2026-11-17.md (her "start those other 9", 2026-12-05): a dose due shows as a
+//   🔴 Now row on Home Base, rings Home Base's ding and red number (HBALERT), and puts a line on that kid's list page. Plan §5: "A row
+//   in 🔴 Now on Home Base, the red number, and the ding on a device in Mom mode" · "A line at the top of that person's list page".
+//   The working out lives in meds.js (medDueList and the rest of its MEDREMIND); this is only the doors. Saves nothing.
+//   Where the medicine record loads: only where Mom mode is really on (momHereReal, the same switch that keeps her private
+//   pages on her devices), never a kiosk, a kid's or General tablet, Dad's link (hbNotMomDevice) or the LG TV, and only with ❤️ Health on. Anywhere else these three doors
+//   answer nothing and fetch nothing, exactly as before; Dad's link still opens 💊 Medicines through Mom's Day's door, as in slice 6.
+//   The ding plays only where hbDingHere() says (Mom mode really on, not a kiosk or Dad's link), like every other ding.
+HB_DING_KINDS.med=1;
+HB_LIST_GROUPS.splice(1,0,["med","💊 Medicine time"]);
+var _mrAsked=false;
+function mrHere(){ try{ return !hbNotMomDevice()&&momHereReal()&&!(typeof lgLite==="function"&&lgLite())&&areaOn("health"); }catch(e){ return false; } }
+function mrOn(){ if(typeof medDueList==="function") return true;
+  if(!_mrAsked&&mrHere()){ _mrAsked=true; haLazyLoad("meds").then(function(){ renderAllSoon(); },function(){ _mrAsked=false; }); }
+  return false; }
+function mrAlerts(){ return mrOn()?medAlertList():[]; }
+function mrNowHTML(){ return mrOn()?medNowHTML():{n:0,html:""}; }
+function mrLineHTML(k){ return mrOn()?medLineHTML(k):""; }
+// MEDREMIND_END
+// ANIMALSDOOR_START — 🐾 Animals inside ❤️ Health (slice 8 of PLAN_health_category_2026-11-17.md; her "start those other 9" 2026-12-05).
+// Her question 11/17: "Should animals be its own tab, or should animals go into health"; her answer 11/18: "animals inside health";
+// her rule 11/17 "Yes, every area": a page per animal with Now · To do · Schedule. This block is only the door: the 🐾 Animals chip
+// on the Health row (once the family has an animal or an animal chore), the page's route (mpSubView 'animals'), 📋 Today's 🐾 slot,
+// and a to-do's tag. The pages are house.js (ANIMALS), fetched when they open. The rows stay in household/jobs and on every list
+// exactly as now. Saves, only on her tap (house.js): household/animals/<id> (her list), household/jobs/<id>/animal (a row's tag).
+AREA_VIEWS.animals=["health"];      // 🧩 AREAS: goes with ❤️ Health
+SS_OTHER_VIEWS.push("animals");     // not a Today page: no jump row
+var anWho="";   // the Animals page showing: "" = the list, else an animal's id (this device's memory only)
+function anList(){ const A=(typeof householdData!=="undefined")&&householdData&&householdData.animals; return (A&&typeof A==="object")?A:{}; }
+function anIds(){ const A=anList(); return Object.keys(A).filter(function(k){ return A[k]&&typeof A[k]==="object"&&A[k].name; }).sort(function(a,b){ return ((+A[a].order||0)-(+A[b].order||0))||((+A[a].ts||0)-(+A[b].ts||0))||(a<b?-1:1); }); }
+function anCare(j){ return !!j&&j.area==="animals"&&j.status!=="retired"; }
+function anAny(){ if(anIds().length) return true; const J=hhJobs(); return Object.keys(J).some(function(id){ return anCare(J[id]); }); }
+function anShowing(){ try{ return tab==="moms-plan"&&mpSubView==="animals"&&!momSchedView; }catch(e){ return false; } }
+function anChipHTML(active,chip){ return anAny()?chip(active==='animals',"anGo('')",'🐾 Animals'):''; }
+function anGo(id){ anWho=(id&&anIds().indexOf(String(id))>=0)?String(id):""; mpGoto('animals'); }
+function anTagOk(aid){ return !!aid&&anIds().indexOf(String(aid))>=0; }
+const AN_WAIT="the Animals page"; var anFail=false;
+function anHouse(){ if(typeof haLazyReady==="function"&&haLazyReady("house")) return true;   // the pages are house.js's
+  if(typeof haLazyLoad==="function") haLazyLoad("house").then(function(){ anFail=false; if(typeof healthPageRedraw==="function") healthPageRedraw(); if(anShowing()){ const c=document.getElementById("content"); if(c&&String(c.innerHTML||"").indexOf(AN_WAIT)>=0) renderMPAnimals(c); } },function(){ anFail=true; if(typeof healthPageRedraw==="function") healthPageRedraw(); if(anShowing()){ const c=document.getElementById("content"); if(c&&String(c.innerHTML||"").indexOf(AN_WAIT)>=0) c.innerHTML=mwBanner('Your animals and their care')+mpSubnav('weigh')+'<div style="padding:40px;text-align:center;color:var(--muted)">Couldn’t load the Animals page. Check the internet and tap 🐾 Animals again.</div>'; } });
+  return false; }
+function healthAnimalsHTML(){ if(!anAny()) return ''; if(anHouse()&&typeof anTodayHTML==="function") return anTodayHTML(); return '<div style="font-size:12px;color:var(--muted);padding:8px 2px">'+(anFail?'Couldn’t load 🐾 Animals. Check the internet and tap ❤️ Health again.':'⏳ Loading 🐾 Animals…')+'</div>'; }   // 📋 Today's slot (health.js)
+function renderMPAnimals(el){
+  const top=mwBanner('Your animals and their care')+mpSubnav('weigh');   // ❤️ Health lit; hpgRowHTML lights 🐾
+  if(!(typeof momHere==="function"&&momHere())){ el.innerHTML=top+'<div style="padding:40px;text-align:center;color:var(--muted)">🔒 Mom only.</div>'; return; }
+  if(anHouse()&&typeof anRender==="function"){ anRender(el,top); return; }
+  el.innerHTML=top+rlLoadingHTML(AN_WAIT);
+}
+// ANIMALSDOOR_END
 // BUDGETTAB_START — 💰 Budget gets a sub-row of its own, like Kitchen and School: 📊 Overview · 🎁 Gifts · 💰 ESA & purchases
 // (her ask 2026-11-20: "this is also where the ESA grant and stuff … a new tab in Mom's Day called budget"; her pick "Budget only" —
 // the ESA page moves in and Mom HQ loses its row. Slices 4 + 8 of PLAN_gift_tracker_budget_2026-11-20.md.)
@@ -30146,6 +30438,7 @@ function renderMPWeigh(el){
     <div class="note" style="margin-top:9px">Comparisons line up the <b>same cycle day, 4 weeks apart</b> — so a premenstrual bump isn't mistaken for fat. Truest read is <b>follicular (days ~7–12)</b>.</div>
   </div></details>`;
 
+  /*HPARENTS*/if(el==="cards") return '<div class="mwv" style="display:flex;flex-direction:column;gap:11px;margin-bottom:10px"><style>'+MW_CSS+'</style>'+currentCard+(mwCycleShown()?periodCard:'')+comparisonCard+trendCard+logCard+bpCard+symCard+historyCard+(mwCycleShown()?cycleCard:'')+'</div>';   // ❤️ HEALTHPARENTS: the same cards, same order, for Mom's Health page/*HPARENTS_*/
   el.innerHTML=`<div class="mwv" style="font-family:'DM Sans',sans-serif;padding-bottom:28px">
     <style>${MW_CSS}</style>
     ${mwBanner(own?'Weekly weigh-in · read against your cycle':'Weekly weigh-in')}
@@ -57803,7 +58096,7 @@ function envEnrollHold(u,st,cards,hold,modes,intro,defs){
   st.cat_hold=st.cat_hold||{}; st.cat_modes=st.cat_modes||{}; st.cat_intro_max=st.cat_intro_max||{}; st.definitions=st.definitions||{};
   (u.decks||[]).forEach(d=>{ if(!d||!d.key) return;
     st.cat_hold[d.key]=true; hold[d.key]=true;
-    st.cat_modes[d.key]=modes[d.key]=d.mode||"flash"; st.cat_intro_max[d.key]=intro[d.key]=d.introCap||3; });
+    st.cat_modes[d.key]=modes[d.key]=d.mode||"flash"; if(st.cat_intro_max[d.key]==null) st.cat_intro_max[d.key]=intro[d.key]=d.introCap||3; });   // INTROKEEP (ENVUNIT) (her "Yes, fix it" 2026-12-07): the kid's own "new cards at a time" stays; only a deck with none gets the default
   if(typeof mastDefKeyOk==="function"&&typeof mastDefKey==="function") (cards||[]).forEach(c=>{
     if(!c||c.def==null||mastDefKeyOk(c.name)) return;
     const k=mastDefKey(c.name); st.definitions[k]=String(c.def); defs[k]=String(c.def); });
