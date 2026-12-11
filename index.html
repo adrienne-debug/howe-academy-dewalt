@@ -285,6 +285,52 @@ body.hh-home #admin-btn{display:none!important}
 .kc-big .mr-pts{font-size:14px;padding:4px 10px}
 .kc-big .cadtag{display:none}
 .kc-big .rt-late{font-size:12px}
+/* KKLIST_START — the General Console's My List page, dressed to match the All grid (Andrew's pick 2026-12-10, the "my-list-polished" and "quick-buttons" mock-ups: one list at a time, with Morning / Afternoon / Chores / Evening buttons at the bottom plus My corner; a progress bar under the name; each job a row with its picture, its words and a big round check; done jobs faded and crossed out below the ones still to do; a calm "Morning done" card). On the console only (body.kioskr .kkl). Looks only — the rows are the lists' own rows (the markup is kkList* in the script), restyled here: no animation, no shadow, no blur, so a cheap Fire tablet draws it fast; the buttons stay at the bottom of the screen with room left under them. #kkl-top is the navy bar kept above the round name buttons on a person's page (his word the same night: "I like that the header was still up there with the good morning and the Howe Academy and the time"): the All grid's own bar, with its own looks repeated here for this spot. */
+body.kioskr #kkl-top{max-width:1100px;margin:0 auto;padding:14px 12px 0}
+body.kioskr #kkl-top:empty{display:none}
+body.kioskr #kkl-top .kkp-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;background:var(--header);color:#fff;border-radius:18px;padding:10px 20px}
+body.kioskr #kkl-top .kkp-big{font-family:'Fraunces',serif;font-size:clamp(19px,min(2.4vw,3.8vh),30px);font-weight:700;line-height:1.15;white-space:nowrap}
+body.kioskr #kkl-top .kkp-sub{font-size:clamp(12px,min(1.4vw,2.2vh),17px);font-weight:500;color:#c7d2fe;line-height:1.2;min-height:1.2em;white-space:nowrap}
+body.kioskr #kkl-top .kkp-brand{text-align:center}
+body.kioskr #kkl-top .kkp-brand span{color:#a5b4fc}
+body.kioskr #kkl-top .kkp-time{text-align:right}
+body.kioskr .kkl{max-width:900px;margin:0 auto;padding:14px 16px 0;font-family:'DM Sans',sans-serif}
+body.kioskr .kkl-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;padding:0 2px}
+body.kioskr .kkl-name{font-family:'Fraunces',serif;font-weight:700;line-height:1.1;font-size:clamp(28px,min(4vw,6.4vh),44px);color:var(--kkl-col)}
+body.kioskr .kkl-sum{font-size:clamp(16px,min(2vw,3.2vh),22px);font-weight:600;color:#57534e}
+body.kioskr .kkl-bar{height:12px;border-radius:99px;background:#eeebe5;overflow:hidden;margin:10px 0 14px}
+body.kioskr .kkl-bar i{display:block;height:100%;border-radius:99px;background:var(--kkl-col)}
+body.kioskr .kkl-card{background:#fff;border:1.5px solid var(--border);border-radius:18px;padding:18px 16px;margin:0 0 12px;text-align:center}
+body.kioskr .kkl-card b{display:block;font-family:'Fraunces',serif;font-weight:700;font-size:clamp(22px,min(2.8vw,4.6vh),32px);color:var(--kkl-col)}
+body.kioskr .kkl-card span{display:block;margin-top:4px;font-size:clamp(15px,min(1.8vw,2.9vh),19px);font-weight:600;color:#57534e}
+body.kioskr .kkl-card button{margin-top:12px;padding:12px 22px;border-radius:14px;border:0;background:var(--kkl-col);color:#fff;font-family:inherit;font-size:clamp(16px,min(1.9vw,3vh),20px);font-weight:700;cursor:pointer}
+body.kioskr .kkl-wrap>div{padding:0!important}
+body.kioskr .kkl-steps>.sl-check-row{background:none;border:0;padding:0 4px;margin:0 0 8px;pointer-events:none;cursor:default;gap:0}
+body.kioskr .kkl-steps>.sl-check-row>.sl-checkbox,body.kioskr .kkl-steps>.sl-check-row>div:nth-child(3),body.kioskr .kkl-steps>.sl-check-row .sl-slot-name>span:first-child{display:none}
+body.kioskr .kkl-steps>.sl-check-row .sl-slot-name{font-size:clamp(16px,min(1.9vw,3vh),20px);font-weight:700;color:#57534e}
+body.kioskr .kkl-steps>.sl-check-row .sl-slot-name::before{content:var(--kkl-emo);margin-right:8px}
+body.kioskr .kkl-steps>.sl-check-row .sl-slot-sub{font-size:14px;margin-top:2px}
+body.kioskr .kkl .mr-steps{margin:0 0 8px;gap:10px}
+body.kioskr .kkl .mr-step{background:#fff;border:1.5px solid var(--border);border-radius:18px;padding:10px 14px 10px 16px;gap:12px;min-height:clamp(60px,min(7vw,11vh),84px)}
+body.kioskr .kkl .mr-step .sl-slot-name{flex:1;font-size:clamp(19px,min(2.3vw,3.7vh),26px);font-weight:700;line-height:1.25}
+body.kioskr .kkl .mr-step .sl-checkbox{order:3;width:clamp(42px,min(4.8vw,7.6vh),58px)!important;height:clamp(42px,min(4.8vw,7.6vh),58px)!important;font-size:clamp(20px,min(2.4vw,3.8vh),28px)!important;border-radius:50%;border:2.5px solid #d6d3d1;background:#fff}
+body.kioskr .kkl .mr-step .sl-checkbox.done{background:var(--kkl-col);border-color:var(--kkl-col);color:#fff}
+body.kioskr .kkl .mr-step .mr-pts{order:2}
+body.kioskr .kkl-pic{display:inline-block;font-size:1.4em;line-height:1;vertical-align:-.12em;margin-right:12px}
+body.kioskr .kkl .mr-step.done{order:2;background:none;border-color:transparent}
+body.kioskr .kkl .mr-step.done .sl-slot-name{color:#a8a29e;text-decoration:line-through}
+body.kioskr .kkl .mr-step.done .mr-pts{opacity:.55}
+body.kioskr .kkl-hasdone .mr-steps::after{content:"Done";order:1;margin:6px 4px -2px;font-size:clamp(15px,min(1.7vw,2.7vh),18px);font-weight:700;color:#78716c}
+body.kioskr .kkl-tabs{position:sticky;bottom:0;z-index:5;display:flex;flex-wrap:wrap;gap:10px;margin-top:6px;padding:10px 0 calc(18px + env(safe-area-inset-bottom,0px));background:var(--bg)}
+body.kioskr .kkl-tab{flex:1 1 0;min-width:120px;padding:14px 8px;border-radius:14px;border:0;background:#efede8;color:#57534e;font-family:inherit;font-size:clamp(15px,min(1.8vw,2.9vh),20px);font-weight:700;white-space:nowrap;cursor:pointer}
+body.kioskr .kkl-tab.on{background:var(--kkl-col);color:#fff}
+body.kioskr .kkl-tab.kkl-corner{background:var(--header);color:#fff}
+/* KKLIST_END */
+/* KKOPEN_START — a circle in the General Console's All grid opens that kid's page on that list (Andrew's ask 2026-12-10: "if I click the afternoon circle for Lincoln, that when it opens up Lincoln's chores, it shows his afternoon version, so that way it could save an extra click"). The circle's square shows it can be tapped and gives the quiet press the names have (KKPRESS: no blue flash, a small dip while the finger is down). Console only. */
+body.kioskr #sl-grid .kko-tap,body.kioskr #sl-grid .kko-tap .sl-dot{cursor:pointer!important}
+body.kioskr #sl-grid .kko-tap{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;transition:transform .12s ease,opacity .12s ease}
+body.kioskr #sl-grid .kko-tap:active{transform:scale(.94);opacity:.65}
+/* KKOPEN_END */
 .kc-quick{display:flex;flex-direction:column;align-items:center;gap:4px;width:84px;padding:10px 6px!important;font-size:12px!important}
 .kc-quick-e{font-size:30px;line-height:1}
 @media (max-width:640px){.kc-little .gcal-month-day.lay{min-height:64px} .kc-little .gcal-month-day.lay .gmd-line{width:11px;height:11px}}
@@ -432,6 +478,27 @@ body.kioskr #kiosk-tabs{display:flex;gap:6px;padding:8px 12px;background:#fff;bo
 .kk-tab.active{background:var(--header);border-color:var(--header);color:#fff}
 body.kioskr #kiosk-view{padding:12px}
 body.kioskr #kiosk-view .store-card,body.kioskr #kiosk-view .bank-card{margin:0 auto;max-width:640px}
+/* KKPOLISH_START — the General Console's All grid, dressed like a finished product (Andrew's ask 2026-12-10: "decide how we could make this console mode simple like it is but look more ideal for the product"; of three mock-ups he picked "A: Polished grid"). The same grid and the same circles, on the console only (body.kioskr): one boxed bar on top — the greeting and date, the Howe Academy name as the app's own header shows it, and the time, all in the same lettering and size (his follow-ups the same night: "could we add the time here?", the logo "centered in the middle", then "maybe it should be boxed in … make it feel cohesive", then "could it have the like navy and all the color fields of the actual app" — he picked "Navy, like the app": the app header's own navy, white words, its soft purple Academy) — the grid on a white rounded card, each kid's name under a round badge in their colour with a thin line that fills as their lists get done, a little picture by each list name, and the list for this time of day lit with a NOW tag. A done circle is filled with the kid's colour. Looks only — the rows, the taps and what is saved are as they were; the markup is kkPolish* in the script. */
+body.kioskr #sl-grid .kkp-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;background:var(--header);color:#fff;border-radius:18px;padding:10px 20px;margin-bottom:10px}
+body.kioskr #sl-grid .kkp-big{font-family:'Fraunces',serif;font-size:clamp(19px,min(2.4vw,3.8vh),30px);font-weight:700;line-height:1.15;white-space:nowrap}
+body.kioskr #sl-grid .kkp-sub{font-size:clamp(12px,min(1.4vw,2.2vh),17px);font-weight:500;color:#c7d2fe;line-height:1.2;min-height:1.2em;white-space:nowrap}
+body.kioskr #sl-grid .kkp-brand{text-align:center}
+body.kioskr #sl-grid .kkp-brand span{color:#a5b4fc}
+body.kioskr #sl-grid .kkp-time{text-align:right}
+body.kioskr #sl-grid .kkp-card{background:#fff;border:1px solid var(--border);border-radius:20px;padding:12px 10px 10px}
+body.kioskr #sl-grid .kkp-card .sl-header{margin-bottom:8px;padding:0 8px}
+body.kioskr #sl-grid .kkp-card .sl-row{padding:0 8px;border-radius:14px;min-height:clamp(46px,min(9vw,13.5vh),120px)}
+body.kioskr #sl-grid .kkp-card .sl-row.kkp-now{background:#fdf6e7}
+body.kioskr #sl-grid .kkp-av{display:flex;align-items:center;justify-content:center;margin:0 auto 4px;width:clamp(32px,min(4.4vw,7vh),56px);height:clamp(32px,min(4.4vw,7vh),56px);border-radius:50%;color:#fff;font-size:clamp(15px,min(2vw,3.2vh),25px);font-weight:700}
+body.kioskr #sl-grid .kkp-nm{display:block}
+body.kioskr #sl-grid .kkp-bar{display:block;margin:6px auto 0;width:70%;max-width:120px;height:7px;border-radius:99px;background:#eeebe5;overflow:hidden}
+body.kioskr #sl-grid .kkp-bar i{display:block;height:100%;border-radius:99px}
+body.kioskr #sl-grid .kkp-card .sl-label{display:flex;align-items:center;gap:10px}
+body.kioskr #sl-grid .kkp-em{font-size:1.25em;line-height:1}
+body.kioskr #sl-grid .kkp-tag{display:none;font-size:12px;font-weight:700;letter-spacing:.4px;color:#b7791f;line-height:1.1}
+body.kioskr #sl-grid .kkp-card .sl-dot{background:#fff}
+body.kioskr #sl-grid .kkp-now .kkp-tag{display:block}
+/* KKPOLISH_END */
 .kk-confirm{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:400;display:flex;align-items:center;justify-content:center;padding:18px}
 .kk-confirm-box{background:#fff;border-radius:18px;padding:22px 20px;width:100%;max-width:420px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.25)}
 .kk-confirm-title{font-family:'Fraunces',serif;font-size:24px;font-weight:700;margin-bottom:6px}
@@ -450,6 +517,141 @@ body.dc-board{background:#0f172a}
 .bfp{font-size:9px;letter-spacing:.1em;font-family:ui-monospace,Menlo,monospace;opacity:.6;margin-left:3px}
 body.kioskr #kiosk-kids{display:flex;gap:8px;padding:10px 12px;background:#fff;border-bottom:1px solid var(--border);overflow-x:auto;position:sticky;top:0;z-index:97}
 body.kioskr #kiosk-kids::-webkit-scrollbar{display:none}
+/* KKNAV_START — getting around the General Console (Andrew's ask 2026-12-10, once the polished grid was live: "this one has all the names still along the top. I would like the names to be clickable in the grid, and then … when you clicked each name … the small little buttons to then switch to other people"; earlier the same night: "quick buttons maybe with the color and letter … i like how right now a person can switch to their view fast and also if idle for a bit it goes back to the initial screen"). On the All screen the row of names is hidden (body.kkq-all) — a kid's badge and name in the grid open their lists, and Mom and Dad have two small badges in the grid's corner. On a person's page the same row of buttons (same taps, kkSel) is drawn as small round badges: the person's colour and first letter, the name under it, the one showing ringed, a home badge for everyone. Looks and one tap target only; the 2-minute return to the first screen is untouched. Also his two notes on the live look the same night: the console's panel and name row sit on the app's soft off-white (--bg), not stark white ("a little bit darker than white. I do like that. The stark white … I'm not exactly in love of"), so the white card stands out; and the top bar shows the app's name without the family line. */
+body.kioskr.kkq-all #kiosk-kids{display:none}
+body.kioskr #skylight-panel{background:var(--bg);border-bottom:none}
+body.kioskr #kiosk-kids{justify-content:center;gap:14px;padding:6px 12px 5px;background:var(--bg);border-bottom:none}
+body.kioskr .kk-btn[data-kkq]{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:58px;min-height:0;padding:3px 4px 0;border:none!important;border-radius:0;background:transparent!important;color:var(--kc)!important;font-size:13px;font-weight:700;overflow:visible}
+body.kioskr .kk-btn[data-kkq]::before{content:attr(data-kkq);display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:var(--kc);color:#fff;font-size:18px;font-weight:700}
+body.kioskr .kk-btn[data-kkq].active::before{outline:3px solid var(--kc);outline-offset:3px}
+body.kioskr #sl-grid .kkq-tap{cursor:pointer}
+body.kioskr #sl-grid .kkq-pm{display:inline-flex;flex-direction:column;align-items:center;gap:2px;margin:0 5px;cursor:pointer;color:var(--kc);font-size:12px;font-weight:700;line-height:1.1;vertical-align:bottom}
+body.kioskr #sl-grid .kkq-pb{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:var(--kc);color:#fff;font-size:15px;font-weight:700}
+/* KKNAV_END */
+/* KKPAR_START — Mom and Dad on the General Console's All grid (Andrew's asks 2026-12-10: "is mom and dad going to be on there?" … "I know that we still have to add mom and dad"; he picked "Both, notes and Mom and Dad"). Two more columns after the kids, in Mom's and Dad's own colours: the same badge, name and progress line, and a circle per row that fills when every chore of theirs in that part of the day is done; a small dash where they have none. The grid makes room for the two columns (--kkm-n). Looks only, console only. */
+body.kioskr #sl-grid .kkp-card.kkm-on .sl-header,body.kioskr #sl-grid .kkp-card.kkm-on .sl-row{grid-template-columns:clamp(112px,16vw,210px) repeat(var(--kkm-n),1fr)}
+body.kioskr #sl-grid .kkm-none{color:#cfcac2;font-size:22px;font-weight:700}
+/* KKPAR_END */
+/* KKTODAY_START — the 📌 Today row under the General Console's All grid (Andrew's ask 2026-12-10: "the quick needs a shower, which room is in rotation, like on the mom's home base kids today … where they're doing trash, and maybe even like a little laundry thing. That would be a quick note for mom to look at on this view"; he picked "Both, notes and Mom and Dad"). One quiet row under the lists: under each person, small tags in their colour — 🚿 shower, 🧺 pickup room, 🗑️ trash, 🧽 table, 🤝 buddy, 👕 laundry — and a finished one fades with a tick. With the row on, the list rows sit a little closer so it all fits a Fire tablet. Looks only, console only. */
+body.kioskr #sl-grid .kkp-card.kkt-on .sl-row{min-height:clamp(44px,min(8vw,11vh),104px)}
+body.kioskr #sl-grid .kkp-card .sl-row.kkt-row{min-height:0;align-items:start;margin-top:6px;padding-top:8px;padding-bottom:4px;border-top:1px solid var(--border);border-radius:0}
+body.kioskr #sl-grid .kkp-card .kkt-row .sl-label{color:var(--muted);padding-top:2px}
+body.kioskr #sl-grid .kkt-cell{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:0 2px;cursor:pointer}
+body.kioskr #sl-grid .kkt-tag{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:99px;padding:3px 9px;font-size:clamp(11px,min(1.2vw,2vh),15px);font-weight:600;line-height:1.25}
+body.kioskr #sl-grid .kkt-tag.kkt-done{background:transparent!important;color:#a39e97!important;text-decoration:line-through}
+/* KKTODAY_END */
+/* KKPRESS_START — a quiet press on the General Console (Andrew's ask 2026-12-10, once the tappable names were live: "when I click something like Julian's name … it makes that whole area blue. Could we not have it do that? … I want it to be able to know that it's been clicked, but the blue looks a little cheap"). The blue was the tablet browser's own tap highlight over the whole tap target. It is turned off on the console's name taps (a name or badge in the grid, the Mom / Dad corner badges, a person's Today notes, the round quick buttons), and the thing pressed dips a little and dims while the finger is down instead. Looks only, console only — no markup, no script. */
+body.kioskr #sl-grid .kkq-tap,body.kioskr #sl-grid .kkq-pm,body.kioskr #sl-grid .kkt-cell,body.kioskr .kk-btn[data-kkq]{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;transition:transform .12s ease,opacity .12s ease}
+body.kioskr #sl-grid .kkq-tap:active,body.kioskr #sl-grid .kkq-pm:active,body.kioskr #sl-grid .kkt-cell:active,body.kioskr .kk-btn[data-kkq]:active{transform:scale(.94);opacity:.65}
+/* KKPRESS_END */
+/* KKALLBIG_START — the General Console's All grid, easier to read (Andrew's ask 2026-12-09: "the all screen, it feels like everything is really spaced out and the writing is really small. I like the size of the little circles with the checks in them, but … the names of each kid and the names of like morning, afternoon, chores, and evening are a little small. Maybe they should be the same size as the My List text."). On the console only (body.kioskr): the kids' names and the list names are the My Lists text size (19px bold), in plain case; the grid is held to 640px in the middle so the circles sit closer together. The circles (.sl-dot, 30px) are untouched, and so is the grid everywhere else (the full app's Schedule, Mom's Day). Looks only — no markup, no script. KKALLFILL (his follow-up the same day, once it was live: "all screen needs to be bigger to take up more of the screen"): the whole grid now grows with the console's width — the words 19px on a small screen up to 36px on a big one, the rows taller, the grid up to 1100px wide — and the circles grow with it (30px up to 72px, the tick too), sized from the screen's width and height together so the four rows fill a wide console without spreading out on a tall one, on the console only; a narrow screen gets exactly the sizes above. */
+body.kioskr #sl-grid{max-width:1100px;margin:0 auto;padding:14px 12px 10px}
+body.kioskr .sl-header,body.kioskr .sl-row{grid-template-columns:clamp(124px,18vw,230px) repeat(4,1fr)}
+body.kioskr .sl-header{margin-bottom:6px}
+body.kioskr .sl-header div{font-size:clamp(19px,min(2.8vw,4.6vh),36px);font-weight:700;text-transform:none;letter-spacing:0}
+body.kioskr .sl-row{min-height:clamp(46px,min(11vw,18vh),140px);margin-bottom:2px}
+body.kioskr .sl-label{font-size:clamp(19px,min(2.8vw,4.6vh),36px);font-weight:700;color:var(--text)}
+body.kioskr #sl-grid .sl-dot{width:clamp(30px,min(5.6vw,9vh),72px);height:clamp(30px,min(5.6vw,9vh),72px);font-size:clamp(13px,min(2.6vw,4.2vh),32px)}
+/* KKALLBIG_END */
+/* KKLOOK_START — seven looks for the General Console, one picked on each tablet (Andrew's asks 2026-12-10: "what if i wanted the console to look more appropriate for a highschool kids family … come up with a couple designs", then "could you make a few more kid friendly ones as well", "could we make all of these looks interchangeable and be able to adjust the screen to whichever view?" — on the card he chose "Each tablet picks its own look" — and "also keep the one we have too so 7 looks"). Classic is the look that is live today and has no rule here, so a tablet nobody touches draws exactly as before. The other six are colours, lettering and corners laid over the same screen — the All grid, a kid's list page and Mom's / Dad's page: Midnight (dark), Planner (paper and ruled lines), Slate (grey, one colour for everyone), Sunny (cream, round), Playroom (a soft column per person), Sticker chart (stars for ticks). The script puts body.kklk + body.kklook-<name> on only while one of those three screens is up, so Kids' Corner, Points and Store keep their own look. Looks only: no markup of the screen is changed, and no animation, transition, shadow, blur or gradient, so a cheap Fire tablet draws it fast. The lettering is what the app already loads (DM Sans, Fraunces, Nunito, Quicksand). */
+#kklook-btn{display:none}
+body.kioskr.kkq-all #kklook-btn{display:block;position:fixed;left:10px;bottom:8px;z-index:90;padding:8px 14px;border-radius:99px;border:1.5px solid var(--border);background:#fff;color:var(--muted);font-family:'DM Sans',sans-serif;font-size:14px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#kklook-sheet{display:none}
+body.kioskr #kklook-sheet.on{display:flex;position:fixed;top:0;right:0;bottom:0;left:0;z-index:300;align-items:center;justify-content:center;padding:16px;background:rgba(17,24,39,.55)}
+body.kioskr #kklook-sheet .kklook-box{width:100%;max-width:760px;background:#fff;color:#1a1a1a;border-radius:20px;padding:18px;font-family:'DM Sans',sans-serif}
+body.kioskr #kklook-sheet .kklook-ttl{font-family:'Fraunces',serif;font-size:24px;font-weight:700;margin:0 4px 2px}
+body.kioskr #kklook-sheet .kklook-sub{font-size:15px;color:#6b6560;margin:0 4px 12px}
+body.kioskr #kklook-sheet .kklook-opts{display:flex;flex-wrap:wrap;gap:10px}
+body.kioskr #kklook-sheet .kklook-opt{flex:1 1 150px;display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;border:2px solid #e8e4de;background:#fff;color:#1a1a1a;font-family:inherit;font-size:17px;font-weight:700;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+body.kioskr #kklook-sheet .kklook-opt.on{border-color:#111827}
+body.kioskr #kklook-sheet .kklook-sw{flex:0 0 auto;width:40px;height:40px;border-radius:10px;border:1.5px solid #d6d3d1;overflow:hidden;display:flex;flex-direction:column}
+body.kioskr #kklook-sheet .kklook-sw i{display:block;flex:1}
+body.kioskr #kklook-sheet .kklook-sw i:first-child{flex:0 0 13px}
+body.kioskr #kklook-sheet .kklook-x{display:block;margin:14px auto 0;padding:12px 26px;border-radius:14px;border:0;background:#efede8;color:#57534e;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer}
+body.kioskr.kklook-midnight{--lk-bg:#0e1116;--lk-surf:#161a22;--lk-line:#262c38;--lk-ink:#eceef2;--lk-mute:#9aa2b1;--lk-bar:#161a22;--lk-barline:#262c38;--lk-barink:#eceef2;--lk-barsub:#9aa2b1;--lk-logo:#a5b4fc;--lk-now:#1d2330;--lk-accent:#8fb8ff;--lk-empty:#3f4859;--lk-dot:transparent;--lk-track:#2a3140;--lk-tab:#161a22;--lk-corner:#262c38;--lk-cornerink:#eceef2;--lk-r:18px;--lk-head:'DM Sans',sans-serif;--lk-body:'DM Sans',sans-serif}
+body.kioskr.kklook-planner{--lk-bg:#f5f2ec;--lk-surf:transparent;--lk-line:#dcd6ca;--lk-ink:#1d1c1a;--lk-mute:#6f6a62;--lk-bar:#1d1c1a;--lk-barline:#1d1c1a;--lk-barink:#f5f2ec;--lk-barsub:#c9c3b8;--lk-logo:#a5b4fc;--lk-now:#ece6d8;--lk-accent:#1d1c1a;--lk-empty:#bdb6a8;--lk-dot:transparent;--lk-track:#e2dccf;--lk-tab:#fbfaf6;--lk-corner:#1d1c1a;--lk-cornerink:#f5f2ec;--lk-r:4px;--lk-head:'Fraunces',serif;--lk-body:'DM Sans',sans-serif}
+body.kioskr.kklook-slate{--lk-bg:#f1f3f6;--lk-surf:#fff;--lk-line:#e2e6ec;--lk-ink:#111827;--lk-mute:#6b7280;--lk-bar:#fff;--lk-barline:#e2e6ec;--lk-barink:#111827;--lk-barsub:#6b7280;--lk-logo:#4f46e5;--lk-now:#eef0ff;--lk-accent:#4f46e5;--lk-empty:#cbd2dc;--lk-dot:#fff;--lk-track:#e5e8ee;--lk-tab:#fff;--lk-corner:#111827;--lk-cornerink:#fff;--lk-r:14px;--lk-head:'DM Sans',sans-serif;--lk-body:'DM Sans',sans-serif}
+body.kioskr.kklook-sunny{--lk-bg:#fff8ea;--lk-surf:#fff;--lk-line:#f1e4c8;--lk-ink:#2b2440;--lk-mute:#7d748c;--lk-bar:#1e2a4a;--lk-barline:#1e2a4a;--lk-barink:#fff;--lk-barsub:#c7d2fe;--lk-logo:#ffd166;--lk-now:#ffefbf;--lk-accent:#a86a00;--lk-empty:#e3d8c0;--lk-dot:#fff;--lk-track:#f1e7d0;--lk-tab:#fff;--lk-corner:#1e2a4a;--lk-cornerink:#fff;--lk-r:26px;--lk-head:'Nunito',sans-serif;--lk-body:'Nunito',sans-serif}
+body.kioskr.kklook-playroom{--lk-bg:#f4f7ff;--lk-surf:#fff;--lk-line:#e4e9f7;--lk-ink:#27304a;--lk-mute:#6c7693;--lk-bar:#5b5bd6;--lk-barline:#5b5bd6;--lk-barink:#fff;--lk-barsub:#e0e0ff;--lk-logo:#ffe08a;--lk-now:transparent;--lk-accent:#a86a00;--lk-empty:transparent;--lk-dot:#fff;--lk-track:#fff;--lk-tab:#fff;--lk-corner:#5b5bd6;--lk-cornerink:#fff;--lk-r:26px;--lk-head:'Quicksand',sans-serif;--lk-body:'Quicksand',sans-serif}
+body.kioskr.kklook-stars{--lk-bg:#e8f4ff;--lk-surf:#fff;--lk-line:#d5e6f7;--lk-ink:#17325c;--lk-mute:#5f7696;--lk-bar:#17325c;--lk-barline:#17325c;--lk-barink:#fff;--lk-barsub:#c7d9f2;--lk-logo:#ffd166;--lk-now:#fff3c4;--lk-accent:#a86a00;--lk-empty:#c3d5ea;--lk-dot:#fff;--lk-track:#dfeaf6;--lk-tab:#fff;--lk-corner:#17325c;--lk-cornerink:#fff;--lk-r:22px;--lk-head:'Nunito',sans-serif;--lk-body:'Nunito',sans-serif}
+body.kioskr.kklk,body.kioskr.kklk #skylight-panel,body.kioskr.kklk #kiosk-kids,body.kioskr.kklk #kiosk-mom,body.kioskr.kklk .kkl-tabs{background:var(--lk-bg)}
+body.kioskr.kklk #sl-grid .kkp-top,body.kioskr.kklk #kkl-top .kkp-top{background:var(--lk-bar);color:var(--lk-barink);border:1px solid var(--lk-barline);border-radius:var(--lk-r)}
+body.kioskr.kklk #sl-grid .kkp-big,body.kioskr.kklk #kkl-top .kkp-big{font-family:var(--lk-head)}
+body.kioskr.kklk #sl-grid .kkp-brand .kkp-big,body.kioskr.kklk #kkl-top .kkp-brand .kkp-big{font-family:'Fraunces',serif}
+body.kioskr.kklk #sl-grid .kkp-sub,body.kioskr.kklk #kkl-top .kkp-sub{font-family:var(--lk-body);color:var(--lk-barsub)}
+body.kioskr.kklk #sl-grid .kkp-brand span,body.kioskr.kklk #kkl-top .kkp-brand span{color:var(--lk-logo)}
+body.kioskr.kklk #sl-grid .kkp-card{background:var(--lk-surf);border-color:var(--lk-line);border-radius:var(--lk-r)}
+body.kioskr.kklk #sl-grid .sl-header div,body.kioskr.kklk #sl-grid .sl-label{font-family:var(--lk-head)}
+body.kioskr.kklk #sl-grid .sl-label{color:var(--lk-ink)}
+body.kioskr.kklk #sl-grid .kkp-card .sl-row.kkp-now{background:var(--lk-now)}
+body.kioskr.kklk #sl-grid .kkp-tag{color:var(--lk-accent)}
+body.kioskr.kklk #sl-grid .kkp-bar,body.kioskr.kklk .kkl-bar{background:var(--lk-track)}
+body.kioskr.kklk #sl-grid .kkp-card .sl-dot:not(.done){background:var(--lk-dot);border-color:var(--lk-empty)}
+body.kioskr.kklk #sl-grid .kkm-none{color:var(--lk-empty)}
+body.kioskr.kklk #sl-grid .kkp-card .sl-row.kkt-row{border-top-color:var(--lk-line)}
+body.kioskr.kklk #sl-grid .kkp-card .kkt-row .sl-label{color:var(--lk-mute)}
+body.kioskr.kklk #sl-grid .kkt-tag{font-family:var(--lk-body)}
+body.kioskr.kklk .kk-btn[data-kkq]{font-family:var(--lk-body)}
+body.kioskr.kklk .kkl{font-family:var(--lk-body);color:var(--lk-ink)}
+body.kioskr.kklk .kkl-name,body.kioskr.kklk .kkl-card b{font-family:var(--lk-head)}
+body.kioskr.kklk .kkl-sum,body.kioskr.kklk .kkl-card span,body.kioskr.kklk .kkl-steps>.sl-check-row .sl-slot-name,body.kioskr.kklk .kkl-hasdone .mr-steps::after{color:var(--lk-mute)}
+body.kioskr.kklk .kkl-card{background:var(--lk-surf);border-color:var(--lk-line);border-radius:var(--lk-r)}
+body.kioskr.kklk .kkl .mr-step:not(.done){background:var(--lk-surf);border-color:var(--lk-line)}
+body.kioskr.kklk .kkl .mr-step{border-radius:var(--lk-r)}
+body.kioskr.kklk .kkl .mr-step:not(.done) .sl-slot-name{color:var(--lk-ink)}
+body.kioskr.kklk .kkl .mr-step .sl-checkbox:not(.done){background:var(--lk-dot);border-color:var(--lk-empty)}
+body.kioskr.kklk .kkl-tab{border-radius:var(--lk-r)}
+body.kioskr.kklk .kkl-tab:not(.on):not(.kkl-corner){background:var(--lk-tab);color:var(--lk-mute)}
+body.kioskr.kklk .kkl-tab.kkl-corner{background:var(--lk-corner);color:var(--lk-cornerink)}
+body.kioskr.kklook-midnight #sl-grid .kkp-em,body.kioskr.kklook-planner #sl-grid .kkp-em,body.kioskr.kklook-slate #sl-grid .kkp-em,body.kioskr.kklook-midnight .kkl-pic,body.kioskr.kklook-planner .kkl-pic,body.kioskr.kklook-slate .kkl-pic{display:none}
+body.kioskr.kklook-midnight .kkl-steps>.sl-check-row .sl-slot-name::before,body.kioskr.kklook-planner .kkl-steps>.sl-check-row .sl-slot-name::before,body.kioskr.kklook-slate .kkl-steps>.sl-check-row .sl-slot-name::before{content:none}
+body.kioskr.kklook-midnight .kkl .mr-pts,body.kioskr.kklook-planner .kkl .mr-pts,body.kioskr.kklook-slate .kkl .mr-pts{background:transparent;color:var(--lk-mute)}
+body.kioskr.kklook-midnight #sl-grid .kkp-nm,body.kioskr.kklook-midnight .kkl-name,body.kioskr.kklook-midnight .kkl-card b,body.kioskr.kklook-slate #sl-grid .kkp-nm,body.kioskr.kklook-slate .kkl-name{color:var(--lk-ink)}
+body.kioskr.kklook-midnight .kk-btn[data-kkq]{color:var(--lk-ink)!important}
+body.kioskr.kklook-midnight #sl-grid .kkp-av,body.kioskr.kklook-midnight .kk-btn[data-kkq]::before,body.kioskr.kklook-midnight #sl-grid .kkp-card .sl-dot.done,body.kioskr.kklook-midnight .kkl .mr-step .sl-checkbox.done,body.kioskr.kklook-midnight .kkl-tab.on,body.kioskr.kklook-midnight .kkl-card button{border:2px solid rgba(255,255,255,.4)!important}
+body.kioskr.kklook-midnight #sl-grid .kkt-tag:not(.kkt-done){background:#262c38!important;color:#eceef2!important}
+body.kioskr.kklook-midnight .kkl-tab:not(.on),body.kioskr.kklook-slate .kkl-tab:not(.on),body.kioskr.kklook-slate .kkl .mr-step:not(.done),body.kioskr.kklook-slate .kkl-card{border:1px solid var(--lk-line)}
+body.kioskr.kklook-planner #sl-grid .kkp-card{border-width:0;padding-left:0;padding-right:0}
+body.kioskr.kklook-planner #sl-grid .kkp-card .sl-row{border-radius:0;border-top:1px solid var(--lk-line)}
+body.kioskr.kklook-planner #sl-grid .kkp-card .sl-row.kkp-now{border-top-color:transparent}
+body.kioskr.kklook-planner .kkl .mr-step{border-width:0 0 1px;border-radius:0;background:transparent}
+body.kioskr.kklook-planner .kkl .mr-steps{gap:0}
+body.kioskr.kklook-planner .kkl-tab:not(.on){border:1px solid var(--lk-line)}
+body.kioskr.kklook-slate #sl-grid .kkp-av,body.kioskr.kklook-slate .kk-btn[data-kkq]::before{background:#e8ebf1!important;color:#374151!important}
+body.kioskr.kklook-slate .kk-btn[data-kkq]{color:#374151!important}
+body.kioskr.kklook-slate .kk-btn[data-kkq].active::before{outline-color:#4f46e5}
+body.kioskr.kklook-slate #sl-grid .kkp-card .sl-dot.done,body.kioskr.kklook-slate #sl-grid .kkp-bar i,body.kioskr.kklook-slate .kkl-bar i,body.kioskr.kklook-slate .kkl .mr-step .sl-checkbox.done,body.kioskr.kklook-slate .kkl-tab.on,body.kioskr.kklook-slate .kkl-card button{background:#4f46e5!important;border-color:#4f46e5!important}
+body.kioskr.kklook-slate .kkl-card b{color:#4f46e5}
+body.kioskr.kklook-slate #sl-grid .kkt-tag:not(.kkt-done){background:#eef0ff!important;color:#4f46e5!important}
+body.kioskr.kklook-sunny #sl-grid .kkp-card .sl-dot,body.kioskr.kklook-sunny .kkl .mr-step .sl-checkbox{border-width:4px}
+body.kioskr.kklook-sunny .kkl-tab:not(.on),body.kioskr.kklook-stars .kkl-tab:not(.on){border:1.5px solid var(--lk-line)}
+body.kioskr.kklook-playroom #sl-grid .kkp-card{background:transparent;border-color:transparent;padding:0}
+body.kioskr.kklook-playroom #sl-grid .kkp-card .sl-header{margin:0;padding:0 8px}
+body.kioskr.kklook-playroom #sl-grid .kkp-card .sl-row{margin:0;border-radius:0;align-items:stretch}
+body.kioskr.kklook-playroom #sl-grid .kkp-card .sl-row.kkt-row{margin:0;padding-top:0;padding-bottom:0;border-top-width:0}
+body.kioskr.kklook-playroom #sl-grid .sl-header>div+div,body.kioskr.kklook-playroom #sl-grid .sl-row>div+div{position:relative;z-index:0;margin:0 5px;padding-top:8px;padding-bottom:8px}
+body.kioskr.kklook-playroom #sl-grid .sl-header>div+div::after,body.kioskr.kklook-playroom #sl-grid .sl-row>div+div::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;z-index:-1;background:currentColor;opacity:.15}
+body.kioskr.kklook-playroom #sl-grid .sl-header>div+div::after{border-radius:22px 22px 0 0}
+body.kioskr.kklook-playroom #sl-grid .sl-row:last-child>div+div::after{border-radius:0 0 22px 22px}
+body.kioskr.kklook-playroom #sl-grid .kkp-card .sl-label{align-self:center;gap:6px;background:#fff;border-radius:18px;padding:8px;margin-right:6px;border:3px solid #fff;font-size:clamp(15px,min(2.2vw,3.6vh),28px);overflow:hidden}
+body.kioskr.kklook-playroom #sl-grid .kkp-em{font-size:1em}
+body.kioskr.kklook-playroom #sl-grid .kkp-card .kkp-now .sl-label{border-color:#ffd166}
+body.kioskr.kklook-playroom .kkl .mr-step:not(.done){border-color:transparent}
+body.kioskr.kklook-playroom .kkl .mr-step .sl-checkbox:not(.done){background:#e9edfa}
+body.kioskr.kklook-stars #sl-grid .kkp-card .sl-dot,body.kioskr.kklook-stars .kkl .mr-step .sl-checkbox{font-size:0!important}
+body.kioskr.kklook-stars #sl-grid .kkp-card .sl-dot:not(.done),body.kioskr.kklook-stars .kkl .mr-step .sl-checkbox:not(.done){border-style:dashed}
+body.kioskr.kklook-stars #sl-grid .kkp-card .sl-dot::before,body.kioskr.kklook-stars .kkl .mr-step .sl-checkbox::before{content:"\2605";line-height:1;color:var(--lk-empty);font-size:clamp(16px,min(3vw,4.8vh),38px)}
+body.kioskr.kklook-stars .kkl .mr-step .sl-checkbox::before{font-size:clamp(22px,min(2.6vw,4.2vh),32px)}
+body.kioskr.kklook-stars #sl-grid .kkp-card .sl-dot.done::before,body.kioskr.kklook-stars .kkl .mr-step .sl-checkbox.done::before{color:#fff}
+/* KKLOOK_END */
+/* KKDONE_START — the General Console's "Morning done" card opens and shuts the finished list (Andrew's ask 2026-12-11: "it says morning chores are done, and it no longer shows what the chores are done. I like how that looks, but I would like to click the morning chores done and be able to see which chores are done, so that way I can double check that they got them done" … "It's when you click the morning circle for her"). Shut, a finished list is the card alone; open, the card is small and the finished jobs sit right under it, each with its check and the time it was ticked. Console only, on every look. No animation, no shadow. */
+body.kioskr .kkl-card.kkd{cursor:pointer;-webkit-tap-highlight-color:transparent}
+body.kioskr .kkl-card.kkd:active{opacity:.65}
+body.kioskr .kkl-card.kkd-on{padding:10px 16px}
+body.kioskr .kkl-card.kkd-on button{display:none}
+body.kioskr .kkl-list.kkd-shut>.sl-check-row,body.kioskr .kkl-list.kkd-shut .mr-step.done{display:none}
+body.kioskr .kkl .mr-step .kkd-at{order:2;flex:0 0 auto;font-size:clamp(14px,min(1.6vw,2.6vh),18px);font-weight:600;color:#a8a29e;white-space:nowrap}
+/* KKDONE_END */
 .kk-btn{flex:1 1 0;min-width:0;padding:12px 8px;border-radius:14px;border:2px solid var(--border);background:#fff;font-size:17px;font-weight:800;font-family:'DM Sans',sans-serif;cursor:pointer;min-height:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* uniform widths — her ask 2026-09-05 */
 .day-banner{padding:16px;border-bottom:1px solid var(--border)}
 .day-banner-inner{display:flex;justify-content:space-between;align-items:flex-start}
@@ -1597,6 +1799,7 @@ html.env-site-boot body:not(.env-site){background:#0f2e1f}
 <div id="kid-filter"></div>
 <div id="mom-pin-bar" style="display:none;background:#fff;border-bottom:1px solid var(--border);padding:10px 16px;text-align:center"></div>
 
+<div id="kkl-top"></div><!-- KKLIST: the navy bar on a person's page (General Console) -->
 <div id="kiosk-kids"></div>
 <div id="kiosk-tabs"></div>
 <div id="kiosk-view"></div>
@@ -6071,6 +6274,65 @@ function toggleSlot(who,slot){
   if(tab==="schedule"){ const c=document.getElementById("content"); if(c) renderSchedule(c); }
 }
 
+// KKPOLISH_START — the General Console's All grid, dressed like a finished product (Andrew's ask 2026-12-10: "decide how we could
+// make this console mode simple like it is but look more ideal for the product"; he picked the "A: Polished grid" mock-up). On the
+// General Console only (_kioskR), renderSkylight's All grid asks these for its extra dressing: a top bar (greeting and date, the app's name, the time), a round
+// badge + a progress line by each kid's name (lists done of today's lists — the same slCellState the circles show), a picture by each
+// list name, and which list is NOW by the clock (Morning before noon, Afternoon until 6 PM, then Evening; only on today, only if that
+// list is on today). Reads only — nothing is saved, no tap is added or changed; the full app's grid and Mom's Day draw as before.
+const KKP_EMO={morning:"\u{1F305}",afternoon:"\u2600\uFE0F",chores:"\u{1F9F9}",evening:"\u{1F319}"};
+function kkPolishOn(){ try{ return _kioskR(); }catch(e){ return false; } }
+function kkPolishNow(d){
+  try{
+    if(day!==_todayDay) return "";
+    const h=(d||new Date()).getHours(), s=h<12?"morning":(h<18?"afternoon":"evening");
+    return activeSlots().indexOf(s)>=0?s:"";
+  }catch(e){ return ""; }
+}
+// The bar on top: greeting + date · the app's name (copied from the page's own header, so every family sees its own) · the time, with
+// the NOW list named under it. The time is kept right by one small timer that only rewrites the clock's own text.
+let kkPolishTimer=null;
+function kkPolishClock(d){ try{ return (d||new Date()).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}); }catch(e){ return ""; } }
+function kkPolishGreet(d){ const h=(d||new Date()).getHours(); return "Good "+(h<12?"morning":(h<18?"afternoon":"evening")); }
+function kkPolishDate(d){ try{ return (d||new Date()).toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"}); }catch(e){ return ""; } }
+function kkPolishNowLbl(now){ return now&&SL_SLBL[now]?SL_SLBL[now]+" lists":""; }
+// The timer's whole job, in place: the clock, and at noon / 6 PM / midnight the greeting, the date, the list named under the time and
+// which row is lit (every row carries a hidden NOW tag; the lit row's shows). Text and one class only — no redraw, nothing read from or
+// written to the database.
+function kkPolishTick(){
+  try{
+    const el=document.getElementById("kkp-clock"); if(!el) return;
+    const now=kkPolishNow(), set=(id,t)=>{ const e=document.getElementById(id); if(e&&e.textContent!==t) e.textContent=t; };
+    set("kkp-clock",kkPolishClock()); set("kkp-hello",kkPolishGreet()); set("kkp-date",kkPolishDate()); set("kkp-nowlbl",kkPolishNowLbl(now));
+    const rows=document.querySelectorAll?document.querySelectorAll("#sl-grid .sl-row[data-kkp]"):[];
+    for(let i=0;i<rows.length;i++){ const on=rows[i].getAttribute("data-kkp")===now; if(rows[i].classList.contains("kkp-now")!==on) rows[i].classList.toggle("kkp-now",on); }
+  }catch(e){}
+}
+function kkPolishBrand(){
+  let nm="", fam="";
+  try{ const t=document.querySelector&&document.querySelector("#app-header .header-title"); if(t) nm=t.innerHTML; }catch(e){}
+  // KKNAV (his word 2026-12-10, seeing it live: "I think I actually like it without that"): no "The … Family" line under the name here
+  return [nm,fam];
+}
+function kkPolishTopHTML(d,now){
+  d=d||new Date(); const br=kkPolishBrand();
+  if(!kkPolishTimer&&typeof setInterval==="function"){ try{ kkPolishTimer=setInterval(kkPolishTick,15000); }catch(e){} }
+  return '<div class="kkp-top"><div><div class="kkp-big" id="kkp-hello">'+kkPolishGreet(d)+'</div><div class="kkp-sub" id="kkp-date">'+kkPolishDate(d)+'</div></div>'+
+    '<div class="kkp-brand"><div class="kkp-big">'+br[0]+'</div><div class="kkp-sub">'+br[1]+'</div></div>'+
+    '<div class="kkp-time"><div class="kkp-big" id="kkp-clock">'+kkPolishClock(d)+'</div><div class="kkp-sub" id="kkp-nowlbl">'+kkPolishNowLbl(now)+'</div></div></div>';
+}
+function kkPolishNameHTML(k2){
+  const col=SL_KCOL[k2]||"#666", nm=String(SL_KLBL[k2]||k2), sl=activeSlots();
+  let dn=0; sl.forEach(s=>{ try{ if(slCellState(s,k2).done) dn++; }catch(e){} });
+  const pct=sl.length?Math.round(dn/sl.length*100):0;
+  return '<span class="kkp-av" style="background:'+col+'">'+esc(nm.charAt(0).toUpperCase())+'</span><span class="kkp-nm">'+nm+'</span>'+
+    '<span class="kkp-bar"><i style="width:'+pct+'%;background:'+col+'"></i></span>';
+}
+function kkPolishLabelHTML(slot){
+  return '<span class="kkp-em">'+(KKP_EMO[slot]||"")+'</span><span><span class="kkp-tag">NOW</span>'+SL_SLBL[slot]+'</span>';
+}
+// KKPOLISH_END
+
 function renderSkylight(){
   const panel=document.getElementById("skylight-panel");
   const alertEl=document.getElementById("sl-alert");
@@ -6102,20 +6364,28 @@ function renderSkylight(){
   // ALL VIEW
   if(kid==="all"){
     gridEl.style.display="block"; indEl.style.display="none";
-    let h2='<div class="sl-header"><div></div>';
+    const kp=(typeof kkPolishOn==="function"&&kkPolishOn()), kpNow=kp?kkPolishNow():"";   // KKPOLISH: the General Console's dressed grid
+    const kpar=(kp&&typeof kkParOn==="function"&&kkParOn())?{mom:kkParDay("mom"),dad:kkParDay("dad")}:null;   // KKPAR: Mom and Dad as two more columns
+    let h2=(kp?kkPolishTopHTML(null,kpNow)+'<div class="kkp-card'+(kpar?' kkm-on" style="--kkm-n:'+(SL_KIDS.length+2):'')+'">':'')+'<div class="sl-header"><div>'+(kp&&!kpar&&typeof kkNavCornerHTML==="function"?kkNavCornerHTML():'')+'</div>';   // KKNAV: Mom's and Dad's badges in the corner
     SL_KIDS.forEach(k2=>{
-      h2+='<div style="color:'+SL_KCOL[k2]+'">'+SL_KLBL[k2]+'</div>';
+      h2+='<div style="color:'+SL_KCOL[k2]+'"'+(kp?' class="kkq-tap" onclick="kkSel(\''+k2+'\')"':'')+'>'+(kp?kkPolishNameHTML(k2):SL_KLBL[k2])+'</div>';   // KKNAV: on the console a name opens that kid's lists
     });
+    if(kpar) h2+=kkParHeadHTML(kpar);
     h2+='</div>';
     activeSlots().forEach(slot=>{
       const pulse=slot==="morning"&&mornAlert&&mornUndone;
-      h2+='<div class="sl-row"><div class="sl-label">'+SL_SLBL[slot]+'</div>';
+      h2+='<div class="sl-row'+(kp&&slot===kpNow?' kkp-now':'')+'"'+(kp?' data-kkp="'+slot+'"':'')+'><div class="sl-label">'+(kp?kkPolishLabelHTML(slot):SL_SLBL[slot])+'</div>';
       SL_KIDS.forEach(k2=>{
-        h2+='<div class="sl-cell">'+slDotHTML(k2,slCellState(slot,k2),pulse)+'</div>';   // 🧒 KIDBAR: shared with Mom's Day
+        h2+='<div class="sl-cell'+((kp&&typeof kkOpenAttr==="function")?kkOpenAttr(k2,slot):'')+'">'+slDotHTML(k2,slCellState(slot,k2),pulse,kp)+'</div>';   // 🧒 KIDBAR: shared with Mom's Day · KKPOLISH: a done circle is filled on the console · KKOPEN: on the console a circle opens that kid's page on that list
       });
+      if(kpar) h2+=kkParCellsHTML(slot,kpar);
       h2+='</div>';
     });
-    gridEl.innerHTML=h2;
+    if(kp&&typeof kkTodayOn==="function"&&kkTodayOn()){   // KKTODAY: the 📌 Today row — one column per person the grid shows
+      const tr=kkTodayRowHTML(SL_KIDS.map(k2=>[k2,SL_KCOL[k2]||"#666"]).concat(kpar?KKPAR_WHO.map(p=>[p[0],p[2]]):[]));
+      if(tr) h2=h2.replace('<div class="kkp-card','<div class="kkp-card kkt-on')+tr;
+    }
+    gridEl.innerHTML=h2+(kp?'</div>':'');
 
   } else {
     // INDIVIDUAL VIEW
@@ -6632,27 +6902,466 @@ function kkSel(k){
   else { kkWho=null; kid=k; if(_kioskR()) kkTab=(k==="all")?"routines":"myday"; }   // All = the grid of everyone's lists; a name = their Kids' Corner
   if(_kioskR()){
     if(typeof dcState!=="undefined") dcState=null;   // 📺 a name closes the big Today's card, as a tab tap does (it shows on this tablet now, under the name row)
-    if(!kkWho&&k!=="all"&&ROSTER.indexOf(k)>=0){ tab="kids"; try{ day=_todayDay; }catch(e){} kcPick(k); return; }   // kcPick paints and scrolls to the top
+    if(!kkWho&&k!=="all"&&ROSTER.indexOf(k)>=0){ tab="kids"; try{ day=_todayDay; }catch(e){} kkQuickKid=k; kcPick(k); return; }   // kcPick paints and scrolls to the top · KKQUICK: a name opens their list first
     if(tab!=="schedule"){ showTab("schedule"); window.scrollTo({top:0}); return; }   // off a kid's page: showTab paints
   }
   renderAll(); window.scrollTo({top:0});
 }
 // KCUNIFORM_END
+// KKQUICK_START — a name on the General tablet opens the kid's lists first (Andrew's ask 2026-12-09: "when we click the name of the
+// kid … the My List view to be what you see … all that stuff at the top is gone … Maybe have the star number line that's there and
+// 2 of 4 lists done … And then if they clicked my school cards, that would take them to their corner view and it would have their
+// typical corner look."). On the General tablet only, a name tap now shows just the ✅ My Lists page — the ⭐ / "N of M lists done"
+// strip, today's lists, and 📖 My school cards — with no Corner header, kid buttons, trophies, Today | My Lists | Month toggle or
+// tiles. 📖 My school cards (kcCalSet 'today') clears the flag, so the kid lands on their full Kids' Corner on Today. All stays the
+// grid of circles; a day off (no lists) opens the full Corner as before. The flag is page state only — never saved, nothing written;
+// the ticks are the lists' own (kcChoresHTML). The full app's Kids' Corner tab and the ?kiosk=corner link are untouched.
+var kkQuickKid=null;   // the kid whose quick list is showing on the General tablet (var: kcCalSet reads it from the KC_LISTS block)
+function kkQuickOn(k){
+  try{ return _kioskR()&&typeof tab!=="undefined"&&tab==="kids"&&!!k&&kkQuickKid===k&&!(typeof kcPlay!=="undefined"&&kcPlay)&&activeSlots().length>0; }catch(e){ return false; }
+}
+function kkQuickHTML(k){
+  if(typeof kkListHTML==="function"){ try{ const p=kkListHTML(k); if(p) return p; }catch(e){} }   // KKLIST (his pick 2026-12-10): the dressed page, one list at a time; the plain page below is what it falls back to
+  return '<div class="'+(kcLittle(k)?'kc-little':'')+'" style="font-family:\'DM Sans\',sans-serif;padding-bottom:28px">'+kcListsHTML(k).split('\u{1F4D6} My school cards \u203A').join('\u{1F9D2} My corner \u203A')+'</div>';   // KKCORNER (his ask 2026-12-09, once it was live: "instead of it saying my school cards it should say my corner"): on the console's quick lists the way out reads 🧒 My corner — the same button, the same tap; the full app's ✅ My Lists keeps 📖 My school cards
+}
+// KKQUICK_END
+// KKLIST_START — the General Console's My List page, dressed to match the All grid (Andrew's pick 2026-12-10, the "my-list-polished"
+// and "quick-buttons" mock-ups: "one list at a time with Morning / Afternoon / Chores / Evening buttons at the bottom plus My
+// corner; a progress bar under the name; items as rows with a picture, label and a big round check; done items faded with
+// strike-through below the ones still to do; a calm Morning done card"). On the General Console only (kkQuickHTML asks for it): the
+// kid's name, ⭐ and "2 of 4 done this morning" over a bar in their colour, then ONE of today's lists — the one for this time of day
+// (kkPolishNow) until a button at the bottom picks another — then the buttons, each with how many jobs are left (✓ once done), and
+// 🧒 My corner (the same kcCalSet 'today' tap as before). The rows are not a copy: every list is still drawn by the lists' own
+// mrIndividualHTML / rtSlotHTML, all of today's as the page drew them before, so a tap is the same tick and saves the same thing
+// (toggleMorningStep / toggleRtStep / toggleSlot / amToggle); the shown list is drawn open, and its header is a plain title here (one
+// list at a time has nothing to fold). Everything around the lists is the lists' own page too (kcChoresHTML, cut at its lists): the
+// cleaning-day panels stay on top and 🧹 Ongoing sits under Chores (under every list on a day with no Chores list). A picked list holds while the page is in use and falls back to the clock's list after KK_IDLE_MS, the
+// console's own idle time. Looks and page state only — nothing is saved, no storage, no timer; the full app's ✅ My Lists, the
+// ?kiosk=corner link and the All grid are untouched. The dressing is the KKLIST style block (body.kioskr .kkl).
+var kkListPick=null;   // {kid,slot,at} — the list a button picked (page state, never saved)
+function kkListSlot(k,slots){
+  const p=kkListPick, t=Date.now();
+  if(p&&p.kid===k&&slots.indexOf(p.slot)>=0&&t-p.at<KK_IDLE_MS){ p.at=t; return p.slot; }
+  kkListPick=null;
+  const now=(typeof kkPolishNow==="function")?kkPolishNow():"";
+  return slots.indexOf(now)>=0?now:slots[0];
+}
+function kkListSet(slot){ kkListPick={kid:kcKid,slot:slot,at:Date.now()}; if(typeof kkTouch==="function") kkTouch(); renderAll(); }
+// One list's own rows. open: drawn unfolded whatever its fold is — the fold itself (mrOpen / rtOpen) is put back as it was.
+function kkListSlotHTML(k,slot,open){
+  if(slot==="morning"&&typeof mrIndividualHTML==="function"){
+    const had=Object.prototype.hasOwnProperty.call(mrOpen,k), was=mrOpen[k];
+    if(open) mrOpen[k]=true;
+    try{ return mrIndividualHTML(k); } finally { if(open){ if(had) mrOpen[k]=was; else delete mrOpen[k]; } }
+  }
+  const key=rtOpenKey(slot,k), had=Object.prototype.hasOwnProperty.call(rtOpen,key), was=rtOpen[key];
+  if(open) rtOpen[key]=true;
+  try{ return rtSlotHTML(slot,k); } finally { if(open){ if(had) rtOpen[key]=was; else delete rtOpen[key]; } }
+}
+// What a list's own header says: jobs done of jobs due. A list with no steps is one tick; "Nothing due today" is 0 of 0.
+function kkListStat(html){
+  const m=/font-weight:700">(\d+)\/(\d+)<\/span>/.exec(html);
+  if(m) return {dn:+m[1],tot:+m[2]};
+  if(!html||html.indexOf("Nothing due today")>=0) return {dn:0,tot:0};
+  return {dn:html.indexOf('<div class="sl-check-row done"')>=0?1:0,tot:1};
+}
+function kkListHTML(k){
+  try{ day=_todayDay; }catch(e){}
+  const slots=activeSlots(); if(!slots.length) return "";
+  const col=KID_COLOR[k]||"#2B7A78", cur=kkListSlot(k,slots), bal=(typeof bankBalance==="function")?bankBalance(k):0;
+  const full=kcChoresHTML(k), html={}, st={}, done={};   // the lists' own page: its panels on top, every list, the all-day jobs under them
+  slots.forEach(function(s){
+    html[s]=kkListSlotHTML(k,s,false); st[s]=kkListStat(html[s]);
+    try{ done[s]=(s==="morning")?morningComplete(k,_todayDay):rtSlotDone(k,s,_todayDay); }catch(e){ done[s]=false; }
+  });
+  const all=slots.map(function(s){ return html[s]; }).join(""), at=all?full.indexOf(all):-1;
+  if(at<0||full.slice(-6)!=="</div>") return "";   // not the page this was written for: kkQuickHTML draws the plain one
+  const pre=full.slice(0,at), post=full.slice(at+all.length,-6);   // what that page draws before its lists, and after them
+  const isSteps=/onclick="toggle(?:Mr|Rt)Open\(/.test(html[cur]);
+  if(isSteps&&html[cur].indexOf('<div class="mr-steps"')<0) html[cur]=kkListSlotHTML(k,cur,true);   // folded: drawn open here
+  const c=st[cur], curDone=c.tot>0?c.dn===c.tot:!!done[cur];
+  const kdOn=typeof kkDoneCard==="function"&&isSteps&&curDone&&c.tot>0&&html[cur].indexOf('class="mr-step done')>=0, kdOpen=kdOn&&kkDoneIs(k,cur);   // KKDONE
+  const sum=c.tot>0?(c.dn+' of '+c.tot+(cur==="chores"?' chores done':' done this '+cur)):'Nothing due';
+  let h='<div class="kkl'+(kcLittle(k)?' kc-little':'')+'" style="--kkl-col:'+col+';--kkl-emo:\''+(KKP_EMO[cur]||"")+'\'">';
+  h+='<div class="kkl-head"><span class="kkl-name">'+esc(String(SL_KLBL[k]||cap(k)))+'</span><span class="kkl-sum">⭐ '+bal+' · '+sum+'</span></div>';
+  h+='<div class="kkl-bar"><i style="width:'+(c.tot?Math.round(c.dn/c.tot*100):(curDone?100:0))+'%"></i></div>';
+  if(curDone&&c.tot>0){
+    const next=slots.filter(function(s){ return s!==cur&&!done[s]&&!(st[s].tot>0&&st[s].dn===st[s].tot); })[0];
+    h+=(kdOn?kkDoneCard(k,cur,kdOpen):'<div class="kkl-card">')+'<b>'+(KKP_EMO[cur]||"")+' '+SL_SLBL[cur]+' done</b>'+(kdOn?kkDoneHint(kdOpen):'')+   // KKDONE: the card opens and shuts the finished list
+      (next?'<button onclick="kkListSet(\''+next+'\')">Next: '+(KKP_EMO[next]||"")+' '+SL_SLBL[next]+'</button>':'<span>Everything is done for today \u{1F389}</span>')+'</div>';
+  }
+  h+='<div class="kc-big kkl-wrap">'+pre;   // the lists' own wrapper (a tap on a row repaints) and whatever it puts on top — the cleaning-day panels
+  h+='<div class="kkl-list'+(isSteps?' kkl-steps':'')+((isSteps&&!curDone&&html[cur].indexOf('class="mr-step done')>=0)?' kkl-hasdone':'')+((kdOn&&!kdOpen)?' kkd-shut':'')+'">'+
+    (kdOpen?kkDoneTimes(k,html[cur]):html[cur]).replace(/(<div class="sl-slot-name"(?: style="flex:1")?>)([\p{Extended_Pictographic}‍️\u{1F3FB}-\u{1F3FF}\u{1F1E6}-\u{1F1FF}]{1,14}) /gu,'$1<span class="kkl-pic">$2</span>')+'</div>';
+  if(cur==="chores"||slots.indexOf("chores")<0) h+=post;   // what it puts under the lists (🧹 Ongoing, the all-day jobs) goes with Chores
+  h+='</div></div><div class="kkl-tabs">';
+  slots.forEach(function(s){
+    const left=st[s].tot-st[s].dn, fin=st[s].tot>0?left===0:!!done[s];
+    h+='<button class="kkl-tab'+(s===cur?' on':'')+'" onclick="kkListSet(\''+s+'\')">'+(KKP_EMO[s]||"")+' '+SL_SLBL[s]+(fin?' ✓':(left>0?' · '+left:''))+'</button>';
+  });
+  return h+'<button class="kkl-tab kkl-corner" onclick="kcCalSet(\'today\',\''+k+'\')">\u{1F9D2} My corner</button></div></div>';
+}
+// The navy bar stays on a person's page (his word 2026-12-10, on the quick-buttons mock-up: "I like that the header was still up there
+// with the good morning and the Howe Academy and the time … that's what I want it to look like"). The All grid's own bar
+// (kkPolishTopHTML — its timer keeps the clock right by id) is drawn in #kkl-top, above the round name buttons, while a kid's list
+// page or Mom's / Dad's lane is up; on All (the grid carries its own), a kid's full Corner and a day off it is empty.
+function kkListTopDraw(){
+  try{
+    const el=document.getElementById("kkl-top"); if(!el) return;
+    const on=_kioskR()&&activeSlots().length>0&&typeof kkPolishTopHTML==="function"&&(!!kkWho||kkQuickOn(kcKid));
+    const h=on?kkPolishTopHTML(null,kkPolishNow()):"";
+    if(el._kklH!==h){ el._kklH=h; el.innerHTML=h; }
+  }catch(e){}
+}
+// KKLIST_END
+// KKOPEN_START — a circle in the General Console's All grid opens that kid's page on that list (Andrew's ask 2026-12-10: "if I click
+// the afternoon circle for Lincoln, that when it opens up Lincoln's chores, it shows his afternoon version, so that way it could save
+// an extra click instead of me clicking his name … Obviously his name, it would open to where it is actively, but if I clicked those
+// other areas, it would imply that that's where I would want it to open at"). On the console's All grid only, a kid's circle (which
+// did nothing when tapped) picks that list (kkListPick, the same page memory a button at the bottom of the page sets) and then does
+// the name's own tap (kkSel). The name still opens the list for the time of day. It never ticks anything: the circle shows, the page
+// is where a job is ticked. Nothing is saved. (Mom's and Dad's circles: KKOPENPAR, below.)
+function kkOpenAttr(k,slot){ return ' kko-tap" onclick="kkOpenList(\''+k+'\',\''+slot+'\')'; }
+function kkOpenList(k,slot){
+  try{ if(!_kioskR()) return; if(k==="mom"||k==="dad"){ if(typeof kkLanePickRow==="function") kkLanePickRow(k,slot);   /* KKLANE: their page opens on that list */ kkSel(k); kkOpenParGo(k,slot); return; } if(ROSTER.indexOf(k)<0) return; }catch(e){ return; }
+  kkListPick={kid:k,slot:slot,at:Date.now()};
+  kkSel(k);
+}
+// KKOPENPAR (his report 2026-12-10, minutes after the kids' circles went live: "it works on kids but not mom and dad"): Mom's and Dad's
+// circles in the grid open their page too. Their page shows all of today's lists one under the other (renderKioskPerson), so the tap
+// opens it (the name's own tap, kkSel) and then brings that list's heading to the top of the screen, under the name buttons. The
+// heading is found by its place: the page draws Morning, Afternoon, Night, then Ongoing, skipping a list with nothing due — the same
+// order and the same counts the grid's own columns show (kkParDay). A scroll only: nothing is ticked, nothing is saved.
+function kkOpenParAt(who,slot){
+  const by=kkParDay(who).by||{}; let n=0;
+  const rows=MC_SLOT_ORDER.concat([""]).map(function(sl){ return KKPAR_ROW[sl]; });
+  for(let i=0;i<rows.length;i++){ const b=by[rows[i]]; if(!b||!b.due) continue; if(rows[i]===slot) return n; n++; }
+  return -1;
+}
+function kkOpenParGo(who,slot){
+  try{
+    const at=kkOpenParAt(who,slot), el=document.getElementById("kiosk-mom"); if(at<0||!el||!el.children) return;
+    const hd=el.children[1+2*at]; if(!hd||!hd.getBoundingClientRect) return;
+    const bar=document.getElementById("kiosk-kids"), off=(bar&&bar.offsetHeight)||0;
+    window.scrollTo({top:Math.max(0,Math.round(hd.getBoundingClientRect().top+(window.pageYOffset||0)-off-6))});
+  }catch(e){}
+}
+// KKOPEN_END
+// KKLANE_START — Mom's and Dad's page on the General Console, in the kids' look (Andrew's word 2026-12-10, once the kids' page was
+// live: "I don't like how Mom and Dad expand off the page and are wider than the kids. I would like it to have the same look, so it
+// would be uniform"). renderKioskPerson asks for this first. The same page the kids have (the KKLIST dressing, body.kioskr .kkl —
+// the same width, lettering, rows and round checks): the name and "1 of 2 done this morning" over a bar in their colour, ONE of
+// today's lists — Morning / Afternoon / Night by the clock, or the first one not finished — with the done jobs faded under the ones
+// still to do, a calm "Morning done" card, and a button at the bottom for each list that has something due today (Ongoing = the
+// chores with no time of day), each with how many are left. The jobs are the same ones the page listed before (the lane's own all /
+// doneOn, due today, in the order they were added) and a tap is the same tick (kkPersonToggle → mcToggle / dcToggle), so what is
+// saved is what was saved before. A circle in the All grid (KKOPEN) opens the page on that list. The picked list is page memory
+// only and falls back to the clock's list after KK_IDLE_MS, like the kids'. View + check only, as the lane always was: no add, no
+// delete. Nothing new is saved, no storage, no timer.
+var kkLanePick=null;   // {who,slot,at} — the list a button or a grid circle picked (page state, never saved)
+const KKLANE_EMO={morning:"\u2600\uFE0F",afternoon:"\u{1F324}\uFE0F",night:"\u{1F319}","":"\u{1F9F9}"}, KKLANE_NM={morning:"Morning",afternoon:"Afternoon",night:"Night","":"Ongoing"};
+function kkLaneSet(slot){ kkLanePick={who:kkWho,slot:slot,at:Date.now()}; if(typeof kkTouch==="function") kkTouch(); renderAll(); }
+function kkLanePickRow(who,row){ const sl=Object.keys(KKPAR_ROW).filter(function(s){ return KKPAR_ROW[s]===row; })[0]; if(sl!==undefined) kkLanePick={who:who,slot:sl,at:Date.now()}; }
+function kkLaneHTML(who){
+  const lane=kkLane(who), iso=_todayStr(), dn=mdTodayName(), all=lane.all()||{};
+  const due=Object.keys(all).filter(function(id){ return cadDueOn((all[id]||{}).cad,dn); }).sort(function(a,b){ return ((all[a]||{}).ts||0)-((all[b]||{}).ts||0); });
+  const nm=(who==="dad")?"Dad":"Mom";
+  let h='<div class="kkl" style="--kkl-col:'+lane.color+';--kkl-emo:\'';
+  const head=function(sum,pct){ return '<div class="kkl-head"><span class="kkl-name">'+nm+'</span><span class="kkl-sum">'+sum+'</span></div><div class="kkl-bar"><i style="width:'+pct+'%"></i></div>'; };
+  if(!due.length) return h+'\'">'+head("Nothing due today",0)+'<div class="kkl-card"><b>Nothing on your list today \u{1F389}</b></div></div>';
+  const slots=MC_SLOT_ORDER.concat([""]).filter(function(sl){ return due.some(function(id){ return mcSlotOf(all[id])===sl; }); });
+  const ids={}, dnN={};
+  slots.forEach(function(sl){ ids[sl]=due.filter(function(id){ return mcSlotOf(all[id])===sl; }); dnN[sl]=ids[sl].filter(function(id){ return lane.doneOn(iso,id); }).length; });
+  const fin=function(sl){ return dnN[sl]===ids[sl].length; };
+  let cur; const p=kkLanePick, t=Date.now();
+  if(p&&p.who===who&&slots.indexOf(p.slot)>=0&&t-p.at<KK_IDLE_MS){ p.at=t; cur=p.slot; }
+  else { kkLanePick=null; const hr=new Date().getHours(), now=hr<12?"morning":(hr<18?"afternoon":"night"); cur=slots.indexOf(now)>=0?now:(slots.filter(function(sl){ return !fin(sl); })[0]||slots[0]); }
+  const tot=ids[cur].length, dnC=dnN[cur];
+  const kdOn=typeof kkDoneCard==="function"&&fin(cur), kdOpen=kdOn&&kkDoneIs(who,cur);   // KKDONE
+  h+=KKLANE_EMO[cur]+'\'">'+head(dnC+' of '+tot+(cur===""?' ongoing done':cur==="night"?' done tonight':' done this '+cur),Math.round(dnC/tot*100));
+  if(fin(cur)){
+    const next=slots.filter(function(sl){ return sl!==cur&&!fin(sl); })[0];
+    h+=(kdOn?kkDoneCard(who,cur,kdOpen):'<div class="kkl-card">')+'<b>'+KKLANE_EMO[cur]+' '+KKLANE_NM[cur]+' done</b>'+(kdOn?kkDoneHint(kdOpen):'')+(next!==undefined?'<button onclick="kkLaneSet(\''+next+'\')">Next: '+KKLANE_EMO[next]+' '+KKLANE_NM[next]+'</button>':'<span>Everything is done for today \u{1F389}</span>')+'</div>';
+  }
+  h+='<div class="kkl-list kkl-steps'+((dnC>0&&!fin(cur))?' kkl-hasdone':'')+((kdOn&&!kdOpen)?' kkd-shut':'')+'"><div class="sl-check-row"><div class="sl-checkbox"></div><div style="flex:1"><div class="sl-slot-name">'+KKLANE_NM[cur]+'</div></div></div><div class="mr-steps">';
+  ids[cur].forEach(function(id){
+    const d=lane.doneOn(iso,id);
+    h+='<div class="mr-step'+(d?" done":"")+'" onclick="kkPersonToggle(\''+id+'\')">'+((d&&kdOpen)?kkDoneAtHTML(kkDoneParAt(who,iso,id)):'')+'<div class="sl-checkbox'+(d?" done":"")+'">'+(d?"\u2713":"")+'</div><div class="sl-slot-name" style="flex:1">'+
+      esc((all[id]||{}).label||"").replace(/^([\p{Extended_Pictographic}\u200d\ufe0f\u{1F3FB}-\u{1F3FF}\u{1F1E6}-\u{1F1FF}]{1,14}) /u,'<span class="kkl-pic">$1</span>')+'</div></div>';
+  });
+  h+='</div></div><div class="kkl-tabs">';
+  slots.forEach(function(sl){ const left=ids[sl].length-dnN[sl];
+    h+='<button class="kkl-tab'+(sl===cur?' on':'')+'" onclick="kkLaneSet(\''+sl+'\')">'+KKLANE_EMO[sl]+' '+KKLANE_NM[sl]+(left>0?' \u00b7 '+left:' \u2713')+'</button>'; });
+  return h+'</div></div>';
+}
+// KKLANE_END
+// KKLOOK_START — seven looks for the General Console, one picked on each tablet (Andrew's asks 2026-12-10: "could we make all of these
+// looks interchangeable and be able to adjust the screen to whichever view?" — on the card he chose "Each tablet picks its own look" —
+// and "also keep the one we have too so 7 looks"). The looks themselves are the KKLOOK style block; this is the switch. A small
+// "Look" button sits in the corner of the All screen; it opens a box with the seven names, and a tap on one changes this tablet at
+// once and closes the box. The pick is kept on THIS tablet only (HA_LS "ha_kk_look" — nothing goes to the database, so one tablet can
+// be Midnight while another is Playroom). Classic, the look that is live today, is the start and adds no class at all. The class is on
+// the body only while the console's own screens are up — the All grid (body.kkq-all) or a person's list page (the navy bar in
+// #kkl-top) — so Kids' Corner, Points and Store keep their own look; kkLookApply is told by a watcher when either of those changes,
+// and nothing in the console's own drawing is touched. Playroom's soft columns need each circle's square to know its person's colour:
+// kkLookLanes copies it down from the name at the top of the column (a style on the square, no redraw). The box closes itself after a
+// minute, and when the screen leaves All.
+const KKLOOKS=[["","Classic","#111827","#f8f7f4"],["midnight","Midnight","#161a22","#0e1116"],["planner","Planner","#1d1c1a","#f5f2ec"],["slate","Slate","#ffffff","#e2e6ec"],["sunny","Sunny","#1e2a4a","#fff1c9"],["playroom","Playroom","#5b5bd6","#dbe8ff"],["stars","Sticker chart","#17325c","#cfe6ff"]];
+let kkLookT=null;
+function kkLookGet(){ try{ const v=HA_LS.getItem("ha_kk_look")||""; return KKLOOKS.some(function(l){ return l[0]===v; })?v:""; }catch(e){ return ""; } }
+function kkLookSet(v){
+  v=String(v||""); if(!KKLOOKS.some(function(l){ return l[0]===v; })) return;
+  try{ if(v) HA_LS.setItem("ha_kk_look",v); else HA_LS.removeItem("ha_kk_look"); }catch(e){}
+  try{ if(typeof kkTouch==="function") kkTouch(); }catch(e){}
+  kkLookClose(); kkLookApply();
+}
+// Which look the screen showing right now wears: the tablet's pick on the All grid and a person's list page, none anywhere else.
+function kkLookWant(){
+  try{
+    const b=document.body, top=document.getElementById("kkl-top");
+    if(!b||!b.classList.contains("kioskr")) return "";
+    return (b.classList.contains("kkq-all")||!!(top&&top.innerHTML))?kkLookGet():"";
+  }catch(e){ return ""; }
+}
+function kkLookApply(){
+  try{
+    const b=document.body; if(!b) return;
+    const want=kkLookWant(), set=function(c,on){ if(b.classList.contains(c)!==on) b.classList[on?"add":"remove"](c); };
+    KKLOOKS.forEach(function(l){ if(l[0]) set("kklook-"+l[0],l[0]===want); });
+    set("kklk",!!want);
+    if(want==="playroom") kkLookLanes();
+    if(!b.classList.contains("kkq-all")) kkLookClose();
+  }catch(e){}
+}
+function kkLookLanes(){
+  try{
+    const g=document.getElementById("sl-grid"), head=g&&g.querySelector(".sl-header"); if(!head) return;
+    const cols=[].map.call(head.children,function(c){ return c.style.color||""; }), rows=g.querySelectorAll(".sl-row");
+    for(let r=0;r<rows.length;r++){ const ch=rows[r].children; for(let i=1;i<ch.length;i++){ if(cols[i]&&ch[i].style.color!==cols[i]) ch[i].style.color=cols[i]; } }
+  }catch(e){}
+}
+function kkLookSheetHTML(){
+  const cur=kkLookGet();
+  return '<div class="kklook-box"><div class="kklook-ttl">Pick a look</div><div class="kklook-sub">This changes this tablet only.</div><div class="kklook-opts">'+
+    KKLOOKS.map(function(l){ return '<button class="kklook-opt'+(l[0]===cur?' on':'')+'" onclick="kkLookSet(\''+l[0]+'\')"><span class="kklook-sw"><i style="background:'+l[2]+'"></i><i style="background:'+l[3]+'"></i></span>'+l[1]+(l[0]===cur?' ✓':'')+'</button>'; }).join("")+
+    '</div><button class="kklook-x" onclick="kkLookClose()">Close</button></div>';
+}
+function kkLookOpen(){
+  try{
+    const el=document.getElementById("kklook-sheet"); if(!el) return;
+    if(typeof kkTouch==="function") kkTouch();
+    el.innerHTML=kkLookSheetHTML(); el.className="on";
+    if(kkLookT) clearTimeout(kkLookT);
+    kkLookT=setTimeout(kkLookClose,60000);
+  }catch(e){}
+}
+function kkLookClose(){
+  try{
+    if(kkLookT){ clearTimeout(kkLookT); kkLookT=null; }
+    const el=document.getElementById("kklook-sheet"); if(el&&el.className){ el.className=""; el.innerHTML=""; }
+  }catch(e){}
+}
+// Once, when the page loads on the General Console: the button, the box, and the watcher that calls kkLookApply when the All grid is
+// redrawn, when a person's bar comes or goes, or when the body's own classes change.
+function kkLookBoot(){
+  try{
+    if(!_kioskR()||typeof MutationObserver!=="function"||document.getElementById("kklook-btn")) return;
+    const btn=document.createElement("button"); btn.id="kklook-btn"; btn.textContent="\u{1F3A8} Look"; btn.onclick=kkLookOpen;
+    const sh=document.createElement("div"); sh.id="kklook-sheet"; sh.onclick=function(ev){ if(ev&&ev.target===sh) kkLookClose(); };
+    document.body.appendChild(btn); document.body.appendChild(sh);
+    const mo=new MutationObserver(kkLookApply), top=document.getElementById("kkl-top"), g=document.getElementById("sl-grid");
+    mo.observe(document.body,{attributes:true,attributeFilter:["class"]});
+    if(top) mo.observe(top,{childList:true});
+    if(g) mo.observe(g,{childList:true});
+    kkLookApply();
+  }catch(e){}
+}
+kkLookBoot();
+// KKLOOK_END
+// KKDONE_START — the General Console's "Morning done" card opens and shuts the finished list (Andrew's ask 2026-12-11: "it says morning
+// chores are done, and it no longer shows what the chores are done. I like how that looks, but I would like to click the morning chores
+// done and be able to see which chores are done, so that way I can double check that they got them done" … "It's when you click the
+// morning circle for her"). Before, the finished jobs were drawn under the card, greyed, where a small tablet's screen had already
+// ended. Now a finished list (a kid's, Mom's or Dad's — any of today's lists) is the calm card alone, with "Tap to see what was done";
+// a tap on the card shows the finished jobs right under it, each with its check and the time it was ticked, and brings the card to the
+// top of the screen so they can be seen; a tap again shuts it. The rows are the list's own rows, so a tap on one still takes its tick
+// back, exactly as before. A row that is not finished (an "as needed" one) is never hidden. Open / shut is page memory only: it
+// falls shut after KK_IDLE_MS like the picked list. The time is read from what the tick already saved (the row's own stamp, the
+// plan's done record, Mom's / Dad's chore stamp). Nothing is saved, no storage, no timer.
+var kkDoneOpen=null;   // {who,slot,at} — the finished list a tap on its card opened (page state, never saved)
+function kkDoneIs(who,slot){ const p=kkDoneOpen; return !!(p&&p.who===who&&p.slot===slot&&Date.now()-p.at<KK_IDLE_MS); }
+function kkDoneTap(who,slot){
+  const on=!kkDoneIs(who,slot);
+  kkDoneOpen=on?{who:who,slot:slot,at:Date.now()}:null;
+  if(typeof kkTouch==="function") kkTouch();
+  renderAll();
+  if(on) kkDoneShow();
+}
+// Opened: the card goes to the top of the screen, under the name buttons, so the finished jobs under it are on the screen.
+function kkDoneShow(){
+  try{
+    const el=document.querySelector(".kkl-card.kkd"); if(!el||!el.getBoundingClientRect) return;
+    const bar=document.getElementById("kiosk-kids"), off=(bar&&bar.offsetHeight)||0;
+    window.scrollTo({top:Math.max(0,Math.round(el.getBoundingClientRect().top+(window.pageYOffset||0)-off-6))});
+  }catch(e){}
+}
+function kkDoneCard(who,slot,open){ return '<div class="kkl-card kkd'+(open?' kkd-on':'')+'" onclick="if(!event.target.closest(\'button\')) kkDoneTap(\''+who+'\',\''+slot+'\')">'; }
+function kkDoneHint(open){ return '<span class="kkd-hint">'+(open?'Tap to hide the list \u25B4':'Tap to see what was done \u25BE')+'</span>'; }
+// "08:12 AM Dec 11" (a tick's own stamp) or a clock number → "8:12 AM"; a stamp from another day keeps its day.
+function kkDoneClock(ts){
+  try{
+    if(typeof ts==="number"&&ts>1e11) return new Date(ts).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
+    const m=/^0?(\d{1,2}:\d{2}\s?[AP]M)(?:\s+(.+))?$/.exec(String(ts||"").trim()); if(!m) return "";
+    const today=new Date().toLocaleDateString("en-US",{month:"short",day:"numeric"});
+    return m[1]+((m[2]&&m[2]!==today)?" "+m[2]:"");
+  }catch(e){ return ""; }
+}
+function kkDoneAtHTML(t){ return t?'<span class="kkd-at">'+esc(t)+'</span>':''; }
+function kkDoneKidAt(k,slot,i){
+  try{
+    const hd=(typeof hdAt==="function")?hdAt(slot,k,_todayDay,i):null;
+    if(hd){ const r=hdDoneRec(hd.iso,hd.id); return kkDoneClock((r&&r.ts)||""); }   // a plan row: the plan's own done record
+    const s=slState[activeWk()+"_"+_todayDay+"_"+k+"_"+(slot==="morning"?"m":RT_ABBR[slot])+"step"+i];
+    return (s&&s.done)?kkDoneClock(s.ts):"";
+  }catch(e){ return ""; }
+}
+function kkDoneParAt(who,iso,id){ try{ return kkDoneClock(((((who==="dad"?daddayData:momdayData)[iso]||{}).chores)||{})[id]); }catch(e){ return ""; } }
+// A kid's finished rows, each with its time: the row's own tap says which job it is.
+function kkDoneTimes(k,html){
+  return String(html).replace(/<div class="mr-step done(?: is-late)?" onclick="toggle(?:MorningStep\('[^']*',(\d+)\)|RtStep\('([a-z]+)','[^']*',(\d+)\))"[^>]*>/g,function(row,mi,slot,ri){
+    return row+kkDoneAtHTML(slot?kkDoneKidAt(k,slot,+ri):kkDoneKidAt(k,"morning",+mi)); });
+}
+// KKDONE_END
 // One lane, two people. Their chore systems are separate nodes but identical in shape.
 function kkLane(who){
   return (who==="dad")
     ? {all:dcAll, doneOn:dcDoneOn, toggle:dcToggle, title:"\uD83D\uDC68 Dad's chores", color:"#2C5F8A"}
     : {all:mcAll, doneOn:mcDoneOn, toggle:mcToggle, title:"\uD83E\uDDF9 My chores",     color:"#b5394a"};
 }
+// KKNAV_START — getting around the General Console (Andrew's ask 2026-12-10: "I would like the names to be clickable in the grid, and
+// then … when you clicked each name … the small little buttons to then switch to other people"). kkNavAttr ends a name button's style
+// with its colour (--kc) and adds its badge letter (data-kkq) — the CSS draws the round badge from those two; the button, its words and
+// its tap are as they were. kkNavAll says when the All grid is up, so the row of names can hide there (body.kkq-all); on a day off
+// (no lists, no grid) the row stays, as do the kids' names. kkNavCornerHTML is Mom's and Dad's two small badges for the grid's corner,
+// the same kkSel taps their buttons in the row make. Nothing is saved; the idle return (kkArm) is untouched.
+function kkNavAttr(label,col){ return ';--kc:'+col+'" data-kkq="'+esc(Array.from(String(label||""))[0]||""); }
+function kkNavAll(){ try{ return _kioskR()&&!kkWho&&kid==="all"&&tab==="schedule"&&activeSlots().length>0; }catch(e){ return false; } }
+function kkNavCornerHTML(){
+  return [["mom","Mom","#b5394a"],["dad","Dad","#2C5F8A"]].map(function(p){
+    return '<span class="kkq-pm" onclick="kkSel(\''+p[0]+'\')" style="--kc:'+p[2]+'"><span class="kkq-pb">'+p[1].charAt(0)+'</span>'+p[1]+'</span>';
+  }).join("");
+}
+// KKNAV_END
+// KKPAR_START — Mom and Dad on the General Console's All grid (Andrew's asks 2026-12-10: "is mom and dad going to be on there?" …
+// "I know that we still have to add mom and dad"; he picked "Both, notes and Mom and Dad"). Two more columns after the kids. A parent's
+// chores are grouped Morning / Afternoon / Night / (no time = ongoing) on their own lane (renderKioskPerson); on the kids' grid those
+// sit in the Morning, Afternoon, Evening and Chores rows. kkParDay counts today's due chores (cadDueOn, the lane's own rule) per row;
+// a row's circle is filled when every one of them is done, empty while any is left, and a dash when there are none. The line under the
+// name is chores done of chores due today — the lane's own "N of M done today". The badge and name open the lane (kkSel), the circles
+// are not taps, as the kids' are not. Reads only: the lane's own all() / doneOn(); nothing is saved.
+const KKPAR_WHO=[["mom","Mom","#b5394a"],["dad","Dad","#2C5F8A"]];
+const KKPAR_ROW={morning:"morning",afternoon:"afternoon",night:"evening","":"chores"};
+function kkParOn(){ try{ return _kioskR()&&typeof kkLane==="function"; }catch(e){ return false; } }
+function kkParDay(who){
+  const out={due:0,done:0,by:{}};
+  try{
+    const lane=kkLane(who), all=lane.all()||{}, iso=_todayStr(), dn=mdTodayName();
+    Object.keys(all).forEach(function(id){
+      if(!cadDueOn((all[id]||{}).cad,dn)) return;
+      const row=KKPAR_ROW[mcSlotOf(all[id])], b=out.by[row]||(out.by[row]={due:0,done:0});
+      b.due++; out.due++; if(lane.doneOn(iso,id)){ b.done++; out.done++; }
+    });
+  }catch(e){}
+  return out;
+}
+function kkParHeadHTML(days){
+  return KKPAR_WHO.map(function(p){
+    const d=days[p[0]], pct=d.due?Math.round(d.done/d.due*100):0;
+    return '<div style="color:'+p[2]+'" class="kkq-tap" onclick="kkSel(\''+p[0]+'\')"><span class="kkp-av" style="background:'+p[2]+'">'+p[1].charAt(0)+'</span><span class="kkp-nm">'+p[1]+'</span>'+
+      '<span class="kkp-bar"><i style="width:'+pct+'%;background:'+p[2]+'"></i></span></div>';
+  }).join("");
+}
+function kkParCellsHTML(slot,days){
+  return KKPAR_WHO.map(function(p){
+    const b=days[p[0]].by[slot];
+    if(!b||!b.due) return '<div class="sl-cell"><span class="kkm-none">\u2013</span></div>';
+    const dn=b.done>=b.due;
+    return '<div class="sl-cell'+(typeof kkOpenAttr==="function"?kkOpenAttr(p[0],slot):'')+'"><div class="sl-dot'+(dn?' done':'')+'" style="'+(dn?'background:'+p[2]+';border-color:'+p[2]+';color:#fff':'cursor:default')+'" title="'+b.done+' of '+b.due+'">'+(dn?"\u2713":"")+'</div></div>';
+  }).join("");
+}
+// KKPAR_END
+// KKTODAY_START — the 📌 Today row under the General Console's All grid (Andrew's ask 2026-12-10: "the quick needs a shower, which
+// room is in rotation, like on the mom's home base kids today … where they're doing trash, and maybe even like a little laundry thing.
+// That would be a quick note for mom to look at on this view"). kkTodayTags(who) is one person's notes for today, each {t, done}:
+//   🚿 Shower  — a kid's Afternoon / Evening step named shower that is due today (Kids today's own rule), or a late one carried over
+//   🧺 <room>  — each Afternoon / Evening "Pickup …" step due today, the room's name as Kids today shows it
+//   🗑️ / 🧽 / 🤝 — today's all-day duties from duty.js (trash down / up, the kitchen table, a buddy turn), kids and Mom / Dad alike
+//   👕 Laundry — a load the laundry line lays on today that this person does (their own reads "Laundry"; another reads its name)
+// done: the step is ticked (rtDoneOn) / the duty is marked (dutyRec) / the load has started (llDayLog). Every source is asked only if
+// it is loaded, and a source that throws is left out. Reads only — nothing is saved; a tap on a person's notes opens their page (kkSel).
+function kkTodayOn(){ try{ return _kioskR()&&day===_todayDay; }catch(e){ return false; } }
+function kkTodayTags(who){
+  const out=[], isKid=(typeof ROSTER!=="undefined"&&ROSTER.indexOf(who)>=0), dn=_todayDay;
+  if(isKid){
+    try{
+      let sh=null; const rooms=[];
+      ["afternoon","evening"].forEach(function(slot){
+        const steps=rtStepsFor(slot,who,false,dn)||[];
+        for(let i=0;i<steps.length;i++){
+          const st=steps[i], lb=String((st&&st.label)||"");
+          if(!st||!cadDueOn(st.cad||"daily",dn)) continue;
+          if(typeof rtWaved==="function"&&rtWaved(slot,who,dn,i)) continue;
+          const dnn=!!rtDoneOn(slot,who,dn,i);
+          if(/shower/i.test(lb)) sh={done:(sh?sh.done:true)&&dnn};
+          else if(/pickup|pick up/i.test(lb)) rooms.push({t:"\u{1F9FA} "+lb.replace(/pick ?up/i,"").trim(),done:dnn});
+        }
+      });
+      if(!sh&&typeof showerLate==="function"&&showerLate(who,dn)>0) sh={done:false};
+      if(sh) out.push({t:"\u{1F6BF} Shower",done:sh.done});
+      rooms.forEach(function(r){ out.push(r); });
+    }catch(e){}
+  }
+  try{
+    if(typeof dutyRows==="function"&&typeof dutyRec==="function"){
+      const iso=_todayStr(); if(typeof dutyAttach==="function") dutyAttach();
+      dutyRows(who,iso).forEach(function(r){
+        out.push({t:(r.role==="buddy"?"\u{1F91D}":r.emoji)+" "+(/^trash/.test(r.id)?"Trash "+r.short:"Table"),done:!!dutyRec(iso,r.id,who)});
+      });
+    }
+  }catch(e){}
+  try{
+    if(typeof llProjectNow==="function"&&typeof laundryLine!=="undefined"&&laundryLine&&Object.keys(laundryLine).length){
+      const iso=llToday(), A=llAll(), L=llDayLog(iso)||{};
+      (llProjectNow(1)[0].loads||[]).forEach(function(id){
+        const w=llWho(id,iso).who;
+        if(w!==who&&!(w==="both"&&(who==="mom"||who==="dad"))) return;
+        out.push({t:"\u{1F455} "+(id===who?"Laundry":llShort(A[id])),done:!!L[id]});
+      });
+    }
+  }catch(e){}
+  return out;
+}
+function kkTodayRowHTML(people){
+  const cells=people.map(function(p){ return {p:p,tags:kkTodayTags(p[0])}; });
+  if(!cells.some(function(c){ return c.tags.length; })) return "";
+  return '<div class="sl-row kkt-row"><div class="sl-label"><span class="kkp-em">\u{1F4CC}</span><span>Today</span></div>'+cells.map(function(c){
+    return '<div class="kkt-cell" onclick="kkSel(\''+c.p[0]+'\')">'+c.tags.map(function(t){
+      return '<span class="kkt-tag'+(t.done?' kkt-done':'')+'" style="background:'+c.p[1]+'1f;color:'+c.p[1]+'">'+esc(t.t)+(t.done?' \u2713':'')+'</span>';
+    }).join("")+'</div>';
+  }).join("")+'</div>';
+}
+// KKTODAY_END
 function renderKioskKids(){
   if(!_kioskR()) return;
   const el=document.getElementById("kiosk-kids"); if(!el) return;
+  if(typeof kkListTopDraw==="function") kkListTopDraw();   // KKLIST: the navy bar stays above the round buttons on a person's page
+  try{ document.body.classList[kkNavAll()?"add":"remove"]("kkq-all"); }catch(e){}   // KKNAV: the All grid carries its own names
   // Mom marked this break "everything off" — renderSkylight() hides the lists, so say so
   // rather than leaving a blank tablet on the wall.
   const btn=function(k){
     const on=(!kkWho&&k===((tab==="kids"&&kcKid)?kcKid:kid)), col=(k==="all")?"var(--header)":(SL_KCOL[k]||"#666");   // KCUNIFORM: on a kid's page the lit name is the Corner's kid (its own kid buttons switch too)
     return '<button class="kk-btn'+(on?" active":"")+'" onclick="kkSel(\''+k+'\')" style="'+
-      (on?"background:"+col+";border-color:"+col+";color:#fff":"color:"+col)+'">'+
+      (on?"background:"+col+";border-color:"+col+";color:#fff":"color:"+col)+kkNavAttr(k==="all"?"\u{1F3E0}":(SL_KLBL[k]||cap(k)),col)+'">'+
       (k==="all"?"All":(SL_KLBL[k]||cap(k)))+'</button>';
   };
   // KCUNIFORM (G10, her "Fix all" 2026-11-30): on a day off the line used to REPLACE the names, so no kid could open their Kids' Corner
@@ -6665,14 +7374,20 @@ function renderKioskKids(){
   }
   el.innerHTML=["all",...ROSTER].map(btn).join("")+
   '<button class="kk-btn'+(kkWho==="mom"?" active":"")+'" onclick="kkSel(\'mom\')" style="'+
-    (kkWho==="mom"?"background:#b5394a;border-color:#b5394a;color:#fff":"color:#b5394a")+'">Mom</button>'+
+    (kkWho==="mom"?"background:#b5394a;border-color:#b5394a;color:#fff":"color:#b5394a")+kkNavAttr("Mom","#b5394a")+'">Mom</button>'+
   '<button class="kk-btn'+(kkWho==="dad"?" active":"")+'" onclick="kkSel(\'dad\')" style="'+
-    (kkWho==="dad"?"background:#2C5F8A;border-color:#2C5F8A;color:#fff":"color:#2C5F8A")+'">Dad</button>';
+    (kkWho==="dad"?"background:#2C5F8A;border-color:#2C5F8A;color:#fff":"color:#2C5F8A")+kkNavAttr("Dad","#2C5F8A")+'">Dad</button>';
 }
 // 🧹 Mom's lane — her own chores (momChores defs + momday/{iso}/chores stamps), grouped
 // by slot exactly like the Mom's Day card, filtered to what's actually due today.
 // VIEW + CHECK ONLY on purpose: no add, no delete, no cadence editing. This is a shared
 // wall tablet, so nothing here should be able to reshape her list by accident.
+// KKLANEBIG_START — Mom's and Dad's lanes on the General Console, the kids' size (Andrew's ask 2026-12-09: "on the general console can
+// we make moms and dads the same font size as kids"). Sizes only, in renderKioskPerson (drawn on the console alone): a chore's words
+// 19px bold and its box 38px with a 20px tick, the row's padding and gap 14px — what ✅ My Lists gives a kid's row (.kc-big) — and
+// "N of M done today" 15px bold like the kids' "N of M lists done"; the Morning / Afternoon … headings 15px. Same rows, same taps
+// (kkPersonToggle), nothing written that was not written before.
+// KKLANEBIG_END
 function renderKioskPerson(){
   const el=document.getElementById("kiosk-mom"); if(!el) return;
   if(!_kioskR()||!kkWho){ el.style.display="none"; return; }
@@ -6681,31 +7396,32 @@ function renderKioskPerson(){
   // this runs after it, so it gets the last word.
   const panel=document.getElementById("skylight-panel"); if(panel) panel.style.display="none";
   el.style.display="block";
+  if(typeof kkLaneHTML==="function"){ let p=""; try{ p=kkLaneHTML(kkWho); }catch(e){ p=""; } if(p){ el.innerHTML=p; return; } }   // KKLANE (his word 2026-12-10): Mom's and Dad's page in the kids' look; the plain page below is what it falls back to
   const iso=_todayStr(), dn=mdTodayName(), all=lane.all();
   const due=Object.keys(all)
     .filter(function(id){ return cadDueOn((all[id]||{}).cad,dn); })
     .sort(function(a,b){ return ((all[a]||{}).ts||0)-((all[b]||{}).ts||0); });
   const doneN=due.filter(function(id){ return lane.doneOn(iso,id); }).length;
   let h='<div style="padding:14px 14px 4px"><div style="font-size:18px;font-weight:800;color:'+lane.color+'">'+lane.title+'</div>'+
-    '<div style="font-size:12px;color:var(--muted);margin-top:2px">'+doneN+' of '+due.length+' done today</div></div>';
+    '<div style="font-size:15px;font-weight:800;color:#374151;margin-top:2px">'+doneN+' of '+due.length+' done today</div></div>';
   if(!due.length){
-    h+='<div style="padding:16px;font-size:15px;font-weight:700;color:var(--muted)">Nothing on your list today \uD83C\uDF89</div>';
+    h+='<div style="padding:16px;font-size:19px;font-weight:700;color:var(--muted)">Nothing on your list today \uD83C\uDF89</div>';
     el.innerHTML=h; return;
   }
   MC_SLOT_ORDER.concat([""]).forEach(function(sl){
     const ids=due.filter(function(id){ return mcSlotOf(all[id])===sl; });
     if(!ids.length) return;
     const meta=MC_SLOTS[sl];
-    h+='<div style="padding:12px 14px 2px;font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.04em">'+
+    h+='<div style="padding:12px 14px 2px;font-size:15px;font-weight:800;color:var(--muted);letter-spacing:.04em">'+
       (meta?(meta.ic+" "+meta.nm.toUpperCase()):"ONGOING")+'</div><div style="padding:0 14px">';
     ids.forEach(function(id){
       const dn2=lane.doneOn(iso,id);
-      h+='<div onclick="kkPersonToggle(\''+id+'\')" style="display:flex;align-items:center;gap:11px;padding:13px 14px;margin:6px 0;border:1.5px solid '+
+      h+='<div onclick="kkPersonToggle(\''+id+'\')" style="display:flex;align-items:center;gap:14px;padding:14px;margin:6px 0;border:1.5px solid '+
         (dn2?"#86efac":"var(--border)")+';border-radius:12px;background:'+(dn2?"#f0fdf4":"var(--card)")+';cursor:pointer">'+
-        '<div style="width:25px;height:25px;flex:0 0 auto;border-radius:7px;border:2px solid '+(dn2?"#15803d":"var(--border)")+
-        ';background:'+(dn2?"#15803d":"transparent")+';color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800">'+
+        '<div style="width:38px;height:38px;flex:0 0 auto;border-radius:9px;border:2px solid '+(dn2?"#15803d":"var(--border)")+
+        ';background:'+(dn2?"#15803d":"transparent")+';color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800">'+
         (dn2?"\u2713":"")+'</div>'+
-        '<div style="font-size:15px;font-weight:700;'+(dn2?"text-decoration:line-through;opacity:.5":"")+'">'+esc((all[id]||{}).label||"")+'</div></div>';
+        '<div style="font-size:19px;font-weight:700;'+(dn2?"text-decoration:line-through;opacity:.5":"")+'">'+esc((all[id]||{}).label||"")+'</div></div>';
     });
     h+='</div>';
   });
@@ -8455,7 +9171,7 @@ function hqCopy(url,btnId){
 }
 const HQ_SCREENS=[
   ["\u{1F9F8}","School room tablet","kiosk=play","Toy checkout console — stations and bins only"],
-  ["\u{1F9ED}","General tablet","kiosk=general","Everyone’s lists; tap your name for your Kids’ Corner; plus Mom and Dad chore lanes"],   // KCUNIFORM (G15): it said "Routines · Points · Store", the tablet of 2026-08
+  ["\u{1F9ED}","General Console","kiosk=general","Everyone’s lists; tap your name for your lists, then 🧒 My corner for your Kids’ Corner; plus Mom and Dad chore lanes"],   // KCUNIFORM (G15): it said "Routines · Points · Store", the tablet of 2026-08 · KKQUICK (2026-12-09): renamed General Console, a name opens the lists first
   ["\u{1F468}","Dad's phone","kiosk=dad","Only Dad's Day."],   // star code appended live from DAD_PIN in hqLinksCard
   ["\u{1F9D2}","Kids' Corner","kiosk=corner","Only the Corner — pick your name, your calendar, add your own things"],
   ["\u{1F9F8}","Guest screen","kiosk=guest","Only Draw and a few games"],   // 🧸 GUESTSCREEN
@@ -10987,6 +11703,7 @@ function renderMomBoard(el){
     var tc=_boardTaskCounts(kid,day); var schedUnl=mDone||isPreK(kid);   /* PREKFLAG */
     var af=slotCounts("afternoon",kid), ch=slotCounts("chores",kid), ev=slotCounts("evening",kid);
     var shower=!!(findDue("afternoon",kid,/shower/i)||findDue("evening",kid,/shower/i));
+    var shLate=shower?0:((typeof showerLate==="function")?showerLate(kid,day):0);   // SHOWERLATE: a missed shower carried onto today
     var pA=findDue("afternoon",kid,/pickup|pick up/i), pE=findDue("evening",kid,/pickup|pick up/i);
     var chores=[]; var cs=rtStepsFor("chores",kid); for(var ci=0;ci<cs.length;ci++){ if(cadDueOn(cs[ci].cad||"daily",day)) chores.push((cs[ci].emoji?cs[ci].emoji+" ":"")+cs[ci].label); }
     var pts=earnedDayTotal(kid,day);
@@ -11001,7 +11718,7 @@ function renderMomBoard(el){
     h+=pill("⭐ "+pts, false, "color:#b45309;background:#fef3c7;border-color:#fde68a", "boardStatPop(\'"+kid+"\',\'stars\')");
     if(lost) h+=pill("🚫 No tech", false, "color:#b91c1c;background:#fef2f2;border-color:#fca5a5");
     h+='</div></div><div class="brow2">';
-    h+='<div class="bitem"><span class="blab">🚿 Shower</span> '+(shower?"<b>Yes</b>":'<span style="color:var(--muted)">no</span>')+'</div>';
+    h+='<div class="bitem"><span class="blab">🚿 Shower</span> '+(shower?"<b>Yes</b>":shLate>0?'<b>Yes</b><span class="rt-late">'+shLate+' day'+(shLate>1?'s':'')+' late</span>':'<span style="color:var(--muted)">no</span>')+'</div>';
     h+='<div class="bitem"><span class="blab">🧺 Afternoon</span> <b>'+(pA?pA.replace(/pickup/i,"").trim():"—")+'</b></div>';
     h+='<div class="bitem"><span class="blab">🧺 Evening</span> <b>'+(pE?pE.replace(/pickup/i,"").trim():"—")+'</b></div>';
     h+='<div class="bitem" style="flex:1 1 100%"><span class="blab">🧹 Chores</span> '+(chores.length?chores.join(" · "):'<span style="color:var(--muted)">none due</span>')+'</div>';
@@ -14573,6 +15290,27 @@ function mdLateDays(slot,kid,dn,i,st){
   const _pd=day; try{ day=dn; return rtLateDays(slot,kid,i)||0; } finally { day=_pd; }   // rtLateDays reads the steps through the global `day`
 }
 // KIDSLATE_END
+// SHOWERLATE_START — Andrew's report 2026-12-09: "I don't think Julian took a shower yesterday and it's not showing up that he
+// needs one today." A missed shower does carry (3+ a week: it waits until its next day, "N days late", CHOREWAIT), and Kids' Corner
+// shows it; but the 🚿 line on 🧒 Kids today and on the 🗂 Board asked only cadDueOn, so on a day between his shower days it read
+// "no" while the late shower sat on his list. showerLate(kid,dn) = the most days late of a shower step carried onto dn (afternoon or
+// evening), 0 if none. Read-only, same reading as KIDSLATE (only on the real today; a step waved today does not count).
+function showerLate(kid,dn){
+  if(typeof mdLateDays!=="function"||typeof rtStepsFor!=="function") return 0;
+  let n=0;
+  ["afternoon","evening"].forEach(function(slot){
+    let steps=[]; const _pd=day; try{ day=dn; steps=rtStepsFor(slot,kid)||[]; }catch(e){ steps=[]; } finally { day=_pd; }
+    for(let i=0;i<steps.length;i++){
+      const st=steps[i]; if(!st||!/shower/i.test(String(st.label||""))) continue;
+      if(typeof rtWaved==="function"&&rtWaved(slot,kid,dn,i)) continue;
+      const l=mdLateDays(slot,kid,dn,i,st)||0; if(l>n) n=l;
+    }
+  });
+  return n;
+}
+// The word after 🚿: "yes" when due today, "yes · N days late" when carried, else "no".
+function showerLateTag(n){ return n>0?" \u00b7 "+n+" day"+(n>1?"s":"")+" late":""; }
+// SHOWERLATE_END
 // One kid's routine-slot counts for TODAY (same math as the Board's, but
 // pinned to the real date rather than the global `day` the Board uses).
 function mdSlotCounts(slot,kid,today){
@@ -14762,7 +15500,7 @@ function ddPopHTML(iso,dn){
     +'<button onclick="ddToggleManage()" style="margin-left:auto;border:none;background:rgba(255,255,255,0.45);color:#fff;border-radius:8px;padding:3px 10px;font-size:11px;font-weight:700;cursor:pointer">✓ Done editing</button></div>'
     +'<div style="padding:8px 14px 12px">';
   if(!ids.length){
-    h+='<div style="font-size:12.5px;color:var(--muted);padding:6px 0 10px">Nothing here yet — add the things you actually do under 🧹 Ongoing. They\'ll show on the General tablet too.</div>';
+    h+='<div style="font-size:12.5px;color:var(--muted);padding:6px 0 10px">Nothing here yet — add the things you actually do under 🧹 Ongoing. They\'ll show on the General Console too.</div>';
   }
   ddSlotGroups().forEach(function(sl){
     const gids=ids.filter(function(id){ return mcSlotOf(all[id])===sl; });
@@ -21270,11 +22008,11 @@ function mdCardLaundry(noAdd,bare,jump){   // 🧺 LAUNDRYADD: noAdd = Mom's Day
 // The All tab's light state for one kid + slot on the global `day` (moved verbatim out of renderSkylight).
 function slCellState(slot,k2){ return slot==="morning"?{done:morningComplete(k2,day),ts:getSlot(k2,"morning").ts}:(rtIsMulti(slot)?{done:rtComplete(slot,k2,day),ts:getSlot(k2,slot).ts}:getSlot(k2,slot)); }
 // The All tab's light (moved verbatim out of renderSkylight).
-function slDotHTML(k2,s,pulse){
+function slDotHTML(k2,s,pulse,solid){   // KKPOLISH: solid (the General Console's All grid only) fills a done circle with the kid's colour, a white tick
   const cls=s.done?"done":(pulse?"alert":"");
-  const bg=s.done?SL_KCOL[k2]+"22":"";
+  const bg=s.done?(solid?SL_KCOL[k2]:SL_KCOL[k2]+"22"):"";
   const bc=s.done?SL_KCOL[k2]:"";
-  return '<div class="sl-dot '+cls+'" style="'+(s.done?'background:'+bg+';border-color:'+bc+';color:'+SL_KCOL[k2]:'')+(s.done?'':';cursor:default')+'" title="'+(s.done?s.ts:'Not checked')+'">'+( s.done?"✓":"")+'</div>';
+  return '<div class="sl-dot '+cls+'" style="'+(s.done?'background:'+bg+';border-color:'+bc+';color:'+(solid?'#fff':SL_KCOL[k2]):'')+(s.done?'':';cursor:default')+'" title="'+(s.done?s.ts:'Not checked')+'">'+( s.done?"✓":"")+'</div>';
 }
 // KIDBAR_END
 
@@ -22004,7 +22742,7 @@ function mdCardKidsToday(today,isSchoolDay,bank,dadCtl){   // bank=true: Mom's D
   SL_KIDS.forEach(kid=>{
     const col=SL_KCOL[kid]||"#666";
     let mT=0,mD=0,mDone=false,af={due:0,done:0},ch={due:0,done:0},ev={due:0,done:0},pts=0;   // KIDROWS2: no school-card count (the 📅 pill is gone)
-    let shower=false,pA=null,pE=null,chores=[],lost=false,lt={},bal=0;
+    let shower=false,shLate=0,pA=null,pE=null,chores=[],lost=false,lt={},bal=0;
     try{
       // 🌅 her report 2026-09-23: count only the steps due THAT day — the same list the kid sees. Counting every
       // step put Tuesday/Friday cricket jobs and as-needed rows on Ellis's Wednesday (7 of 10, never complete).
@@ -22021,6 +22759,7 @@ function mdCardKidsToday(today,isSchoolDay,bank,dadCtl){   // bank=true: Mom's D
       try{
         day=_kd;
         shower=!!(findDue("afternoon",kid,/shower/i)||findDue("evening",kid,/shower/i));
+        if(!shower&&typeof showerLate==="function") shLate=showerLate(kid,_kd);   // SHOWERLATE: a missed shower carried onto today
         pA=findDue("afternoon",kid,/pickup|pick up/i); pE=findDue("evening",kid,/pickup|pick up/i);
         const cs=rtStepsFor("chores",kid); const _mdNote=(typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD());   // CHOREWAIT: the notes are Mom's (and Dad's own link)
         for(let ci=0;ci<cs.length;ci++){ const _ln=(typeof rtWaved==="function"&&rtWaved("chores",kid,_kd,ci))?0:((typeof mdLateDays==="function")?mdLateDays("chores",kid,_kd,ci,cs[ci]):0);   // KIDSLATE: a late one rides along, marked
@@ -22062,7 +22801,7 @@ function mdCardKidsToday(today,isSchoolDay,bank,dadCtl){   // bank=true: Mom's D
     // 🧒 KIDBAR: on a wide screen the ⭐ + − [5] + sit beside this line; on a phone they wrap underneath.
     if(bank) h+='<div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 14px"><div style="flex:1 1 300px;min-width:0">';
     h+='<div style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:5px;font-size:11px;color:#6b6560">'
-      +'<span>🚿 '+(shower?'<b style="color:#0e7490">yes</b>':'no')+'</span>'
+      +'<span>🚿 '+((shower||shLate>0)?'<b style="color:#0e7490">yes'+((typeof showerLateTag==="function")?showerLateTag(shLate):'')+'</b>':'no')+'</span>'
       +'<span>🧺 aft <b>'+esc(pA?pA.replace(/pickup/i,"").trim():"—")+'</b></span>'
       +'<span>🧺 eve <b>'+esc(pE?pE.replace(/pickup/i,"").trim():"—")+'</b></span>'
       +'</div>';
@@ -48507,6 +49246,7 @@ function kcCalGet(k){
 function kcCalSet(v,k){
   if(v==="drills"||v==="games"){ kcPlayOpen(v,k||kcKid||"","corner"); return; }   // 📚🎮 KC_PLAY
   if(typeof kcPlay!=="undefined"&&kcPlay) kcPlayClose();
+  if(typeof kkQuickKid!=="undefined") kkQuickKid=null;   // KKQUICK: 📖 My school cards (or any mode tap) leaves the tablet's quick list for the full Corner
   k=k||kcKid||""; v=(KC_MODES.indexOf(v)>=0)?v:"today";
   const m=_kcModeMap(); if(k) m[k]=v;
   try{ HA_LS.setItem("ha_kc_mode",JSON.stringify(m)); }catch(e){}
@@ -49084,6 +49824,7 @@ function _kcTint(hex,amt){
 function renderKidsCorner(el){
   _kcLoadKid();
   if(typeof kcStudyKid!=="undefined"&&kcStudyKid){ if(kcStudyOn()){ el.innerHTML=kcStudyHTML(kcKid); return; } kcStudyKid=null; }   // 🧒📚 KC_MASTERY
+  if(typeof kkQuickOn==="function"&&kkQuickOn(kcKid)){ el.innerHTML=kkQuickHTML(kcKid); return; }   // KKQUICK: the General tablet's name tap — just their lists
   let h='<div class="'+(kcLittle(kcKid)?'kc-little':'')+'" style="font-family:\'DM Sans\',sans-serif;padding-bottom:28px">';
   if(!kcKid){
     h+='<div style="background:linear-gradient(135deg,#2B7A78,#3AAFA9);color:#fff;padding:18px 14px 14px;position:relative;overflow:hidden">'
@@ -52606,7 +53347,13 @@ function nbLevelGrade(kid){
   return {key:key, from:from, label:nbLvLabel(key), short:nbLvShort(key), band:nbLvBand(key)};
 }
 function nbLevelCtx(kid){ const lv=nbLevelGrade(kid); return {grade:(lv&&lv.from!=="before")?lv.label:undefined, gradeBand:lv?lv.band:undefined}; }
-function nbKidLabel(kid,label){ const lv=nbLevelGrade(kid); if(!lv||lv.from==="before"||typeof label!=="string") return label;
+// NBWORDING: a kid with no notebook of their own who has a Pre-K look prints the Pre-K notebook, not the starter one — the label says
+// so the way a Pre-K notebook kid's does, "(Pre-K <the look's emoji>)" (was "(starter notebook)"; review 2026-12-07, Mom's "Yes, fix them")
+function nbPkKidLabel(kid,label){ if(typeof label!=="string"||!/ \(starter notebook\)$/.test(label)) return label;
+  const o=(typeof nbLookOpts==="function")?nbLookOpts(kid):null; if(!o||!o.prek) return label;
+  const lk=(o.looks||[]).find(x=>x&&x.key===o.current), em=lk?String(lk.label||"").split(" ")[0]:"";
+  return label.replace(/\(starter notebook\)$/,"(Pre-K"+(em?" "+em:"")+")"); }
+function nbKidLabel(kid,label){ label=nbPkKidLabel(kid,label); const lv=nbLevelGrade(kid); if(!lv||lv.from==="before"||typeof label!=="string") return label;   // NBWORDING
   if(/ \(starter notebook\)$/.test(label)&&typeof nbLadStarter==="function"&&nbLadStarter(kid)) return label.replace(/\(starter notebook\)$/,"("+lv.short+" · starter notebook)");   // STARTERTIDY: a starter kid's chip names the grade the notebook follows, as the others' do (it had none — study 2026-12-02)
   return label.replace(/\((Pre-K|K|\d{1,2}(?:st|nd|rd|th))(?= )/,"("+lv.short); }
 function nbSetGradeOverride(kid,v){ if(!momHere()) return;
@@ -54572,6 +55319,7 @@ function nbtShowPage(){
   try{ HA_LS.setItem(v.key,String(v.page)); }catch(e){}
   nbtAnsFollow(); nbtShowAns();
   nbtAcDraw();   // NBT_AUTOCHK: this page's circles
+  if(typeof nbtFocusOn==="function"&&nbtFocusOn()) nbtFocusFit();   // 🔍 NBTFOCUS: the new page's sections
   nbtBarRender();
 }
 // the key pane follows the kid's page: a Daily Grams page → the Daily Grams key; anything else → the daily answer keys page
@@ -54593,6 +55341,7 @@ async function nbtGoDay(day){   // the day strip: that day's first page (its pag
   v.day=day; v.noDay=false; v.page=first; v.strokes=[]; v.dirty=false; nbtPaint(); nbtShowPage(); nbtLoadInk();
 }
 function nbtFitAll(){
+  if(typeof nbtFocusOn==="function"&&nbtFocusOn()){ nbtFocusFit(); nbtTodayFitCheck(); return; }   // 🔍 NBTFOCUS: Close up lays the stage out itself
   const st=document.getElementById("nbt-stage"), hold=document.getElementById("nbt-hold"), fr=document.getElementById("nbt-doc"); if(!st||!hold||!fr) return;
   const ah=document.getElementById("nbt-ans-hold"), af=document.getElementById("nbt-ans");
   const w=Math.max(200,st.clientWidth-20);
@@ -54624,6 +55373,7 @@ function nbtGrade(){
 }
 function nbtBarRender(){
   const bar=document.getElementById("nbt-bar"); if(!bar||!nbtView) return; const v=nbtView;
+  const fo=(typeof nbtFocusOn==="function")&&nbtFocusOn();   // 🔍 NBTFOCUS
   const btn=(lbl,fn,on,sm)=>'<button onclick="'+fn+'" style="padding:'+(sm?'5px 8px':'7px 11px')+';border-radius:9px;border:1.5px solid '+(on?"#1d4ed8":"#cbd5e1")+';background:'+(on?"#dbeafe":"#fff")+';font-size:'+(sm?'12px':'13px')+';font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+lbl+'</button>';
   // the day strip: the days the pages name, in order, + Any; the lit one is the page on screen
   const pd=v.days[v.page-1]||"", have=NBT_DAYS.filter(d=>v.days.indexOf(d)>=0||nbtTodayHas(v,d)), anyN=v.days.filter(d=>d==="any").length;   // NBT_TODAY: + days only a ticked page names
@@ -54640,10 +55390,11 @@ function nbtBarRender(){
     '<span style="padding:3px 9px;border-radius:999px;background:'+((typeof SL_KCOL!=="undefined"&&SL_KCOL[v.kid])||"#64748b")+';color:#fff;font-size:11px;font-weight:800">'+((typeof SL_KLBL!=="undefined"&&SL_KLBL[v.kid])||v.kid)+'</span>'+
     strip+
     btn(nbtTodayOpen(v)?"📋 Today ▾":"📋 Today ▸","nbtTodayToggle()",nbtTodayOpen(v),true)+   // NBT_TODAY: the list folds with one button
+    (typeof nbtFocusBtn==="function"?nbtFocusBtn(v,btn):"")+   // 🔍 NBTFOCUS: Close up / Whole page
     '<span style="flex:1"></span>'+
-    btn("◀","nbtGo(-1)")+
-    '<span style="font-size:12px;font-weight:700;color:#475569;min-width:64px;text-align:center">'+where+'</span>'+
-    btn("▶","nbtGo(1)")+
+    btn("◀",fo?"nbtFocusGo(-1)":"nbtGo(-1)")+   // 🔍 NBTFOCUS: in Close up the arrows step through the sections
+    '<span style="font-size:12px;font-weight:700;color:#475569;min-width:64px;text-align:center">'+(fo?nbtFocusWhere(v):"")+where+'</span>'+
+    btn("▶",fo?"nbtFocusGo(1)":"nbtGo(1)")+
     (v.ans?('<span style="display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:2px 6px;border-radius:9px;background:#ecfdf5;border:1px solid #a7f3d0"><span style="font-size:11px;font-weight:800;color:#065f46">Key</span>'+btn("◀","nbtGoAns(-1)",false,true)+'<span style="font-size:12px;font-weight:700;color:#065f46">'+v.ansPage+' / '+(v.ansN||"…")+'</span>'+btn("▶","nbtGoAns(1)",false,true)+'</span>'):"")+
     (nbtCanGrade(v)?btn("✅ Grade","nbtGrade()"):"")+
     (v.ink?(
@@ -54680,7 +55431,8 @@ async function nbtLoadInk(){
 function nbtFitCanvas(){
   const hold=document.getElementById("nbt-hold"), cv=document.getElementById("nbt-ink"); if(!hold||!cv) return false;
   const r=hold.getBoundingClientRect(); if(r.width<2||r.height<2) return false;
-  const dpr=Math.min(window.devicePixelRatio||1,2.5);
+  let dpr=Math.min(window.devicePixelRatio||1,2.5);
+  if(r.width*r.height*dpr*dpr>8e6) dpr=Math.sqrt(8e6/(r.width*r.height));   // 🔍 NBTFOCUS: a blown-up page keeps the ink canvas under 8 M pixels (a cheap tablet's limit)
   const w=Math.max(1,Math.round(r.width*dpr)), h=Math.max(1,Math.round(r.height*dpr));
   if(cv.width===w&&cv.height===h) return true;
   cv.width=w; cv.height=h; return true;
@@ -54939,7 +55691,7 @@ function nbtTodayRender(){
   const v=nbtView, el=document.getElementById("nbt-today"), body=document.getElementById("nbt-body"); if(!v||!el||!body) return;
   const wide=(window.innerWidth||0)>=NBT_TODAY_WIDE; v._tdWide=wide;
   body.style.flexDirection=wide?"row":"column";
-  if(!(nbtTodayOpen(v)&&v.ready&&(v.meta||[]).length)){ el.style.display="none"; el.innerHTML=""; return; }
+  if(!(nbtTodayOpen(v)&&v.ready&&(v.meta||[]).length)||(typeof nbtFocusOn==="function"&&nbtFocusOn())){ el.style.display="none"; el.innerHTML=""; return; }   // 🔍 NBTFOCUS: put away in Close up
   el.style.cssText="display:block;flex:none;background:#fff;box-sizing:border-box;font-family:'DM Sans',sans-serif;overflow-y:auto;-webkit-overflow-scrolling:touch;"+
     (wide?"width:214px;border-right:1px solid #e2e8f0;padding:10px 8px":"max-height:24vh;border-bottom:1px solid #e2e8f0;padding:8px 10px");
   const e=x=>String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
@@ -55129,9 +55881,157 @@ function nbtSegHtml(kid){
   if(!momHere()) return "";
   const mode=nbtMode(kid);
   const seg=(m,txt)=>'<button onclick="nbtSetMode(\''+kid+'\',\''+m+'\')" style="padding:7px 13px;border-radius:20px;border:1.5px solid '+(mode===m?'#1d4ed8':'var(--border)')+';background:'+(mode===m?'#dbeafe':'#fff')+';color:'+(mode===m?'#1e3a8a':'#1f2937')+';font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+txt+'</button>';
-  return seg("print","\u{1F5A8} Printed")+seg("tablet","\u{1F4F1} On the tablet");
+  return seg("print","\u{1F5A8} Printed")+seg("tablet","\u{1F4F1} On the tablet")+((mode==="tablet"&&typeof nbtFocusSegHtml==="function")?nbtFocusSegHtml(kid):"");   // 🔍 NBTFOCUS
 }
 // NBTABLET_END
+// NBTFOCUS_START — 🔍 Close up: the notebook page one section at a time, big, on the tablet (Andrew's ask 2026-12-11, relayed from
+// Melanie: "on 3D's tablet, especially his writing on his notebook is too small … I like how it looks. But maybe if it's on tablet
+// mode, it's able to get each section to be like zoomed in … and then it moves on to the next one in order"; he picked "Bigger
+// writing for 3D first" the same day). The page is NOT redrawn or reflowed — it keeps its look. Close up only makes the page holder
+// bigger (up to 3.2× the page's real size) and scrolls the stage to one section: the page's own blocks (cards, labelled boxes, a row
+// of side-by-side cards split into its cards), found from the page as it is drawn, in page order; neighbours that show as big
+// together share a stop, and a page of many little boxes stays at about 8 stops (a month calendar is one). A section that only
+// fits small is shown in slices, top to bottom. On an upright tablet a half-width card comes out about twice the whole-page size;
+// a full-width line stays page-width (nothing is ever cut off at the sides). ◀ ▶ step through the sections, then on to the next page (◀ from
+// the first section goes to the previous page's last). 📄 Whole page goes back. Writing is already kept in page units (nbtPt), so
+// strokes land in the same place at any size; the 🔊 buttons and the write-first cover are in percent of the holder, so they follow.
+// While Close up is on, the Today list and the answer-key pane are put away and the stage does not scroll by hand.
+// Per kid: notebookSettings/<kid>/nbFocus = true opens the notebook in Close up on a kid's device (Mom's own device, with the answer
+// key beside the page, always opens on the whole page). Missing = off → nothing changes for anyone. The only write is that one
+// field, Mom only, never under ?dryrun=1. Nothing a notebook prints or sends changes.
+const NBTF_KMAX=3.2;   // the most a section is blown up: page px → screen px
+const NBTF_MOST=8;   // stops a page aims to stay within
+function nbtFocusPref(kid){ try{ return !!((((notebookSettings||{})[kid])||{}).nbFocus); }catch(e){ return false; } }
+function nbtFocusSetPref(kid,on){
+  if(!momHere()) return;
+  on=!!on;
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  if(on) notebookSettings[kid].nbFocus=true; else delete notebookSettings[kid].nbFocus;
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(db&&!_dryRun()) db.ref("notebookSettings/"+kid+"/nbFocus").set(on?true:null); }catch(e){}   // one field, one path
+  if(tab==="notebook"){ const el=document.getElementById("content"); if(el) _preserveUI(()=>renderNotebook(el)); }   // same view: keeps its place
+}
+// the Customize card's switch, beside Printed / On the tablet (a tablet kid only)
+function nbtFocusSegHtml(kid){
+  if(!momHere()) return "";
+  const on=nbtFocusPref(kid);
+  return '<button onclick="nbtFocusSetPref(\''+kid+'\','+(on?'false':'true')+')" title="Opens the tablet notebook one section at a time, big — the page looks the same" style="padding:7px 13px;border-radius:20px;border:1.5px solid '+(on?'#1d4ed8':'var(--border)')+';background:'+(on?'#dbeafe':'#fff')+';color:'+(on?'#1e3a8a':'#1f2937')+';font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+(on?'✓ ':'')+'🔍 Big writing (close up)</button>';
+}
+// is Close up on in the open viewer? The kid's setting decides the first time it is asked (not with the answer-key pane)
+function nbtFocusOn(){
+  const v=nbtView; if(!v||!v.ready) return false;
+  if(v.focus==null) v.focus=(!v.ans&&nbtFocusPref(v.kid));
+  return !!v.focus;
+}
+// the page's sections in page px {x,y,w,h}, page order. Pure over the drawn page; [] when the page isn't on screen.
+function nbtFocusBlocks(pg){
+  try{
+    if(!pg||!pg.getBoundingClientRect) return [];
+    const P=pg.getBoundingClientRect(); if(!(P.width>50&&P.height>50)) return [];
+    const win=(pg.ownerDocument&&pg.ownerDocument.defaultView)||null;
+    const pos=el=>{ try{ return win?win.getComputedStyle(el).position:""; }catch(e){ return ""; } };
+    const kidsOf=el=>{ const a=[]; Array.prototype.forEach.call(el.children||[],c=>{ const t=c.tagName; if(t==="STYLE"||t==="SCRIPT"||t==="BR"||t==="LINK") return;
+      const r=c.getBoundingClientRect(); if(r.width<8||r.height<8) return;
+      const ab=pos(c); if((ab==="absolute"||ab==="fixed")&&r.width*r.height>P.width*P.height*0.3) return;   // a background picture, not a section
+      a.push({el:c,r:r}); }); return a; };
+    const out=[];
+    const walk=(el,r,depth)=>{
+      const ks=kidsOf(el), top=el===pg;
+      if(depth<8&&ks.length&&(top||r.height>P.height*0.1)){ ks.forEach(k=>walk(k.el,k.r,depth+1)); return; }   // down to pieces; nbtFocusSteps joins them back
+      out.push({x:r.left-P.left,y:r.top-P.top,w:r.width,h:r.height});
+    };
+    walk(pg,P,0);
+    const W=P.width, H=P.height;
+    let bs=out.map(b=>{ const x=Math.max(0,b.x), y=Math.max(0,b.y), x2=Math.min(W,b.x+b.w), y2=Math.min(H,b.y+b.h); return {x:x,y:y,w:x2-x,h:y2-y}; }).filter(b=>b.w>8&&b.h>8);
+    // a sliver (a heading, a line of text) joins the neighbour it sits over or under most — before it, or after it
+    const join=(a,b)=>{ const x=Math.min(a.x,b.x), y=Math.min(a.y,b.y); return {x:x,y:y,w:Math.max(a.x+a.w,b.x+b.w)-x,h:Math.max(a.y+a.h,b.y+b.h)-y}; };
+    const lap=(a,b)=>b?Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))/Math.max(a.w,b.w):-1;
+    const small=b=>b.h<H*0.08;
+    for(let i=0;i<bs.length;i++){ if(bs.length<2) break; if(!small(bs[i])) continue;
+      const nx=lap(bs[i],bs[i+1]), pv=lap(bs[i],bs[i-1]), nb=nx>=pv?bs[i+1]:bs[i-1];
+      if(nb&&join(bs[i],nb).w>nb.w*1.3&&(bs[i].y<H*0.06||bs[i].y+bs[i].h>H*0.94)){ bs.splice(i,1); i--; continue; }   // a page's own header or footer line: not a stop of its own, and it must not widen a card
+      if(nx>=pv){ bs[i+1]=join(bs[i],bs[i+1]); bs.splice(i,1); i--; } else { bs[i-1]=join(bs[i-1],bs[i]); bs.splice(i,1); i-=2; if(i<-1) i=-1; } }
+    if(bs.length<2) bs=[0,1,2].map(i=>({x:0,y:Math.round(H*i/3),w:W,h:Math.round(H/3)}));   // a page with no blocks: top, middle, bottom
+    return bs.map(b=>({x:Math.round(b.x),y:Math.round(b.y),w:Math.round(b.w),h:Math.round(b.h)}));
+  }catch(e){ return []; }
+}
+// the stops for a stage of sw × sh screen px. Each section is shown as big as the screen allows (never smaller than the
+// whole-page size, never more than NBTF_KMAX), so a half-width card comes out about twice the whole-page size on an upright
+// tablet. Neighbours share one stop when together they show (nearly) as big, or still big (BIG: 2 screen px a page px; the
+// header's thin full-width rows are one stop, not five; a grid of little boxes is a few stops, not thirty).
+// A section that only fits the screen small is shown in slices at its width's size, top to bottom, overlapping a little. Pure.
+function nbtFocusSteps(blocks,sw,sh){
+  // a page of many little boxes (a month calendar) would be a long walk: ask less of each stop until the page is NBTF_MOST stops or fewer
+  let st=null; for(const f of [1,0.85,0.7,0.55,0.4,0]){ st=nbtFocusStepsAt(blocks,sw,sh,f); if(st.length<=NBTF_MOST) break; }
+  return st;
+}
+function nbtFocusStepsAt(blocks,sw,sh,f){
+  const fitK=Math.min(Math.max(200,sw-20)/816,1.6), PAD=10, OV=30, st=[];
+  const kRaw=g=>Math.min(sw/(g.w+2*PAD),sh/(g.h+2*PAD),NBTF_KMAX), kOf=g=>Math.max(fitK,kRaw(g));
+  const kW=g=>Math.max(fitK,Math.min(sw/(g.w+2*PAD),NBTF_KMAX));
+  const BIG=Math.max(fitK,f*Math.min(NBTF_KMAX,Math.max(1.3*fitK,2)));   // "big": 2 screen px per page px (about twice the whole page on an upright tablet)
+  const grp=[];
+  (blocks||[]).forEach(b=>{ const g=grp[grp.length-1];
+    if(g){ const x=Math.min(g.x,b.x), y=Math.min(g.y,b.y), u={x:x,y:y,w:Math.max(g.x+g.w,b.x+b.w)-x,h:Math.max(g.y+g.h,b.y+b.h)-y}; if(kRaw(u)>=Math.min(0.9*Math.max(kRaw(g),kRaw(b)),BIG)){ grp[grp.length-1]=u; return; } }
+    grp.push({x:b.x,y:b.y,w:b.w,h:b.h}); });
+  grp.forEach(b0=>{
+    const b={x:Math.max(0,b0.x-PAD),y:Math.max(0,b0.y-PAD)}; b.w=Math.min(816,b0.x+b0.w+PAD)-b.x; b.h=Math.min(1056,b0.y+b0.h+PAD)-b.y;
+    const k=kOf(b0), k2=kW(b0);
+    if((b.h*k<=sh+1&&k>=0.85*Math.min(k2,BIG))||sh<80){ st.push({x:b.x,y:b.y,w:b.w,h:b.h,k:k}); return; }
+    const vh=sh/k2, n=Math.ceil((b.h-OV)/(vh-OV));   // too tall: slices at the width's size
+    for(let i=0;i<n;i++){ const y=Math.max(b.y,Math.min(b.y+i*(vh-OV),b.y+b.h-vh)); st.push({x:b.x,y:y,w:b.w,h:Math.min(vh,b.h),k:k2,slice:true}); }
+  });
+  if(!st.length) st.push({x:0,y:0,w:816,h:1056,k:fitK});
+  return st;
+}
+// lay the stage out for the current stop: holder size, page scale, ink canvas, scroll
+function nbtFocusFit(){
+  const v=nbtView, st=document.getElementById("nbt-stage"), hold=document.getElementById("nbt-hold"), fr=document.getElementById("nbt-doc"); if(!v||!st||!hold||!fr) return;
+  st.style.overflow="hidden"; st.style.justifyContent="flex-start"; st.style.padding="0";
+  const ah=document.getElementById("nbt-ans-hold"); if(ah) ah.style.display="none";
+  const sw=st.clientWidth, sh=st.clientHeight;
+  const sig=v.page+"|"+sw+"|"+sh;
+  if(v._fSig!==sig){
+    const pg=fr.contentDocument?nbtPages(fr.contentDocument)[v.page-1]:null;
+    const turned=v._fPage!==v.page;
+    v._fSteps=nbtFocusSteps(nbtFocusBlocks(pg&&pg.classList.contains("nbt-on")?pg:null),sw,sh);
+    if(turned){ v.fStep=v._fLast?v._fSteps.length-1:0; v._fLast=false; v._fPage=v.page; }
+    v._fSig=sig;
+  }
+  const S=v._fSteps||[]; v.fStep=Math.max(0,Math.min(S.length-1,v.fStep||0));
+  const s=S[v.fStep]; if(!s) return;
+  const k=s.k;
+  hold.style.width=Math.round(816*k)+"px"; hold.style.height=Math.round(1056*k)+"px";
+  fr.style.transform="scale("+k+")";
+  if(nbtFitCanvas()) nbtPaint();
+  const cx=(s.x+s.w/2)*k-sw/2, cy=s.slice?(s.y*k):((s.y+s.h/2)*k-sh/2);
+  st.scrollLeft=Math.max(0,Math.round(cx)); st.scrollTop=Math.max(0,Math.round(cy));
+}
+// put the stage back the way the whole-page view draws it
+function nbtFocusUnset(){
+  const st=document.getElementById("nbt-stage"); if(st){ st.style.overflow="auto"; st.style.justifyContent="center"; st.style.padding="10px"; st.scrollLeft=0; st.scrollTop=0; }
+  const ah=document.getElementById("nbt-ans-hold"); if(ah) ah.style.display="";
+}
+function nbtFocusToggle(){
+  const v=nbtView; if(!v||!v.ready) return;
+  v.focus=!nbtFocusOn(); v._fSig=null; v._fPage=null; v._fLast=false;
+  if(!v.focus) nbtFocusUnset();
+  nbtFitAll(); nbtBarRender();
+}
+// ◀ ▶ in Close up: the next section on this page, else the next page (its first section; going back, its last)
+async function nbtFocusGo(d){
+  const v=nbtView; if(!v||!v.ready) return;
+  const S=v._fSteps||[], n=(v.fStep||0)+d;
+  if(n>=0&&n<S.length){ v.fStep=n; nbtFocusFit(); nbtBarRender(); return; }
+  const to=v.page+d; if(to<1||to>(v.n||1)) return;
+  v._fLast=d<0;
+  await nbtGo(d);   // saves the page first; nbtShowPage lays the new page out
+  v._fLast=false;
+}
+// the bar: the toggle, and where you are on the page
+function nbtFocusBtn(v,btn){ return btn(nbtFocusOn()?"📄 Whole page":"🔍 Close up","nbtFocusToggle()",nbtFocusOn(),true); }
+function nbtFocusWhere(v){ const S=v._fSteps||[]; return S.length>1?("Part "+((v.fStep||0)+1)+" of "+S.length+" · "):""; }
+// NBTFOCUS_END
 
 // ── Add a book: rasterize every page locally, upload the JPEGs, write metadata ──
 async function wbAddBook(input){
@@ -62582,7 +63482,7 @@ function renderNotebook(el){
         '</div>'+
       '</div>';
   } else {
-    formHtml='<div style="margin-top:14px;font-size:11.5px;color:var(--muted);line-height:1.45">'+cap(sel)+'’s pages come straight from '+((meta.generic&&typeof nbLadStarter==="function"&&nbLadStarter(sel))?'their':'his')+' drills — no personal info needed.</div>';   // STARTERTIDY: a starter kid's pronouns aren't known — "their" (was "his" for every kid)
+    formHtml='<div style="margin-top:14px;font-size:11.5px;color:var(--muted);line-height:1.45">'+cap(sel)+'’s pages come straight from '+((meta.generic&&((typeof nbLadStarter==="function"&&nbLadStarter(sel))||!!(typeof nbLookOpts==="function"&&(nbLookOpts(sel)||{}).prek)))?'their':'his')+' drills — no personal info needed.</div>';   // STARTERTIDY: a starter kid's pronouns aren't known — "their" (was "his" for every kid) · NBWORDING2: so is a Pre-K-look kid's with no notebook of their own (was "his"; review 2026-12-07, Mom's "Yes, fix them")
   }
   // Lincoln-only: generate his reading story in-app via Claude. The key comes from
   // config/anthropic_key (mastAIKey) like every other AI feature in the app, falling back
