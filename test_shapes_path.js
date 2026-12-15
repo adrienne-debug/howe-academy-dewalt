@@ -27,7 +27,7 @@ function world(mastery) {
 const w = world(), u = w.u, cards = u.decks[0].cards, names = cards.map(c => c.name);
 
 ok("one deck, key 'Shapes' (the drill draws it + the tap-each-side drill), flash, 2 at a time", u.decks.length === 1 && u.decks[0].key === "Shapes" && u.decks[0].mode === "flash" && u.decks[0].introCap === 2);
-ok("3 stages: Basic shapes · More flat shapes · Solid shapes", u.stages.map(s => s.label).join("|") === "Basic shapes|More flat shapes|Solid shapes");
+ok("5 stages: Basic shapes · More flat shapes · Solid shapes · Shape parts · Lines & angles (SHAPESUP 2026-12-13)", u.stages.map(s => s.label).join("|") === "Basic shapes|More flat shapes|Solid shapes|Shape parts|Lines & angles");
 ok("Basic shapes = circle, square, triangle, rectangle", cards.filter(c => c.stage === 1).map(c => c.name).join(",") === "Circle,Square,Triangle,Rectangle");
 ok("kindergarten list covered (K.G.2: + hexagon; cube, cone, cylinder, sphere)", ["Hexagon", "Cube", "Cone", "Cylinder", "Sphere"].every(n => names.includes(n)));
 ok("solids only in Stage 3", cards.filter(c => c.stage === 3).map(c => c.name).join(",") === "Cube,Sphere,Cone,Cylinder,Pyramid");
@@ -45,6 +45,7 @@ const vis = new Function(src.slice(vs, ve) + "\n" + src.slice(ps, pe) + "\nretur
 ok("drill: every shape draws a real picture (none fall back to its first letter)", names.every(n => vis(n, 60) !== n.charAt(0)));
 // … and in the notebook
 global.window = {};
+const SP_STAGES = w.SP_STAGES;   // SHAPESONE: the app's Shapes Path list, seen by name as in the page
 eval(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));
 const NB = window.HoweNotebooks;
 ok("notebook: every shape has a drawing (no 'NO DRAWING' box)", names.every(n => !/NO DRAWING/.test(NB.juSvgShape(n))));
@@ -61,10 +62,11 @@ ok("all 4 known → ready, next = More flat shapes", st.ready && st.next && st.n
 w.unitStageMoveUp("shapes_path", "caleb");
 ok("➡ Stage 2: Hexagon + Oval start learning", w.G.masteryData.caleb.filter(i => i.status === "introduction").map(i => i.prompt).join(",") === "Hexagon,Oval");
 
-// ── a kid who already has Shapes cards (Julian-style) gets no duplicates ──
-const jw = world({ julian: ["Circle", "Square", "Triangle", "Rectangle", "Hexagon", "Oval"].map((n, i) => ({ id: "j" + i, subject: "Shapes", prompt: n, status: "active", tier: "weekly" })) });
-jw.unitStageFormOpen("shapes_path", "julian"); jw.unitStageFormSet("stage", "2"); jw.unitStageFormSet("knows", "Hexagon & oval"); jw.unitStageEnroll();
-const jit = jw.G.masteryData.julian;
+// ── a kid who already has Shapes cards (Julian-style) gets no duplicates — sample kid Caleb: Julian himself attaches
+// through 🔗 Hook up (units step 5, 2026-10-26), so the stock enroll is closed for him on this unit ──
+const jw = world({ caleb: ["Circle", "Square", "Triangle", "Rectangle", "Hexagon", "Oval"].map((n, i) => ({ id: "j" + i, subject: "Shapes", prompt: n, status: "active", tier: "weekly" })) });
+jw.unitStageFormOpen("shapes_path", "caleb"); jw.unitStageFormSet("stage", "2"); jw.unitStageFormSet("knows", "Hexagon & oval"); jw.unitStageEnroll();
+const jit = jw.G.masteryData.caleb;
 ok("existing Hexagon/Oval kept, not duplicated; Diamond + Star start", jit.filter(i => i.prompt === "Hexagon").length === 1 && jit.filter(i => i.status === "introduction").map(i => i.prompt).join(",") === "Diamond,Star");
 
 // ── the notebook stays inside his stage ──

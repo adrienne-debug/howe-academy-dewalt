@@ -41223,7 +41223,7 @@ function haNbContext(kid){
   let nbRec={}; try{ nbRec=ROSTER_DEF.find(k=>k&&k.id===kid)||{}; }catch(e){}
   const nbNm=v=>(typeof v==="string"&&v.trim())||null;
   const nbLv=nbLevelCtx(kid);   // NBLEVEL: ctx.grade + ctx.gradeBand
-  return { nbKidName:cap(kid), kidName:nbNm((((notebookSettings||{})[kid])||{}).notebookName)||nbNm(nbRec.notebookName)||nbNm(nbRec.name), notebookTheme:nbThemeOf(kid), nbLevel:nbLevelOf(kid), nbGrade:nbGradeOf(kid), grade:nbLv.grade, gradeBand:nbLv.gradeBand, spelling:spelling, wordBank:wordBank, cogatBank:cogatBank, quantBank:quantBank, convBank:convBank, scoreCard:((typeof nbScoreCardCtx==="function")?nbScoreCardCtx(kid):null), dailyGrams:dailyGrams, loe:loe, weekData:{dates:dates, tasks:tasks}, weekNum:tgtWk, weekDates:weekDates, juPicks:juPicks, wordCursor:luWordsCursorOf(kid), numberCursor:((((notebookSettings||{})[kid])||{}).numberCursor)||null, letterCursor:((((notebookSettings||{})[kid])||{}).letterCursor)||null, countEmoji:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).count_emoji)||null), letterSounds:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).definitions)||null), masteryItems:mItems, reviewCap:nbReviewCap(kid), countPic:((typeof nbCountPicOf==="function")?nbCountPicOf(kid):null), personal:personal, prevSummary:prevSummary, prevStats:prevStats, pace:pace, coloring:coloring, dotdot:dotdot, symmetry:symmetry, maze:maze, pattern:pattern, dolls:dolls, passage:passage, units:units, extraPages:(((notebookSettings||{})[kid])||{}).extraPages||{}, bindingMargin:(notebookSettings||{}).bindingMargin===true, shapeStage:((typeof nbShapeStageCtx==="function")?nbShapeStageCtx(kid):null), mathPlay:((typeof nbMathPlayCtx==="function")?nbMathPlayCtx(kid):null), numStage:((typeof nbNumStageCtx==="function")?nbNumStageCtx(kid):null), followDrills:((typeof nbFollowCtx==="function")?nbFollowCtx(kid,mItems,dates):null), ladders:((typeof nbLadderCtx==="function")?nbLadderCtx(kid):null) }; // KIDNAME_ROSTER
+  return { nbKidName:cap(kid), kidName:nbNm((((notebookSettings||{})[kid])||{}).notebookName)||nbNm(nbRec.notebookName)||nbNm(nbRec.name), notebookTheme:nbThemeOf(kid), nbLevel:nbLevelOf(kid), nbGrade:nbGradeOf(kid), grade:nbLv.grade, gradeBand:nbLv.gradeBand, spelling:spelling, wordBank:wordBank, cogatBank:cogatBank, quantBank:quantBank, convBank:convBank, scoreCard:((typeof nbScoreCardCtx==="function")?nbScoreCardCtx(kid):null), dailyGrams:dailyGrams, loe:loe, weekData:{dates:dates, tasks:tasks}, weekNum:tgtWk, weekDates:weekDates, juPicks:juPicks, wordCursor:luWordsCursorOf(kid), numberCursor:((((notebookSettings||{})[kid])||{}).numberCursor)||null, letterCursor:((((notebookSettings||{})[kid])||{}).letterCursor)||null, countEmoji:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).count_emoji)||null), letterSounds:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).definitions)||null), masteryItems:mItems, reviewCap:nbReviewCap(kid), countPic:((typeof nbCountPicOf==="function")?nbCountPicOf(kid):null), personal:personal, prevSummary:prevSummary, prevStats:prevStats, pace:pace, coloring:coloring, dotdot:dotdot, symmetry:symmetry, maze:maze, pattern:pattern, dolls:dolls, passage:passage, units:units, subjectLevels:((typeof nbSubLvOf==="function")?nbSubLvOf(kid):null), extraPages:(((notebookSettings||{})[kid])||{}).extraPages||{}, bindingMargin:(notebookSettings||{}).bindingMargin===true, shapeStage:((typeof nbShapeStageCtx==="function")?nbShapeStageCtx(kid):null), mathPlay:((typeof nbMathPlayCtx==="function")?nbMathPlayCtx(kid):null), numStage:((typeof nbNumStageCtx==="function")?nbNumStageCtx(kid):null), followDrills:((typeof nbFollowCtx==="function")?nbFollowCtx(kid,mItems,dates):null), ladders:((typeof nbLadderCtx==="function")?nbLadderCtx(kid):null) }; // KIDNAME_ROSTER
 }
 // LU_WORDS_WIRE_START — 🔤 Lucy's Sight Word of the Day keeps its place week to week (notebooks.js LU_WORDS; her go-ahead
 // 2026-11-21 for slice 1 of PLAN_notebook_lucy_2026-11-10.md). The context reads notebookSettings/<kid>/wordCursor; the builder
@@ -53382,15 +53382,16 @@ function nbLevelCardHtml(kid){
 // NBLADDER holds the engine; this block loads the content (fetched once a session, only when needed — never at boot), keeps each
 // kid's place (notebookSettings/<kid>/ladders/<kind>: Mom only, one targeted field per write; a new level drops cur) and draws
 // the card. More: NOTES_notebook_hub_blocks.md § NBLADDER.
-const NBLADDER_FILES={reading:"ladders/read_and_answer.json",number:"ladders/number_thinking.json"};
-const NBLADDER_KINDS=["reading","number"];
-const NBLADDER_NAMES={reading:"📖 Reading passages",number:"🔢 Number thinking"};
-const NBLADDER_UNIT={reading:"passage",number:"question"};
+const NBLADDER_FILES={reading:"ladders/read_and_answer.json",number:"ladders/number_thinking.json",reasoning:"ladders/reasoning.json"};   // 🧠 NBREASON: + the Thinking puzzles ladder
+const NBLADDER_KINDS=["reading","number","reasoning"];
+const NBLADDER_NAMES={reading:"📖 Reading passages",number:"🔢 Number thinking",reasoning:"🧠 Thinking puzzles"};
+const NBLADDER_SHORT={reading:"Reading",number:"Number",reasoning:"Puzzles"}, NBLADDER_NOPLACE={};   // 📖 ✏️ NBSKILL: the card's summary words, and the kinds with no placement check (NBSKILL_WIRE adds its two)
+const NBLADDER_UNIT={reading:"passage",number:"question",reasoning:"puzzle"};
 const NBLADDER_PAGES_NOTE="Switching a ladder on doesn’t print anything in the notebook yet — those pages are still being built. For now it keeps the level and the child’s place ready.";
 const _nbLadData={}, _nbLadP={}, _nbLadFail={}, _nbLadOpen={};
 function nbLadderData(kind){ return _nbLadData[kind]||null; }
 function nbLadderLib(){ return (typeof window!=="undefined"&&window.HoweNotebooks&&window.HoweNotebooks.ladders)||null; }
-function nbLadderShapeOk(kind,j){ return !!(j&&typeof j==="object"&&!Array.isArray(j)&&j.levels&&typeof j.levels==="object"&&(kind==="number"||(j.passages&&typeof j.passages==="object"))); }
+function nbLadderShapeOk(kind,j){ return !!(j&&typeof j==="object"&&!Array.isArray(j)&&j.levels&&typeof j.levels==="object"&&(kind!=="reading"||(j.passages&&typeof j.passages==="object"))); }   // 🧠 NBREASON · NBSKILL: every kind but reading is one item per question
 function nbLadderRepaint(){ try{ if(typeof tab!=="undefined"&&tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); } }catch(e){} }
 // One ladder's file, fetched once (fetchFn: tests hand in their own). Resolves with the data; a failure marks the ladder failed.
 function nbLadderLoad(kind,fetchFn){
@@ -53460,7 +53461,9 @@ function nbLadderSetLevel(kid,kind,lv){
   if(s.cur&&nbLadderLevelOf(kid,kind).lv!==was) nbLadderWrite(kid,kind,"cur",null);   // a new level starts at its first item
   nbLadderRepaint();
 }
-function nbLadderToggle(kid,open){ _nbLadOpen[kid]=!!open; if(open) NBLADDER_KINDS.forEach(nbLadderWant); }
+function nbLadderToggle(kid,open){ _nbLadOpen[kid]=!!open; if(open) nbLadderKindsFor(kid).forEach(nbLadderWant); }
+// NBSKILL: the kinds this kid's card shows — reading and number always (as before); a newer kind only where the kid's notebook prints it
+function nbLadderKindsFor(kid){ return NBLADDER_KINDS.filter(k=>typeof NBSKILL_KINDS==="undefined"||NBSKILL_KINDS.indexOf(k)<0||nbSkillShows(kid,k)); }   // only the Daily skills rows hide where they don't print; every other kind always shows
 // "Up next: passage 4 of 30 in 1st grade." — plain words for where the child is.
 function nbLadderWhereText(kid,kind,t,st){
   const L=nbLadderLib(), u=NBLADDER_UNIT[kind];
@@ -53486,7 +53489,7 @@ function nbLadderRowHtml(kid,kind){
   const w=st.lv?L.where(t,st):null, atLv=w&&!w.stop?w.lv:st.lv, optHere=kind==="number"&&atLv&&t.levels[atLv]&&t.levels[atLv].items.some(it=>it.opt);
   const optHtml=optHere?'<label style="display:flex;align-items:center;gap:7px;margin-top:6px;font-size:11.5px;font-weight:700;color:#1f2937"><input type="checkbox"'+(st.opt?' checked':'')+' onchange="nbLadderSetOpt(\''+kid+'\',this.checked)"> Harder extra stage'+
     '<span style="font-weight:600;color:var(--muted)">— '+t.levels[atLv].items.filter(it=>it.opt).length+' more questions at the end of '+t.levels[atLv].label+', for a child who is ready. Off unless you switch it on.</span></label>':'';
-  const place=st.lv?'<button onclick="nbLadderPlacement(\''+kid+'\',\''+kind+'\')" style="padding:6px 12px;border-radius:9px;border:1.5px solid #c7d2fe;background:#fff;color:#3730a3;font-size:11.5px;font-weight:800;cursor:pointer;'+F+'">🖨 Print placement</button>'+
+  const place=NBLADDER_NOPLACE[kind]?'':st.lv?'<button onclick="nbLadderPlacement(\''+kid+'\',\''+kind+'\')" style="padding:6px 12px;border-radius:9px;border:1.5px solid #c7d2fe;background:#fff;color:#3730a3;font-size:11.5px;font-weight:800;cursor:pointer;'+F+'">🖨 Print placement</button>'+
       '<span style="font-size:10.5px;color:var(--muted);margin-left:6px">A short check on paper, with a separate answer page for you. It changes nothing here.</span>'
     :'<span style="font-size:10.5px;color:var(--muted)">Pick a level to print a placement check.</span>';
   return '<div style="border-top:1px solid #e0e7ff;padding:9px 0">'+head+
@@ -53496,21 +53499,22 @@ function nbLadderRowHtml(kid,kind){
     '<div style="font-size:11.5px;color:#374151;margin-top:5px">'+nbLadderWhereText(kid,kind,t,st)+'</div>'+optHtml+
     ((kind==="reading"&&typeof nbLadReadDaysHtml==="function")?nbLadReadDaysHtml(kid):"")+   // 📖 NBLADREAD: the day ticks (a notebook that prints reading)
     ((kind==="reading"&&typeof nbLadReadWfHtml==="function")?nbLadReadWfHtml(kid):"")+   // ✍️ NBLADREAD3: write-first days (levels g3 and up)
-    '<div style="margin-top:7px">'+place+'</div></div>';
+    ((typeof nbSkillRowNote==="function")?nbSkillRowNote(kid,kind):"")+   // 📖 ✏️ NBSKILL: what this ladder prints
+    (place?'<div style="margin-top:7px">'+place+'</div>':'')+'</div>';
 }
 // The one home: this kid's section of the Notebook tab, Mom only, after the Notebook level card. Closed, it reads only the saved
 // switches (no file is fetched); opening it — or a ladder being on — fetches the content.
 function nbLadderCardHtml(kid){
   if(!momHere()) return "";
-  const on=NBLADDER_KINDS.map(k=>nbLadderSaved(kid,k).on===true), open=!!_nbLadOpen[kid];
-  if(open||on[0]||on[1]) NBLADDER_KINDS.forEach((k,i)=>{ if(open||on[i]) nbLadderWant(k); });
-  const sum=NBLADDER_KINDS.map((k,i)=>(k==="reading"?"Reading":"Number")+": "+(on[i]?"on":"off")).join(" · ");
+  const KS=nbLadderKindsFor(kid), on=KS.map(k=>nbLadderSaved(kid,k).on===true), open=!!_nbLadOpen[kid];   // NBSKILL: the kinds this kid's card shows
+  if(open||on.some(Boolean)) KS.forEach((k,i)=>{ if(open||on[i]) nbLadderWant(k); });
+  const sum=KS.map((k,i)=>(NBLADDER_SHORT[k]||k)+": "+(on[i]?"on":"off")).join(" · ");
   return '<details id="nbladder-card"'+(open?' open':'')+' ontoggle="nbLadderToggle(\''+kid+'\',this.open)" style="margin-top:14px;background:#eef2ff;border:1.5px solid #c7d2fe;border-radius:12px;padding:12px 14px">'+
     '<summary style="cursor:pointer;font-size:12px;font-weight:800;color:#3730a3">📚 Ladders <span style="font-weight:700;font-size:9.5px;letter-spacing:.04em;background:#c7d2fe;color:#312e81;padding:1px 7px;border-radius:20px;vertical-align:middle;margin-left:4px">MOM</span>'+
       '<span style="font-weight:600;color:var(--muted);margin-left:6px">'+sum+'</span></summary>'+
-    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 4px">Two step-by-step ladders for the notebook: a reading passage with questions, and number-thinking questions. Each starts at the level you pick and climbs from there.</div>'+
-    (nbLadderLib()?NBLADDER_KINDS.map(k=>nbLadderRowHtml(kid,k)).join(""):'<div style="font-size:11.5px;color:var(--muted);padding:6px 0">Getting the ladders…</div>')+
-    '<div style="font-size:11px;color:#4338ca;font-weight:700;line-height:1.45;margin-top:4px">'+((typeof nbLadReadNoteHtml==="function")?nbLadReadNoteHtml(kid):NBLADDER_PAGES_NOTE)+'</div>'+   // 📖 NBLADREAD: what prints, per notebook
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 4px">Step-by-step ladders for the notebook: a reading passage with questions, number-thinking questions, and 🧠 thinking puzzles (word, number and picture reasoning). Each starts at the level you pick and climbs from there.</div>'+
+    (nbLadderLib()?KS.map(k=>nbLadderRowHtml(kid,k)).join(""):'<div style="font-size:11.5px;color:var(--muted);padding:6px 0">Getting the ladders…</div>')+
+    '<div style="font-size:11px;color:#4338ca;font-weight:700;line-height:1.45;margin-top:4px">'+((typeof nbLadReadNoteHtml==="function")?nbLadReadNoteHtml(kid):NBLADDER_PAGES_NOTE)+((typeof nbReasonNoteHtml==="function")?nbReasonNoteHtml(kid):"")+'</div>'+   // 📖 NBLADREAD: what prints, per notebook · 🧠 NBREASON
   '</details>';
 }
 // 🖨 Print placement: the window opens inside the tap (Safari blocks a pop-up opened after a wait — as ucPrintWin), then gets the
@@ -53580,12 +53584,12 @@ function nbLadReadNoteHtml(kid){
 }
 // Before a Mom build: the reading file is here when this kid's notebook will print it. → "" or the plain note for Mom.
 async function nbLadReadReady(kid){
-  const nm=(typeof nbLadNumReady==="function")?await nbLadNumReady(kid):"";   // 🔢 NBLADNUM: the number questions too (their own note)
+  const nm=((typeof nbLadNumReady==="function")?await nbLadNumReady(kid):"")+((typeof nbReasonReady==="function")?await nbReasonReady(kid):"");   // 🔢 NBLADNUM: the number questions too (their own note) · 🧠 NBREASON: the puzzles
   if(nbLadderSaved(kid,"reading").on!==true||!nbLadReadPrints(kid)) return nm;
   try{ await nbLadderLoad("reading"); return nm; }catch(e){ return NBLADREAD_LOAD_FAIL+(nm?" "+nm:""); }
 }
 async function nbLadReadReadyAll(){   // the combined parent guide: any kid whose notebook prints reading
-  const nm=(typeof nbLadNumReadyAll==="function")?await nbLadNumReadyAll():"";   // 🔢 NBLADNUM
+  const nm=((typeof nbLadNumReadyAll==="function")?await nbLadNumReadyAll():"")+((typeof nbReasonReadyAll==="function")?await nbReasonReadyAll():"");   // 🔢 NBLADNUM · 🧠 NBREASON
   const any=Object.keys(notebookSettings||{}).some(k=>nbLadderSaved(k,"reading").on===true&&nbLadReadPrints(k));
   if(!any) return nm;
   try{ await nbLadderLoad("reading"); return nm; }catch(e){ return NBLADREAD_LOAD_FAIL+(nm?" "+nm:""); }
@@ -53594,6 +53598,7 @@ function nbLadReadNote(out,msg){ if(out&&msg) out.warnings=(out.warnings||[]).co
 // After a Mom build: save where this week's passages landed (the reading ladder's "cur"), only when it changed.
 function nbLadReadPersist(kid,out){
   if(typeof nbLadNumPersist==="function") nbLadNumPersist(kid,out);   // 🔢 NBLADNUM: the number ladder's place, same moment
+  if(typeof nbReasonPersist==="function") nbReasonPersist(kid,out);   // 🧠 NBREASON: the puzzles' place, same moment
   try{
     if(!out||!out.readingCursor||!momHere()||typeof db==="undefined"||!db||_dryRun()) return;
     const oc=nbLadderSaved(kid,"reading").cur||{}, nc=out.readingCursor;
@@ -53689,16 +53694,19 @@ function nbLadNumNoteHtml(kid){
 }
 // Before a Mom build: the number file is here when this kid's notebook will print it. → "" or the plain note for Mom.
 async function nbLadNumReady(kid){
-  if(nbLadderSaved(kid,"number").on!==true||!nbLadNumPrints(kid)) return "";
-  try{ await nbLadderLoad("number"); return ""; }catch(e){ return NBLADNUM_LOAD_FAIL; }
+  const sk=(typeof nbSkillReady==="function")?await nbSkillReady(kid):"";   // 📖 ✏️ NBSKILL: the Daily skills ladders too (their own note)
+  if(nbLadderSaved(kid,"number").on!==true||!nbLadNumPrints(kid)) return sk;
+  try{ await nbLadderLoad("number"); return sk; }catch(e){ return NBLADNUM_LOAD_FAIL+(sk?" "+sk:""); }
 }
 async function nbLadNumReadyAll(){   // the combined parent guide: any kid whose notebook prints number questions
+  const sk=(typeof nbSkillReadyAll==="function")?await nbSkillReadyAll():"";   // 📖 ✏️ NBSKILL
   const any=Object.keys(notebookSettings||{}).some(k=>nbLadderSaved(k,"number").on===true&&nbLadNumPrints(k));
-  if(!any) return "";
-  try{ await nbLadderLoad("number"); return ""; }catch(e){ return NBLADNUM_LOAD_FAIL; }
+  if(!any) return sk;
+  try{ await nbLadderLoad("number"); return sk; }catch(e){ return NBLADNUM_LOAD_FAIL+(sk?" "+sk:""); }
 }
 // After a Mom build: save where this week's questions landed (the number ladder's "cur"), only when it changed.
 function nbLadNumPersist(kid,out){
+  if(typeof nbSkillPersist==="function") nbSkillPersist(kid,out);   // 📖 ✏️ NBSKILL: the Daily skills ladders' places, same moment
   try{
     if(!out||!out.numberLadderCursor||!momHere()||typeof db==="undefined"||!db||_dryRun()) return;
     const oc=nbLadderSaved(kid,"number").cur||{}, nc=out.numberLadderCursor;
@@ -53754,6 +53762,89 @@ function nbLadStarterStop(lv){ const L=nbLadderLib(), g=((L&&L.word)?L.word(lv):
 // level picker, the placement check and the pages have no "question bank" dead end for them. More: NOTES_notebook_hub_blocks.md.
 function nbLadShared(kind,kid){ return kind==="number"&&kid!=null&&!nbLadderHasBank(kid); }
 // NT_SHARED46_END
+// NBREASON_START — 🧠 the Thinking puzzles ladder in the app (Andrew 2026-12-13: "I want the COGAT type questions to be one long
+// string that could be different levels that a kid could enroll in"). notebooks.js NBREASON prints the page in ANY notebook and
+// registers the kind with the engine; the NBLADDER block lists it on the Ladders card (on/off, level, placement). This block only
+// makes sure the file is here before a Mom build and saves the place afterwards (the reasoning ladder's cur, written only
+// through nbLadderWrite — Mom only, one targeted field, nothing under ?dryrun=1). Off for every kid until Mom switches it on.
+const NBREASON_LOAD_FAIL="The Thinking puzzles couldn’t load (check the internet), so this notebook was made without the puzzle page.";
+async function nbReasonReady(kid){
+  if(nbLadderSaved(kid,"reasoning").on!==true) return "";
+  try{ await nbLadderLoad("reasoning"); return ""; }catch(e){ return NBREASON_LOAD_FAIL; }
+}
+async function nbReasonReadyAll(){   // the combined parent guide: any kid with the puzzles on
+  if(!Object.keys(notebookSettings||{}).some(k=>nbLadderSaved(k,"reasoning").on===true)) return "";
+  try{ await nbLadderLoad("reasoning"); return ""; }catch(e){ return NBREASON_LOAD_FAIL; }
+}
+function nbReasonPersist(kid,out){
+  try{
+    if(!out||!out.reasoningLadderCursor||!momHere()||typeof db==="undefined"||!db||_dryRun()) return;
+    const oc=nbLadderSaved(kid,"reasoning").cur||{}, nc=out.reasoningLadderCursor;
+    if(oc.week===nc.week&&oc.lv===nc.lv&&oc.from===nc.from&&oc.adv===nc.adv&&oc.opt===nc.opt) return;
+    nbLadderWrite(kid,"reasoning","cur",nc);
+  }catch(e){}
+}
+// The Ladders card's line for it: every notebook prints it, so the words only say what a week holds.
+function nbReasonNoteHtml(kid){
+  const st=nbLadderState(kid,"reasoning"), t=nbLadderTrack("reasoning",kid), L=nbLadderLib(), w=(st.lv&&t&&L)?L.where(t,st):null;
+  const txt=w&&w.end?"the last level is finished, so no puzzle page prints."
+    :(st.on?"prints":"when it’s on, it prints")+" one page a week at the end of the notebook — six puzzles, two each of words, numbers and pictures"+
+     (/^g[12]$/.test(String((w&&w.lv)||st.lv||""))?", done with a grown-up who reads each one aloud":"")+" — with the answers on a page for you in the parent copy.";
+  return '<div style="margin-top:3px">🧠 Thinking puzzles: '+txt+'</div>';
+}
+// NBREASON_END
+// NBSKILL_WIRE_START — 📖 ✏️ the Daily skills ladders, the app's side (Andrew 2026-12-13: "combine what we have for Ellis and
+// Lincoln … so that way it can become a unit that a person could enroll in for their notebooks"). notebooks.js NBSKILL holds the
+// two new ladder kinds — "words" (📖 Word of the day) and "language" (✏️ spelling, capitals, usage), the 4th-grade rung from Ellis's
+// banks and the 6th-grade rung from Lincoln's — and prints a Daily skills page in the 📚 library notebooks from 3rd–4th up. This
+// block registers the two with the Ladders card (NBLADDER): their files, names and summary words; a kid's card shows their rows only
+// when that kid's notebook prints them (or one is already on); no placement check yet. The place saves exactly as the other ladders'
+// do — notebookSettings/<kid>/ladders/<kind>/cur, ONE targeted field through nbLadderWrite, Mom only, only when it changed, never
+// under ?dryrun=1 — and each file is fetched only when a ladder is on (or the card is open). Ellis's and Lincoln's own notebooks and
+// banks are untouched. More: NOTES_notebook_hub_blocks.md § NBSKILL.
+const NBSKILL_KINDS=["words","language"];
+NBLADDER_FILES.words="ladders/word_of_day.json"; NBLADDER_FILES.language="ladders/language.json";
+NBLADDER_NAMES.words="📖 Word of the day"; NBLADDER_NAMES.language="✏️ Language — spelling, capitals, usage";
+NBLADDER_SHORT.words="Words"; NBLADDER_SHORT.language="Language";
+NBLADDER_UNIT.words="word"; NBLADDER_UNIT.language="question";
+NBSKILL_KINDS.forEach(k=>{ if(NBLADDER_KINDS.indexOf(k)<0) NBLADDER_KINDS.push(k); NBLADDER_NOPLACE[k]=true; });
+const NBSKILL_LOAD_FAIL="The Daily skills words or questions couldn’t load (check the internet), so the Daily skills pages aren’t in this build — everything else is as usual. Build it again once you’re online.";
+// Does this kid's notebook print this ladder? (notebooks.js decides: a 📚 library notebook from 3rd–4th up.)
+function nbSkillPrints(kid,kind){
+  try{ const N=window.HoweNotebooks; if(!N||typeof N.ladderPages!=="function") return false;
+    const r=N.ladderPages(kid,{notebookTheme:nbThemeOf(kid),nbLevel:nbLevelOf(kid)}); return !!(r&&r[kind]); }catch(e){ return false; }
+}
+function nbSkillShows(kid,kind){ return NBSKILL_KINDS.indexOf(kind)>=0&&(nbSkillPrints(kid,kind)||nbLadderSaved(kid,kind).on===true); }
+// The row's line under "Up next": where it prints, or why it doesn't.
+function nbSkillRowNote(kid,kind){
+  if(NBSKILL_KINDS.indexOf(kind)<0) return "";
+  const what=kind==="words"?"one word a school day, with its meaning and an example, and lines for the child’s own sentence":"one question a school day, in the test’s format";
+  const txt=nbSkillPrints(kid,kind)?(nbLadderSaved(kid,kind).on===true?"Prints":"When it’s on, it prints")+" on a Daily skills page after each daily page — "+what+" — with the answers on a page for you in the parent copy."
+    :"Doesn’t print in this notebook. It prints in the 📚 3rd–4th, 5th–6th and 7th–8th grade notebooks (Notebook, on the Customize card).";
+  return '<div style="font-size:10.5px;color:var(--muted);margin-top:4px;line-height:1.45">'+txt+'</div>';
+}
+// Before a Mom build: the files are here when this kid's notebook will print them. → "" or the plain note for Mom.
+async function nbSkillReady(kid){
+  const want=NBSKILL_KINDS.filter(k=>nbLadderSaved(kid,k).on===true&&nbSkillPrints(kid,k)); if(!want.length) return "";
+  try{ await Promise.all(want.map(k=>nbLadderLoad(k))); return ""; }catch(e){ return NBSKILL_LOAD_FAIL; }
+}
+async function nbSkillReadyAll(){   // the combined parent guide: any kid whose notebook prints one
+  const want=NBSKILL_KINDS.filter(k=>Object.keys(notebookSettings||{}).some(kid=>nbLadderSaved(kid,k).on===true&&nbSkillPrints(kid,k))); if(!want.length) return "";
+  try{ await Promise.all(want.map(k=>nbLadderLoad(k))); return ""; }catch(e){ return NBSKILL_LOAD_FAIL; }
+}
+// After a Mom build: save where each ladder's week landed (out.skillCursors = { words?, language? }), only when it changed.
+function nbSkillPersist(kid,out){
+  try{
+    if(!out||!out.skillCursors||typeof out.skillCursors!=="object"||!momHere()||typeof db==="undefined"||!db||_dryRun()) return;
+    NBSKILL_KINDS.forEach(k=>{
+      const nc=out.skillCursors[k]; if(!nc||typeof nc!=="object") return;
+      const oc=nbLadderSaved(kid,k).cur||{};
+      if(oc.week===nc.week&&oc.lv===nc.lv&&oc.from===nc.from&&oc.adv===nc.adv&&oc.opt===nc.opt) return;
+      nbLadderWrite(kid,k,"cur",nc);
+    });
+  }catch(e){}
+}
+// NBSKILL_WIRE_END
 // NB_COUNTPIC_START — what the Pre-K number card counts, per kid, for any look (looks study §4 row 4; her answer 2026-11-24:
 // "Make it a setting"). notebookSettings/<kid>/countPic = "animal" | "picture"; nothing saved = the look's own rule. The answer
 // lives in notebooks.js (pkCountPic). The counting picture is NOT chosen here — its one home is the kid's row in the unit with a
@@ -54820,6 +54911,156 @@ function nbPlanCardHtml(kid){
     rows+'</div>';
 }
 // CBPLAN_END
+// NBADJUST_START — 🎛 Advanced adjust: Mom sets where each thing in a kid's notebook is, and from there it moves on by one a day
+// (Andrew's ask 2026-12-13: "being able to do like an advanced adjustment where you could go in and adjust each individual thing,
+// like letters or whatever that current kid has. And then the advanced mode goes off, and then each thing goes forward one unless
+// something wonky happens on a day, and then they could be advanced adjusted as well"; his pick 2026-12-14: "Right away").
+// Slice 1: the Pre-K notebooks' 🔤 letters and 🔢 numbers (any Pre-K look; the strands that keep a saved place). On the Notebook
+// tab, Mom opens 🎛 Advanced adjust and picks what the kid's NOTEBOOK DAY shows (the 📍 NBTBOOK bookmark on a tablet, today on
+// paper). The app finds the place (letterCursor.idx / numberCursor.from for that week) that puts her pick on that day, by asking
+// the builder's own plan (HoweNotebooks.planFor / juPlanPreview) — so the drills-following rules, reviews and Mom's picks are
+// all respected — and from there the run carries on one a day as always. The days before the notebook day keep what they had
+// (pinned as Mom's picks for this week only), so a finished page never changes under the child's writing. A pick the run can't
+// reach (past where the drills allow) shows on that day only, and the panel says so.
+// "Right away": on a tablet, when the notebook day is in this week's copy, the copy is sent again at once (quietly, like
+// NBTAUTO; NBTKEEPPAGE keeps the writing with its page). Closing the panel = advanced mode off; nothing else changes.
+// Writes (Mom only, never under ?dryrun=1, targeted): notebookSettings/<kid>/letterCursor or /numberCursor (the same field every
+// print already writes) and notebookSettings/<kid>/juPicks/<week> (the week node, as the plan card's own picks do).
+const NB_ADJ_SUBS=[{k:"letters",ico:"\u{1F524}",lbl:"Letters",cur:"letterCursor",at:"idx"},{k:"numbers",ico:"\u{1F522}",lbl:"Numbers",cur:"numberCursor",at:"from"}];
+let nbAdjOpen={}, nbAdjMsg={};   // per kid: the panel is open (advanced mode on) · the last line said
+// ── pure steps (a test runs these) ──
+// the place to save for week wn at position s, from the saved one (a later week's look-backs carry over as this week's start)
+function nbAdjCursorFor(old,wn,at,s){
+  const o=(old&&typeof old==="object")?old:{}, same=parseInt(o.week,10)===wn, c={week:wn,adv:(same&&o.adv!=null)?o.adv:5};
+  c[at]=s;
+  if(o.fd&&typeof o.fd==="object") c.fd=same?o.fd:{was:o.fd.owe||[],owe:o.fd.owe||[],done:o.fd.done||[]};
+  return c;
+}
+// this week's picks for one strand with the days before `di` pinned to what they show now, and day `di` back to the run
+function nbAdjPins(slots,picks,di){
+  const p=Object.assign({},picks||{});
+  (slots||[]).forEach((sl,d)=>{ if(d<di&&(p[d]==null||p[d]==="")&&sl&&sl.prompt!=null) p[d]=String(sl.prompt); });
+  delete p[di];
+  return p;
+}
+// the first place (in cands) whose plan puts `prompt` on day `di` of strand `sub`; planAt(s) → the builder's plan
+function nbAdjFind(planAt,cands,sub,di,prompt){
+  for(const s of cands){
+    let pl=null; try{ pl=planAt(s); }catch(e){ pl=null; }
+    const sl=pl&&pl.subjects&&pl.subjects[sub]&&(pl.subjects[sub].slots||[])[di];
+    if(sl&&String(sl.prompt)===String(prompt)&&!sl.picked) return s;
+  }
+  return null;
+}
+// ── the app side ──
+function nbAdjPlan(kid,over){
+  const lib=window.HoweNotebooks; if(!lib) return null;
+  const ctx=Object.assign(haNbContext(kid),over||{}), g=(lib.GENERATORS||{})[kid];
+  if(g&&g.prek&&g.prek.ownPlanner&&typeof lib.juPlanPreview==="function") return lib.juPlanPreview(ctx);
+  return (typeof lib.planFor==="function")?lib.planFor(kid,ctx):null;
+}
+function nbAdjDays(){ const dts=nbWeekOverride?(nbWeekOverride.dates||{}):DAY_DT; return DAYS.filter(d=>dts&&dts[d]); }
+// the notebook day the adjustment lands on: {wk, day, di, live} — live = this week's tablet copy is sent again at once
+function nbAdjWhere(kid){
+  const wk=nbTargetWk(), days=nbAdjDays(), tablet=(typeof nbtMode==="function"&&nbtMode(kid)==="tablet");
+  let pos={wk:wk,day:nbtTodayDay()};
+  try{ const bm=tablet&&typeof nbtBm==="function"?nbtBm(kid):null; if(bm) pos=nbtBmResolve({wk:String(bm.wk),day:bm.day||"first"},w=>nbtMarkDays(kid,w)); }catch(e){}
+  let di=-1, day=pos.day;
+  if(String(pos.wk)===String(wk)){ di=days.indexOf(pos.day); if(di<0){ const later=days.filter(d=>NBT_DAYS.indexOf(d)>NBT_DAYS.indexOf(pos.day)); di=later.length?days.indexOf(later[0]):days.length-1; } }
+  else if(nbtWkN(pos.wk)>nbtWkN(wk)) di=-1;   // the notebook is already past this week
+  else di=0;   // still on an earlier week: this week's first day
+  if(di>=0) day=days[di];
+  return {wk:wk,day:day,di:di,days:days,live:tablet&&String(pos.wk)===String(wk)&&typeof nbtBuilt==="function"&&!!nbtBuilt(kid,wk),bmWk:String(pos.wk)};
+}
+function nbAdjSave(kid,path,val){
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  const parts=path.split("/"); let o=notebookSettings[kid];
+  for(let i=0;i<parts.length-1;i++){ if(!o[parts[i]]||typeof o[parts[i]]!=="object") o[parts[i]]={}; o=o[parts[i]]; }
+  if(val==null) delete o[parts[parts.length-1]]; else o[parts[parts.length-1]]=val;
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ db.ref("notebookSettings/"+kid+"/"+path).set(val==null?null:val); }catch(e){}
+}
+function nbAdjRepaint(){ if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); } }
+function nbAdjToggle(kid){ if(!momHere()) return; nbAdjOpen[kid]=!nbAdjOpen[kid]; nbAdjMsg[kid]=""; nbAdjRepaint(); }
+// Mom picks what the notebook day shows for one strand
+function nbAdjSet(kid,sub,prompt){
+  if(!momHere()) return;
+  const S=NB_ADJ_SUBS.filter(x=>x.k===sub)[0], W=nbAdjWhere(kid); if(!S||W.di<0) return;
+  if(!db||_dryRun()){ nbAdjMsg[kid]="🧪 Not saved — dry run or not connected."; nbAdjRepaint(); return; }
+  const wk=W.wk, wn=nbTargetWkNum(), ns=(notebookSettings||{})[kid]||{}, old=ns[S.cur]||null;
+  const picksWk=Object.assign({},(((ns.juPicks)||{})[wk])||{});
+  const now=nbAdjPlan(kid); const d0=now&&now.subjects&&now.subjects[sub]; if(!d0) return;
+  const pins=nbAdjPins(d0.slots,picksWk[sub],W.di), picks2=Object.assign({},picksWk); picks2[sub]=pins;
+  const cands=[]; if(S.at==="from"){ for(let v=1;v<=100;v++) cands.push(v); } else { for(let i=0;i<Math.max(1,(d0.items||[]).length)+5;i++) cands.push(i); }
+  const s=nbAdjFind(v=>{ const o={juPicks:picks2}; o[S.cur]=nbAdjCursorFor(old,wn,S.at,v); return nbAdjPlan(kid,o); },cands,sub,W.di,prompt);
+  const dayLbl=(DAY_LBL[W.day]||cap(W.day));
+  if(s!=null) nbAdjSave(kid,S.cur,nbAdjCursorFor(old,wn,S.at,s));
+  else pins[W.di]=String(prompt);   // out of the run's reach: that day only
+  if(!Object.keys(pins).length) delete picks2[sub];
+  nbAdjSave(kid,"juPicks/"+wk,Object.keys(picks2).length?picks2:null);
+  nbAdjMsg[kid]=(s!=null?("✓ "+dayLbl+" shows "+prompt+", and it moves on one a day from there."):("✓ "+dayLbl+" shows "+prompt+" that day only — it’s past where the drills are, so the days after stay on the run."))+
+    (W.live?" Sending it to the tablet now…":"");
+  nbAdjRepaint();
+  if(W.live) nbAdjResend(kid);
+}
+function nbAdjStep(kid,sub,dir){
+  const W=nbAdjWhere(kid), pl=nbAdjPlan(kid), d=pl&&pl.subjects&&pl.subjects[sub]; if(!d||W.di<0) return;
+  const its=(d.items||[]).map(i=>String(i.prompt)), cur=String(((d.slots||[])[W.di]||{}).prompt||""), i=its.indexOf(cur);
+  if(!its.length) return;
+  const nx=its[(((i<0?0:i+dir)%its.length)+its.length)%its.length];
+  nbAdjSet(kid,sub,nx);
+}
+let _nbAdjSendT={};
+function nbAdjResend(kid){   // the week's copy, built again with the new place (quiet, like NBTAUTO); a second tap waits for the first
+  clearTimeout(_nbAdjSendT[kid]);
+  _nbAdjSendT[kid]=setTimeout(async()=>{
+    if(_nbtSendBusy){ nbAdjResend(kid); return; }
+    _nbtSendQuiet=true; let run; try{ run=nbtSend(kid); }finally{ _nbtSendQuiet=false; }
+    try{ await run; }catch(e){}
+  },1200);
+}
+function nbAdjCardHtml(kid){
+  const g=((window.HoweNotebooks||{}).GENERATORS||{})[kid], own=!!(g&&g.prek&&g.prek.ownPlanner);   // the dinosaur look keeps its planner in the app
+  if(!momHere()||typeof nbPlanKid!=="function"||!(own||nbPlanKid(kid))) return "";
+  let pl=null; try{ pl=nbAdjPlan(kid); }catch(e){ pl=null; }
+  const subs=NB_ADJ_SUBS.filter(s=>pl&&pl.subjects&&pl.subjects[s.k]&&(pl.subjects[s.k].slots||[]).length);
+  if(!subs.length) return "";
+  const open=!!nbAdjOpen[kid], W=nbAdjWhere(kid), J=v=>String(v).replace(/\\/g,"\\\\").replace(/'/g,"\\'"), kq="'"+J(kid)+"'";
+  const F="font-family:'DM Sans',sans-serif";
+  const btn=(on,txt,extra)=>'<button onclick="'+on+'" style="padding:5px 10px;border-radius:9px;border:1.5px solid #c7d2fe;background:#fff;color:#3730a3;font-size:11.5px;font-weight:700;cursor:pointer;'+F+(extra||"")+'">'+txt+'</button>';
+  let body="";
+  if(open){
+    if(W.di<0) body='<div style="margin-top:8px;font-size:11.5px;color:#92400e">The notebook day is already past this week — open next week to adjust it.</div>';
+    else body=subs.map(s=>{
+      const d=pl.subjects[s.k], sl=(d.slots||[])[W.di]||{}, cur=String(sl.prompt==null?"":sl.prompt);
+      const wkLine=(d.slots||[]).map((x,i)=>'<span style="display:inline-block;min-width:22px;text-align:center;padding:1px 5px;border-radius:6px;'+(i===W.di?'background:#4f46e5;color:#fff;':(i<W.di?'color:#9ca3af;':'color:#1f2937;'))+'font-weight:800">'+esc(String(x.prompt))+'</span>').join(" ");
+      const chips=(d.items||[]).slice(0,s.k==="numbers"?40:60).map(it=>{ const p=String(it.prompt), on=p===cur;
+        return '<button onclick="nbAdjSet('+kq+',\''+s.k+'\',\''+J(p)+'\')" style="padding:4px 8px;border-radius:7px;border:1.5px solid '+(on?'#4f46e5':'var(--border)')+';background:'+(on?'#eef2ff':'#fff')+';font-size:12px;font-weight:800;color:#1f2937;cursor:pointer;'+F+'">'+esc(p)+'</button>'; }).join("");
+      return '<div style="padding:9px 0;border-top:1px solid #e0e7ff">'+
+        '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+
+          '<span style="font-size:12px;font-weight:800;color:#1f2937">'+s.ico+' '+s.lbl+'</span>'+
+          '<span style="font-size:11px;color:var(--muted)">'+esc(DAY_LBL[W.day]||cap(W.day))+'’s page:</span>'+
+          '<span style="font-size:18px;font-weight:900;color:#4338ca;min-width:24px;text-align:center">'+esc(cur)+'</span>'+
+          btn("nbAdjStep("+kq+",'"+s.k+"',-1)","◀ Back one")+btn("nbAdjStep("+kq+",'"+s.k+"',1)","Ahead one ▶")+
+        '</div>'+
+        '<div style="margin-top:5px;font-size:11px;color:var(--muted)">This week: '+wkLine+'</div>'+
+        '<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px">'+chips+'</div>'+
+      '</div>';
+    }).join("");
+  }
+  const msg=nbAdjMsg[kid]?'<div style="margin-top:8px;font-size:11.5px;font-weight:700;color:#166534">'+esc(nbAdjMsg[kid])+'</div>':'';
+  return '<div style="margin-top:14px;background:#f5f7ff;border:1.5px solid #c7d2fe;border-radius:12px;padding:12px 14px">'+
+    '<div style="display:flex;align-items:center;gap:8px">'+
+      '<span style="font-size:12px;font-weight:800;color:#3730a3">\u{1F39B} Advanced adjust</span>'+
+      '<span style="font-weight:700;font-size:9.5px;letter-spacing:.04em;background:#e0e7ff;color:#3730a3;padding:1px 7px;border-radius:20px">MOM</span>'+
+      '<span style="margin-left:auto">'+btn("nbAdjToggle("+kq+")",open?"Done":"Adjust")+'</span>'+
+    '</div>'+
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-top:4px">'+(open?
+      ('Pick what '+esc(DAY_LBL[W.day]||cap(W.day||""))+'’s notebook page shows. From there each one moves on by one a day. Days already done keep their pages. '+(W.live?'Changes go to the tablet right away.':'Changes are used the next time this week’s notebook is printed or sent.')):
+      'Set where the letters and numbers are, if a day went wonky. Then each one moves on by one a day by itself.')+'</div>'+
+    body+msg+'</div>';
+}
+// NBADJUST_END
 function nbJuToggleOpen(key){ nbJuOpen=(nbJuOpen===key)?null:key; if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); } }
 function nbXpToggle(kid,key){ if(!momHere()) return; const c=nbXpCfg(kid,key); nbXpSave(kid,key,{on:!c.on,days:c.days}); }
 function nbXpDay(kid,key,day){ if(!momHere()) return; const c=nbXpCfg(kid,key); const d=Object.assign({},c.days); if(d[day]) delete d[day]; else d[day]=true; nbXpSave(kid,key,{on:c.on,days:d}); }
@@ -55292,6 +55533,7 @@ function nbtShow(kid,wk,html,ansHtml,opts){
   fr.onload=()=>{ const v=nbtView; if(v!==nbtView||!v) return;
     try{ nbtPrepDoc(fr.contentDocument); v.n=nbtPages(fr.contentDocument).length; v.days=nbtPageDays(fr.contentDocument); }catch(e){ v.n=0; v.days=[]; }
     v.meta=nbtTodayMeta(fr.contentDocument,v.days);   // NBT_TODAY: each page's day(s) + name (a week sent before NBT_TODAY: the label guess above)
+    if(opts.dateNow&&typeof nbtDateNow==="function") nbtDateNow(fr.contentDocument,v.meta,v.day);   // 📅 NBTDATE: opened from today's card → the day's pages show today's date
     v.page=Math.max(1,Math.min(v.n||1,v.page));
     // the card's day first: keep the remembered page when it is one of that day's pages, else the day's first page
     const first=v.days.indexOf(v.day)+1;
@@ -56163,7 +56405,7 @@ function nbtCardOpen(kid,cardDay){
       db.ref().update(u); nbtBmMirror(kid,patch);
     }catch(e){}
   }
-  nbtOpen(kid,w.wk,{day:w.day});
+  nbtOpen(kid,w.wk,{day:w.day,dateNow:true});   // 📅 NBTDATE: the pages show today's date
   setTimeout(()=>nbtBmTry(kid),400);   // opened after the cards were already checked → it can move now
 }
 // Mom: ◀ Back a day / Ahead a day ▶
@@ -56438,6 +56680,105 @@ async function nbtFocusGo(d){
 function nbtFocusBtn(v,btn){ return btn(nbtFocusOn()?"📄 Whole page":"🔍 Close up","nbtFocusToggle()",nbtFocusOn(),true); }
 function nbtFocusWhere(v){ const S=v._fSteps||[]; return S.length>1?("Part "+((v.fStep||0)+1)+" of "+S.length+" · "):""; }
 // NBTFOCUS_END
+
+// NBTDATE_START — 📅 the notebook page shows today's date while the lessons stay where the child left off (Andrew's ask
+// 2026-12-13: "I would like the date and everything to be correct with what date it is … the content not moving ahead and the
+// content not changing if they haven't done it. But the day would still adjust for the new day, and the content would be what
+// doesn't move. So that way, things are not bypassed that they haven't learned. And then that way, they're not also confused").
+// NBTBOOK keeps a child who hasn't finished on the same notebook day, so today's card can open an earlier day's pages — and those
+// printed that day's date ("Thursday · December 10" on a Monday). Now, when the notebook is opened from today's card, the dated
+// bits of the opened day's pages are re-dated to today, on the screen only:
+//   • the weekday (header, "Today is …", footer, Yesterday / Today / Tomorrow), the date ("December 10" → today's), the month,
+//     the season, the year, the traced date line, the lit day in the Sun–Sat strip, the little month/day tile, and the day's
+//     cheer badge ("Almost Friday!" → today's own, taken from today's weekday page in the same copy; hidden when there is none).
+//   • only pages of the opened day that print a date ("Month D"). A page that prints no date (brain breaks, puzzles, week pages)
+//     is left as built, and words inside a lesson are never touched: only a whole piece of text, or a whole piece between " · "
+//     / " — " / " | ", that IS a weekday, the date, the month, the season or the year.
+//   • the lessons, the week number and every other day's pages stay exactly as built. Nothing is written anywhere: the saved
+//     copy, the bookmark and the child's writing are untouched. Opening from Mom's Notebook tab shows the pages as built.
+const NBTD_DOW=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];   // NBT_DAYS order
+const NBTD_MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const NBTD_SEASON=["❄️ Winter","❄️ Winter","🌸 Spring","🌸 Spring","🌸 Spring","🌞 Summer","🌞 Summer","🌞 Summer","🍂 Fall","🍂 Fall","🍂 Fall","❄️ Winter"];   // as notebooks.js SEASON_BY_MONTH
+// ── pure steps (a test runs these) ──
+// the page's day + the date it printed ("December 10") + now → {off, from, to}; null when the date can't be read
+function nbtDnPlan(day,dateTxt,now){
+  const m=String(dateTxt||"").trim().match(/^([A-Z][a-z]+) (\d{1,2})$/), mi=m?NBTD_MON.indexOf(m[1]):-1, di=NBT_DAYS.indexOf(day);
+  if(mi<0||di<0||!(now instanceof Date)) return null;
+  const ty=now.getFullYear(); let by=ty, best=Infinity;
+  [ty-1,ty,ty+1].forEach(y=>{ const g=Math.abs(new Date(y,mi,+m[2])-now); if(g<best){ best=g; by=y; } });   // the year nearest today
+  const ti=(now.getDay()+6)%7;
+  return {off:(ti-di+7)%7,from:{dow:di,d:+m[2],m:mi,y:by},to:{dow:ti,d:now.getDate(),m:now.getMonth(),y:ty}};
+}
+function nbtDnSame(P){ return !!P&&P.off===0&&P.from.d===P.to.d&&P.from.m===P.to.m&&P.from.y===P.to.y; }
+function nbtDnCase(src,w){ return (src===src.toUpperCase()&&src!==src.toLowerCase())?w.toUpperCase():w; }
+// one whole piece of text → its re-dated self (or itself)
+function nbtDnSeg(s,P){
+  const t=s.trim(); if(!t) return s;
+  const at=s.indexOf(t), pre=s.slice(0,at), post=s.slice(at+t.length), low=t.toLowerCase(), f=P.from, o=P.to, fm=NBTD_MON[f.m].toLowerCase();
+  let r=null;
+  const wi=NBTD_DOW.findIndex(x=>x.toLowerCase()===low);
+  if(wi>=0) r=nbtDnCase(t,NBTD_DOW[(wi+P.off)%7]);   // Thursday → today; Yesterday's / Tomorrow's weekday move with it
+  else if(low===fm+" "+f.d) r=nbtDnCase(t,NBTD_MON[o.m]+" "+o.d);
+  else if(low===fm+" "+f.d+", "+f.y) r=nbtDnCase(t,NBTD_MON[o.m]+" "+o.d+", "+o.y);
+  else if(t===String(f.y)) r=String(o.y);
+  else if(low===fm||low==="of "+fm) r=t.slice(0,t.length-fm.length)+nbtDnCase(t.slice(t.length-fm.length),NBTD_MON[o.m]);   // "December", "of December"
+  else if(t===NBTD_SEASON[f.m]) r=NBTD_SEASON[o.m];
+  return r==null?s:pre+r+post;
+}
+// one text node's text → re-dated (the traced line "#D#e#c…" is read without its # marks and written back with them)
+function nbtDnText(s,P){
+  if(!P||typeof s!=="string"||!s.trim()) return s;
+  if(s.indexOf("#")>=0){
+    const dec=s.replace(/#/g,""); if(dec.replace(/[A-Za-z0-9]/g,"#$&")!==s) return s;   // not a traced line
+    const t=nbtDnText(dec,P); return t===dec?s:t.replace(/[A-Za-z0-9]/g,"#$&");
+  }
+  return s.split(/(\s[·—|]\s)/).map((seg,i)=>i%2?seg:nbtDnSeg(seg,P)).join("");
+}
+// ── the page side ──
+function nbtDnTexts(p){
+  const out=[], walk=n=>{ for(let c=n.firstChild;c;c=c.nextSibling){ if(c.nodeType===3) out.push(c); else if(c.nodeType===1&&!/^(STYLE|SCRIPT)$/.test(c.tagName)) walk(c); } };
+  walk(p); return out;
+}
+function nbtDnDateOf(texts){
+  for(const t of texts){ const s=String(t.nodeValue||"").trim(), m=s.match(/^([A-Z][a-z]+) \d{1,2}$/); if(m&&NBTD_MON.indexOf(m[1])>=0) return s; }
+  return "";
+}
+function nbtDnBadges(p){ return Array.prototype.slice.call(p.querySelectorAll('[class*="badge"]')).filter(b=>b.closest('[class*="header"]')&&!b.children.length&&!/\d/.test(b.textContent||"")); }
+// re-date the pages of `day` in a tablet copy that's open (doc), for now. Returns how many pages changed.
+function nbtDateNow(doc,meta,day,now){
+  let n=0;
+  try{
+    now=now||new Date();
+    const pages=nbtPages(doc), dayOf=i=>((meta&&meta[i]&&meta[i].days)||[]);
+    pages.forEach((p,i)=>{
+      if(dayOf(i).indexOf(day)<0) return;
+      const texts=nbtDnTexts(p), P=nbtDnPlan(day,nbtDnDateOf(texts),now);
+      if(!P||nbtDnSame(P)) return;   // no date on it, or it is today's page
+      if(P.off){   // the cheer badge: today's weekday page's own, in the same copy and the same kind of page
+        const td=NBT_DAYS[P.to.dow], nm=(meta[i]||{}).name, mine=nbtDnBadges(p);
+        let j=-1; pages.forEach((q,k)=>{ if(j<0&&k!==i&&dayOf(k).indexOf(td)>=0&&(meta[k]||{}).name===nm) j=k; });
+        const theirs=j>=0?nbtDnBadges(pages[j]):[];
+        mine.forEach((b,k)=>{ const o=theirs.filter(x=>x.className===b.className)[0]||theirs[k]; if(o) b.textContent=o.textContent; else b.style.visibility="hidden"; });
+      }
+      const fa=NBT_DAY3[NBT_DAYS[P.from.dow]], ta=NBT_DAY3[NBT_DAYS[P.to.dow]];
+      Array.prototype.slice.call(p.querySelectorAll(".on")).forEach(c=>{   // the Sun–Sat strip: the lit day moves to today
+        if(String(c.textContent||"").trim()!==fa||!c.parentNode) return;
+        const t=Array.prototype.slice.call(c.parentNode.children).filter(x=>String(x.textContent||"").trim()===ta)[0];
+        if(t&&t!==c){ c.classList.remove("on"); t.classList.add("on"); }
+      });
+      const fmA=NBTD_MON[P.from.m].slice(0,3), toA=NBTD_MON[P.to.m].slice(0,3);
+      Array.prototype.slice.call(p.querySelectorAll("*")).forEach(el=>{   // the little month / day tile
+        const nx=el.nextElementSibling;
+        if(el.children.length||!nx||nx.children.length) return;
+        if(String(el.textContent).trim()===fmA&&String(nx.textContent).trim()===String(P.from.d)){ el.textContent=toA; nx.textContent=String(P.to.d); }
+      });
+      texts.forEach(t=>{ const v=nbtDnText(t.nodeValue,P); if(v!==t.nodeValue) t.nodeValue=v; });
+      n++;
+    });
+  }catch(e){}
+  return n;
+}
+// NBTDATE_END
 
 // ── Add a book: rasterize every page locally, upload the JPEGs, write metadata ──
 async function wbAddBook(input){
@@ -57754,6 +58095,42 @@ const LP_SOUNDS={a:"/a/ — apple 🍎",b:"/b/ — bucket 🪣",c:"/k/ — cat �
   g:"/g/ — goat 🐐",h:"/h/ — hammer 🔨",i:"/i/ — insect 🐛",j:"/j/ — jet ✈️",k:"/k/ — kite 🪁",l:"/l/ — ladder 🪜",m:"/m/ — magnet 🧲",
   n:"/n/ — nut 🔩",o:"/o/ — octopus 🐙",p:"/p/ — pig 🐷",q:"/kw/ — queen 👑",r:"/r/ — rock 🪨",s:"/s/ — saw 🪚",t:"/t/ — truck 🚛",
   u:"/u/ — umbrella ☂️",v:"/v/ — van 🚐",w:"/w/ — wheel 🛞",x:"/ks/ — fox 🦊",y:"/y/ — yo-yo 🪀",z:"/z/ — zebra 🦓"};
+// LETTERTEAMS_START — 🔤 Letter teams: two, three or four letters that make a sound together (sh, igh, ou), after Letter sounds
+// (Andrew's ask 2026-12-13: "after the capital letters and the lowercase letters and the letter sounds … look on Logic of English
+// and do their combo letters that make sounds"). Logic of English's 50 multi-letter phonograms in THEIR teaching order (Foundations
+// scope & sequence, lessons 12–120); the sound lists follow their phonogram chart. The key words and pictures are ours. Three stages
+// after Letter sounds: 4 Letter teams (lessons 12–60), 5 More letter teams (64–90), 6 Tricky letter teams (94–120). Cards are named
+// "sh sound" (never "sh": All About Spelling's Phonograms deck names its cards "sh", and answers are kept by card name). A family's
+// copy gets the stages only through ＋ Add the new stages (STARTERUP, Mom's tap; starterVer 2). More: NOTES_app_blocks.md § LETTERTEAMS.
+const LT_STAGES=[
+  {n:4,label:"Letter teams",fams:[
+    ["qu sh th",[["qu","/kw/ — quack 🦆 · /k/ — antique"],["sh","/sh/ — ship 🚢"],["th","/th/ — thumb 👍 · /TH/ — that (voice on)"]]],
+    ["ck igh ch",[["ck","/k/ — sock 🧦"],["igh","/ī/ — light 💡"],["ch","/ch/ — chair 🪑 · /k/ — Christmas · /sh/ — machine"]]],
+    ["ee er wh",[["ee","/ē/ — bee 🐝"],["er","/er/ — fern 🌿"],["wh","/wh/ — whale 🐋"]]],
+    ["oi oy",[["oi","/oi/ — coin 🪙"],["oy","/oi/ — toy 🧸"]]],
+    ["ai ay",[["ai","/ā/ — rain 🌧️"],["ay","/ā/ — play 🛝"]]],
+    ["ng",[["ng","/ng/ — ring 💍"]]]]},
+  {n:5,label:"More letter teams",fams:[
+    ["ar or",[["ar","/ar/ — car 🚗"],["or","/or/ — corn 🌽"]]],
+    ["tch ow ou",[["tch","/ch/ — watch ⌚"],["ow","/ow/ — cow 🐄 · /ō/ — bowl 🥣"],["ou","/ow/ — cloud ☁️ · /ō/ — four · /o͞o/ — soup · /ŭ/ — touch · /o͝o/ — would"]]],
+    ["ough ea",[["ough","/aw/ — bought · /ō/ — dough · /o͞o/ — through · /ow/ — drought · /ŭf/ — tough · /awf/ — cough"],["ea","/ē/ — leaf 🍃 · /ĕ/ — head · /ā/ — great"]]],
+    ["oa ir ur",[["oa","/ō/ — boat ⛵"],["ir","/er/ — shirt 👕"],["ur","/er/ — turtle 🐢"]]],
+    ["ear wor wr",[["ear","/er/ — earth 🌍"],["wor","/wer/ — world 🗺️"],["wr","/r/ — wrench 🔧"]]],
+    ["oo",[["oo","/o͞o/ — moon 🌙 · /o͝o/ — book 📖 · /ō/ — door 🚪"]]]]},
+  {n:6,label:"Tricky letter teams",fams:[
+    ["kn es gn",[["kn","/n/ — knee 🦵"],["es","/ĕz/ — boxes 📦 · /z/ — tries"],["gn","/n/ — gnat 🦟"]]],
+    ["bu gu",[["bu","/b/ — build 🏗️"],["gu","/g/ — guitar 🎸 · /gw/ — penguin 🐧"]]],
+    ["dge ph",[["dge","/j/ — bridge 🌉"],["ph","/f/ — dolphin 🐬"]]],
+    ["ei ey",[["ei","/ā/ — reindeer 🦌 · /ē/ — either · /ī/ — heist"],["ey","/ā/ — obey · /ē/ — monkey 🐒"]]],
+    ["eigh cei",[["eigh","/ā/ — sleigh 🛷 · /ī/ — height"],["cei","/sē/ — ceiling"]]],
+    ["ew ui oe",[["ew","/o͞o/ — stew 🍲 · /ū/ — nephew"],["ui","/o͞o/ — juice 🧃"],["oe","/ō/ — hoe · /o͞o/ — canoe 🛶"]]],
+    ["ed aw",[["ed","/ĕd/ — painted · /d/ — hugged · /t/ — jumped"],["aw","/aw/ — paw 🐾"]]],
+    ["au augh",[["au","/aw/ — sauce"],["augh","/aw/ — caught · /ăf/ — laughter 😂"]]],
+    ["ie ti si ci",[["ie","/ē/ — piece 🧩"],["ti","/sh/ — nation"],["si","/sh/ — mansion · /zh/ — vision 👓"],["ci","/sh/ — special"]]]]}];
+function _ltCards(){ const out=[]; let o=0;
+  LT_STAGES.forEach(st=>st.fams.forEach(([fam,teams])=>teams.forEach(([t,snd])=>out.push({name:t+" sound",def:snd,family:fam,stage:st.n,order:++o}))));
+  return out; }
+// LETTERTEAMS_END
 function _lpDecks(){
   const caps=[],low=[],snd=[]; let o1=0,o2=0,o3=0;
   "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach((L,i)=>caps.push({name:L,family:i<9?"A–I":i<18?"J–R":"S–Z",stage:1,order:++o1}));
@@ -57763,14 +58140,15 @@ function _lpDecks(){
   return [
     { key:"Letters", mode:"flash", introCap:3, groupBy:"family", cards:caps },
     { key:"Lowercase", mode:"flash", introCap:2, groupBy:"family", cards:low },
-    { key:"Letter Sounds", mode:"flip", introCap:2, groupBy:"family", cards:snd }];
+    { key:"Letter Sounds", mode:"flip", introCap:2, groupBy:"family", cards:snd },
+    { key:"Letter Teams", mode:"flip", introCap:2, groupBy:"family", cards:_ltCards() }];   // LETTERTEAMS: stages 4–6
 }
 // The drill's big card for a little letter / a sound card: the letter alone, in the HWT font.
 function mastLetterVis(prompt,cat){
-  const l=cat==="Letter Sounds"?String(prompt).trim().charAt(0):String(prompt);
+  const team=cat==="Letter Teams", l=team?String(prompt).trim().replace(/ sound$/,""):cat==="Letter Sounds"?String(prompt).trim().charAt(0):String(prompt);   // LETTERTEAMS: "igh sound" → igh
   _lpEnsureFont();
-  return '<span style="font-family:\'NoTears\',\'Nunito\',sans-serif;font-weight:700;font-size:220px;line-height:1;color:#c2410c">'+l+'</span>'+
-    (cat==="Letter Sounds"?'<div style="font-size:22px;font-weight:700;color:#6b7280;margin-top:6px">What sound does it make?</div>':'');
+  return '<span style="font-family:\'NoTears\',\'Nunito\',sans-serif;font-weight:700;font-size:'+(team?[220,220,220,190,150][Math.min(l.length,4)]:220)+'px;line-height:1;color:#c2410c">'+l+'</span>'+
+    (cat==="Letter Sounds"||team?'<div style="font-size:22px;font-weight:700;color:#6b7280;margin-top:6px">What sound does it make?</div>':'');
 }
 function _lpEnsureFont(){
   if(typeof document==="undefined"||document.getElementById("ha-nt-font")||typeof haLoadNotebooksLib!=="function") return;
@@ -57778,6 +58156,40 @@ function _lpEnsureFont(){
     const st=document.createElement("style"); st.id="ha-nt-font"; st.textContent=lib.fontFacesCss(); document.head.appendChild(st); } }).catch(()=>{});
 }
 // LETTERS_PATH_END
+// BLENDS_START — 🧱 Blends Path: two or three consonants side by side, each still saying its own sound (st, bl, str, -mp). The next
+// piece after word families (Andrew's ask 2026-12-13: "And then from there, what would be next? … let's build this up a little bit
+// more"), in Beyond the Page Age 5–7 Reading's lesson order: Lesson 8 blends with s, 9 with l, 10 with r, 11 ending blends, 14
+// three-letter beginning blends, 15 more ending blends. Its own path, so it runs with the Letters and Word Families Paths or alone.
+// One card per blend: "st blend" at the start of a word, "-st ending" at the end (st is both). The drill shows the blend and its
+// words, the blend in colour; the kid reads every word. The words are ours, short-vowel words a kid can sound out.
+// More: NOTES_app_blocks.md § BLENDS.
+const BL_STAGES=[
+  {n:1,label:"Blends with s",fams:[["sn sp st",[["sn","snap snip snug"],["sp","spin spot sped"],["st","stop step stem"]]],
+    ["sk sl sm",[["sk","skip skin skid"],["sl","slip slam sled"],["sm","smug smog smack"]]],["sw sc",[["sw","swim swam swat"],["sc","scab scat scan"]]]]},
+  {n:2,label:"Blends with l",fams:[["bl cl",[["bl","black blob bled"],["cl","clap clip clam"]]],["fl gl pl",[["fl","flag flip flat"],["gl","glad glum glob"],["pl","plan plum plug"]]]]},
+  {n:3,label:"Blends with r",fams:[["br cr dr",[["br","brag brim brick"],["cr","crab crib crop"],["dr","drum drip drop"]]],
+    ["fr gr",[["fr","frog fret frill"],["gr","grab grin grip"]]],["pr tr",[["pr","prop prep prod"],["tr","trap trip trot"]]]]},
+  {n:4,label:"Ending blends",end:true,fams:[["-st -sk -sp",[["st","best nest fast"],["sk","desk mask task"],["sp","wasp gasp crisp"]]],
+    ["-nd -nt -mp",[["nd","hand pond bend"],["nt","tent hunt mint"],["mp","lamp jump camp"]]]]},
+  {n:5,label:"Three-letter blends",fams:[["scr spl spr",[["scr","scrap scrub scram"],["spl","splat split splint"],["spr","sprig sprint sprang"]]],
+    ["str squ",[["str","strap strip strum"],["squ","squid squint squish"]]],["thr shr",[["thr","thrill throb thrift"],["shr","shrub shrimp shred"]]]]},
+  {n:6,label:"More ending blends",end:true,fams:[["-ft -lt -lp",[["ft","gift raft soft"],["lt","belt melt tilt"],["lp","help gulp yelp"]]],
+    ["-lf -lk",[["lf","elf self shelf"],["lk","milk silk bulk"]]],["-ct -pt -xt",[["ct","act fact duct"],["pt","kept wept slept"],["xt","next text"]]]]}];
+function blCardName(st,b){ return st.end?"-"+b+" ending":b+" blend"; }
+function _blDecks(){ const cards=[]; let o=0;
+  BL_STAGES.forEach(st=>st.fams.forEach(([fam,bs])=>bs.forEach(([b])=>cards.push({name:blCardName(st,b),family:fam,stage:st.n,order:++o}))));
+  return [{ key:"Blends", mode:"flash", introCap:2, groupBy:"family", cards }]; }
+// [blend, [words], atEnd] for a card name, or null
+function blWords(name){ for(const st of BL_STAGES) for(const f of st.fams) for(const [b,ws] of f[1]) if(blCardName(st,b)===String(name||"")) return [b,ws.split(" "),!!st.end];
+  return null; }
+// The drill's big card: the blend big, then its words to read, the blend in colour where it sits.
+function blVis(prompt){ const w=blWords(prompt); if(!w) return null; const [b,ws,end]=w;
+  if(typeof _lpEnsureFont==="function") _lpEnsureFont();
+  const F="font-family:'NoTears','Nunito',sans-serif;font-weight:700;", C='<span style="color:#c2410c">'+b+'</span>';
+  return '<div style="text-align:center"><div style="'+F+'font-size:130px;line-height:1;color:#c2410c">'+(end?"-"+b:b+"-")+'</div>'+
+    '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px 22px;margin-top:14px">'+
+    ws.map(x=>'<span style="'+F+'font-size:52px;line-height:1.1;color:#1f2937">'+(end?x.slice(0,x.length-b.length)+C:C+x.slice(b.length))+'</span>').join("")+'</div></div>'; }
+// BLENDS_END
 // 🔷 SHAPES_PATH (her "okay go" on Caleb's step 3, 2026-10-04): K.G.2 order, 1 Basic → 2 More flat → 3 Solid shapes, deck key
 // "Shapes"; every name has a real drawing in mastShapeVis and juSvgShape. Two new shapes at a time.
 // More: NOTES_app_blocks.md § STARTER_UNITS · SP_STAGES.
@@ -57787,22 +58199,69 @@ const SP_STAGES=[
     ["Pentagon & octagon",["Pentagon","Octagon"]],["Trapezoid & semicircle",["Trapezoid","Semicircle"]],
     ["Parallelogram & kite",["Parallelogram","Kite"]],["Crescent, cross & arrow",["Crescent","Cross","Arrow"]],   // Julian's other shapes (her yes 10/4)
     ["Count the sides: 7, 9, 10",["Heptagon","Nonagon","Decagon"]]]},   // her ask 10/4: Julian's count-the-sides shapes belong here too
-  {n:3,label:"Solid shapes",fams:[["Cube & sphere",["Cube","Sphere"]],["Cone & cylinder",["Cone","Cylinder"]],["Pyramid",["Pyramid"]]]}];
+  {n:3,label:"Solid shapes",fams:[["Cube & sphere",["Cube","Sphere"]],["Cone & cylinder",["Cone","Cylinder"]],["Pyramid",["Pyramid"]]]},
+  {n:4,label:"Shape parts",fams:[["Sides & corners",["Side","Corner"]],["Equal parts",["Halves","Thirds","Fourths"]],   // SHAPESUP (2026-12-13): 1st–2nd
+    ["Prisms",["Rectangular prism","Triangular prism"]]]},
+  {n:5,label:"Lines & angles",fams:[["Lines",["Line","Line segment","Ray"]],["Line pairs",["Parallel lines","Perpendicular lines"]],   // SHAPESUP: 3rd–4th
+    ["Angles",["Right angle","Acute angle","Obtuse angle"]],["Triangle kinds",["Right triangle","Equilateral triangle","Isosceles triangle","Scalene triangle"]],
+    ["Symmetry",["Line of symmetry"]]]}];
 function _spDecks(){ const cards=[]; let o=0;
   SP_STAGES.forEach(st=>st.fams.forEach(([fam,names])=>names.forEach(nm=>cards.push({name:nm,family:fam,stage:st.n,order:++o}))));
   return [{ key:"Shapes", mode:"flash", introCap:2, groupBy:"family", cards }]; }
 // SHAPES_PATH_END
+// WORDFAMILIES_START — 🏠 Word Families Path: a word family is a vowel + ending that rhymes (-at: cat, hat, sat) — swap the first
+// letter and read a new word. Its own path, so it runs alongside the Letters Path or alone (Andrew's ask 2026-12-13: "a separate one
+// that could run at the same time or separately … Beyond the Page, I like their word families and do it in the order that their
+// lessons do word families"). Beyond the Page Age 5–7 Reading's order: Lesson 1 -at -ap, Lesson 2 -it -in -ig -ip (their free
+// samples), Lesson 5 -am -an -ag and -ack -eck -ick -ock -uck, Lesson 12 double letters (FLOSS), Lesson 13 -ng / -nk, then semester 2's
+// silent e and vowel teams. Lessons 3–4 aren't public: stage 2's short o, e and u families are our fill until Mom checks her manual.
+// The words are ours. One card per family, named "at family"; the drill shows the ending and its words, the kid reads each word.
+// More: NOTES_app_blocks.md § WORDFAMILIES.
+const WF_STAGES=[
+  {n:1,label:"Short a & i families",fams:[["-at -ap",[["at","s m f p c"],["ap","c m t s"]]],["-it -in",[["it","s f b l p"],["in","p t f b"]]],
+    ["-ig -ip",[["ig","b d p f"],["ip","d l r s t"]]]]},
+  {n:2,label:"Short o, e & u families",fams:[["-ot -op -og",[["ot","h d p n"],["op","h m t p"],["og","d l f j"]]],
+    ["-et -en -ed",[["et","n p w j"],["en","h p t d"],["ed","b r f l"]]],["-ug -un -ut",[["ug","b h m r"],["un","b f r s"],["ut","c h n b"]]]]},
+  {n:3,label:"More short families",fams:[["-am -an -ag",[["am","h j r y"],["an","c f m p v"],["ag","b r t w"]]],
+    ["-ack -eck",[["ack","b p s t"],["eck","d n p"]]],["-ick -ock -uck",[["ick","k l p s"],["ock","l r s d"],["uck","d l t p"]]]]},
+  {n:4,label:"Double letters, -ng & -nk",fams:[["-ell -ill",[["ell","b f s w"],["ill","h f p w"]]],["-all -uff",[["all","b c f t"],["uff","c p h"]]],
+    ["-ang -ing",[["ang","b h s r"],["ing","k r s w"]]],["-ong -ung",[["ong","l s g"],["ung","h l s"]]],["-ank -ink -unk",[["ank","b t s"],["ink","p s w l"],["unk","b j d s"]]]]},
+  {n:5,label:"Silent-e families",fams:[["-ake -ate -ame",[["ake","c b l m"],["ate","g l d"],["ame","g n s t"]]],
+    ["-ide -ine -ike",[["ide","h r s w"],["ine","f l m p"],["ike","b h l"]]],["-ope -ole -one",[["ope","h r"],["ole","h m p"],["one","b c t"]]],
+    ["-ule -ute",[["ule","m r"],["ute","c m"]]]]},
+  {n:6,label:"Vowel-team families",fams:[["-ain -ay",[["ain","r m p g"],["ay","d h m p s"]]],["-eep -eat",[["eep","b j k p"],["eat","b h m s"]]],
+    ["-ight -oat",[["ight","l n r s f"],["oat","b c g m"]]],["-ow -ew",[["ow","l r t sn"],["ew","n f d"]]],["-oil -oy",[["oil","b c f s"],["oy","b j t"]]],
+    ["-out -own",[["out","p sh sc"],["own","d g t"]]],["-aw -ook",[["aw","j l p s"],["ook","b c h l"]]]]}];
+function wfWords(name){ const r=String(name||"").replace(/ family$/,"");
+  for(const st of WF_STAGES) for(const f of st.fams) for(const [rime,ons] of f[1]) if(rime===r) return ons.split(" ").map(o=>[o,rime]);
+  return null; }
+function _wfDecks(){ const cards=[]; let o=0;
+  WF_STAGES.forEach(st=>st.fams.forEach(([fam,rs])=>rs.forEach(([rime])=>cards.push({name:rime+" family",family:fam,stage:st.n,order:++o}))));
+  return [{ key:"Word Families", mode:"flash", introCap:2, groupBy:"family", cards }]; }
+// The drill's big card: the ending big, then its words to read, the ending in the same colour in each.
+function wfVis(prompt){ const w=wfWords(prompt); if(!w) return null; const r=w[0][1];
+  if(typeof _lpEnsureFont==="function") _lpEnsureFont();
+  const F="font-family:'NoTears','Nunito',sans-serif;font-weight:700;";
+  return '<div style="text-align:center"><div style="'+F+'font-size:130px;line-height:1;color:#c2410c">-'+r+'</div>'+
+    '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px 18px;margin-top:14px">'+
+    w.map(([o,x])=>'<span style="'+F+'font-size:52px;line-height:1.1;color:#1f2937">'+o+'<span style="color:#c2410c">'+x+'</span></span>').join("")+'</div></div>'; }
+// WORDFAMILIES_END
 // 📋 STARTER_HOWTO (her note 2026-10-04: "counting will need the instructions on the drill") — every starter deck
 // comes with its How-to: main = Mom's note, kid = the short line on the kid's card. Filled in when a kid joins the
 // stage that brings the deck, only if the deck has no note yet (Mom's own words are never replaced).
 const STARTER_HOWTO={
   "Numbers":{main:"Show the number; he says its name. For the teens, say it as ten and some more: \u201cten and four \u2014 fourteen.\u201d Quick and friendly; if he's stuck, say it together and move on.",kid:"What number is this?"},
+  "Sight Words":{main:"Show the word; they read it right away, without sounding it out. If they have to sound it out, read it together and move on \u2014 it comes back soon. Bonus: find it in a book.",kid:"Read this word fast!"},   // SIGHTWORDS
   "Counting":{main:"Touch each picture once and count out loud. The last number you say is how many. For 11\u201320, count the full ten-frame as \u201c10\u201d first, then keep going: 11, 12, 13\u2026 Then he says the number.",kid:"Touch each one and count out loud. How many?"},
+  "Syllables":{main:"A kind card: they say what makes that kind of syllable, then flip to check. A word: they read it part by part (the dot splits it) and name each part's kind, then flip. Short vowel? Closed. Long at the end? Open.",kid:"Read each part. What kind of syllable is it?"},   // SYLLABLES
   "Number Sense":{main:"Read the question out loud. He answers out loud, then flip to check. Fingers or the frame picture are fine \u2014 thinking it through is the point.",kid:"Listen, think, then say the answer!"},
   "Math Facts":{main:"Read the fact; he says the answer. Aim for about 3 seconds. If he has to count it out, it's still learning \u2014 that's okay, it will come back sooner.",kid:"Say the answer as fast as you can!"},
   "Letters":{main:"Show the big letter; he says its name. Quick review \u2014 names only.",kid:"What letter is this?"},
   "Lowercase":{main:"Show the little letter; he says its name (\u201clittle a\u201d). Names only for now \u2014 sounds come later. Bonus: find it in a book or draw it in the air.",kid:"Say this little letter's name!"},
+  "Blends":{main:"Each letter in a blend still says its own sound \u2014 say them fast together: s-t, st. Then they read each word: the blend, then the rest \u2014 st, op, stop. Point to each word; help with the first sound only.",kid:"Say the blend, then read every word!"},   // BLENDS
   "Letter Sounds":{main:"He says the letter's SOUND, not its name, then flip to check the sound and picture word. Short vowels: /a/ apple, /e/ egg, /i/ insect, /o/ octopus, /u/ umbrella.",kid:"What sound does it make?"},
+  "Letter Teams":{main:"These letters make a sound together. Show the team; they say its sound \u2014 every sound, in order (ou: /ow/, /ō/, /o͞o/\u2026), not the letter names \u2014 then flip to check. Teams with the same sound (ai, ay) come together.",kid:"These letters make a sound together. What sound?"},   // LETTERTEAMS
+  "Word Families":{main:"Read the ending together (\u201c-at says at\u201d). Then they read each word: the first sound, then the ending \u2014 c, at, cat. Point to each word. Stuck? Say the first sound and let them finish.",kid:"Read the family, then read every word!"},   // WORDFAMILIES
   "Shapes":{main:"He names the shape. Straight sides? Tap each side together to count them. Solid shapes: can you hold one like a ball or a box?",kid:"Name the shape! Count its sides."},
   // 🌍 GEOPATH (PLAN_geography_path §5.2 Stage 1 How-to; the other three in the same voice)
   "Continents":{main:"Show the shape; they say the continent. Point to the little globe: \u201cthat\u2019s where it is.\u201d Two at a time, no backs.",kid:"What continent is this?"},
@@ -57862,6 +58321,23 @@ function _aasMultiLevel(kid,sk){
   return !!(s&&(s.lessonSeq||[]).some(t=>/^L\d+-\d+\b/.test(String(t||""))));
 }
 // AAS_END
+// SIGHTWORDS_START — 👀 Sight Words Path: the words a reader should know on sight, not sound out (the, said, was), for any kid.
+// Andrew's ask 2026-12-13: "i think syllable types is a hole and maybe even some sightwords?" The Dolch lists (public, 1948) by
+// level: Pre-primer 40, Primer 52, First grade 41, Second grade 46, Third grade 41 — 220 words, each list in its own (alphabetical)
+// order, five to a family, three new at a time. The deck is the app's "Sight Words" deck, so the ⚡ Sight-Word Dash game and the
+// 1st-grade notebook's Sight Word of the Day read these cards too. A kid who already has a word in that deck keeps their card (joining never
+// makes a second one), and a kid who has the deck already keeps its mode and settings unless Mom puts them on the path.
+// More: NOTES_app_blocks.md § SIGHTWORDS.
+const SW_STAGES=[
+  {n:1,label:"Pre-primer words",list:"a and away big blue can come down find for funny go help here I in is it jump little look make me my not one play red run said see the three to two up we where yellow you"},
+  {n:2,label:"Primer words",list:"all am are at ate be black brown but came did do eat four get good have he into like must new no now on our out please pretty ran ride saw say she so soon that there they this too under want was well went what white who will with yes"},
+  {n:3,label:"First grade words",list:"after again an any as ask by could every fly from give going had has her him his how just know let live may of old once open over put round some stop take thank them then think walk were when"},
+  {n:4,label:"Second grade words",list:"always around because been before best both buy call cold does don't fast first five found gave goes green its made many off or pull read right sing sit sleep tell their these those upon us use very wash which why wish work would write your"},
+  {n:5,label:"Third grade words",list:"about better bring carry clean cut done draw drink eight fall far full got grow hold hot hurt if keep kind laugh light long much myself never only own pick seven shall show six small start ten today together try warm"}];
+function _swDecks(){ const cards=[]; let o=0;
+  SW_STAGES.forEach(st=>{ const ws=st.list.split(" "); ws.forEach((w,i)=>{ const f=Math.floor(i/5); cards.push({name:w,family:st.label.replace(/ words$/,"")+" "+(f+1)+": "+ws.slice(f*5,f*5+5).join(" "),stage:st.n,order:++o}); }); });
+  return [{ key:"Sight Words", mode:"flash", introCap:3, groupBy:"family", cards }]; }
+// SIGHTWORDS_END
 // INTEREST_UNITS_START — 🚜🐱 Interest units for the DeWalt kids (Andrew's ask 2026-10-14: "start making unit
 // studies for the dewalt kids' interests first …"). Each: ONE picture deck, a small words deck, claimable notebook projects;
 // plain enroll. One plain fact per card, no answers the kid must produce. 🚜 Construction Machines · 🐱 Cats: House & Wild ·
@@ -58564,6 +59040,31 @@ function uaAttachHtml(u,kid,esc,btn){
   return h;
 }
 // UNITATTACH_END
+// SYLLABLES_START — ✂️ Syllable Types Path: the six kinds of syllable, so a reader can split a long word and know each part's
+// vowel sound. Andrew's pick 2026-12-13, after letter teams, word families and blends: "i think syllable types is a hole … but
+// spelling rules are covered?" (All About Spelling's rule cards already cover the rules). Beyond the Page Age 6–8 Reading's lesson
+// order: semester 2 Lesson 2 the six types, 3 open and closed, 4 r-controlled, 5 two-syllable words ending in y, 8 two-syllable
+// words with silent e, 9 vowel teams, 11 consonant + le. Each stage: one card for the kind (flip: what makes it, with examples),
+// then two-syllable words split with a dot ("nap·kin" — never a bare word, so no name clashes with a spelling deck) whose back
+// names each part's kind. The words and wording are ours. More: NOTES_app_blocks.md § SYLLABLES.
+const SY_STAGES=[
+  {n:1,label:"Closed & open",fams:[["Closed & open",[["Closed syllable","Ends with a consonant, so the vowel is closed in and says its SHORT sound: cat, sit, nap·kin."],["Open syllable","Ends with the vowel, so it is open and says its LONG sound: go, me, hi, ro·bot."]]],
+    ["Closed + closed",[["nap·kin","closed + closed: nap / kin — both short"],["pic·nic","closed + closed: pic / nic — both short"],["sun·set","closed + closed: sun / set — both short"]]],
+    ["Open + closed",[["ro·bot","open + closed: ro (long o) / bot (short o)"],["mu·sic","open + closed: mu (long u) / sic (short i)"],["be·gin","open + closed: be (long e) / gin (short i)"],["si·lent","open + closed: si (long i) / lent (short e)"]]]]},
+  {n:2,label:"Bossy r",fams:[["Bossy r",[["R-controlled syllable","A vowel with r right after it: the r changes the vowel's sound — ar, or, er, ir, ur: car, for, her."]]],
+    ["Bossy r words",[["gar·den","r-controlled + closed: gar / den"],["mar·ket","r-controlled + closed: mar / ket"],["sis·ter","closed + r-controlled: sis / ter"],["bor·der","r-controlled + r-controlled: bor / der"],["for·get","r-controlled + closed: for / get"]]]]},
+  {n:3,label:"Ending y",fams:[["Ending y",[["Y at the end","At the end of a two-syllable word, y is a vowel and says /ē/: ba·by, hap·py."]]],
+    ["Y words",[["hap·py","closed + open: hap / py (y says /ē/)"],["can·dy","closed + open: can / dy (y says /ē/)"],["ba·by","open + open: ba (long a) / by (y says /ē/)"],["pup·py","closed + open: pup / py (y says /ē/)"]]]]},
+  {n:4,label:"Silent e",fams:[["Silent e",[["Silent-e syllable","Vowel, consonant, then a silent e: the e makes the vowel say its LONG sound: cake, bike, home."]]],
+    ["Silent-e words",[["cup·cake","closed + silent e: cup / cake"],["in·side","closed + silent e: in / side"],["mis·take","closed + silent e: mis / take"],["sun·rise","closed + silent e: sun / rise"]]]]},
+  {n:5,label:"Vowel teams",fams:[["Vowel teams",[["Vowel-team syllable","Two letters work together for one vowel sound — ai, ay, ee, ea, oa, ow, oi, oo: rain, boat, coin."]]],
+    ["Vowel-team words",[["rain·bow","vowel team + vowel team: rain / bow"],["pea·nut","vowel team + closed: pea / nut"],["tea·cup","vowel team + closed: tea / cup"],["mail·box","vowel team + closed: mail / box"]]]]},
+  {n:6,label:"Consonant-le",fams:[["Consonant-le",[["Consonant-le syllable","A consonant + le at the end of a word makes its own syllable, /ul/: ta·ble, ap·ple."]]],
+    ["-le words",[["ta·ble","open + consonant-le: ta (long a) / ble"],["ap·ple","closed + consonant-le: ap / ple"],["pur·ple","r-controlled + consonant-le: pur / ple"],["ea·gle","vowel team + consonant-le: ea / gle"]]]]}];
+function _syDecks(){ const cards=[]; let o=0;
+  SY_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(([nm,def])=>cards.push({name:nm,def,family:fam,stage:st.n,order:++o}))));
+  return [{ key:"Syllables", mode:"flip", introCap:2, groupBy:"family", cards }]; }
+// SYLLABLES_END
 const STARTER_UNITS={
   math_fluency_path:()=>({ id:"math_fluency_path", starter:"math_fluency_path", starterVer:1,
     title:"Math Fluency Path", emoji:"\u{1F9EE}", nbInsert:false,   // facts drill, no notebook pages
@@ -58573,23 +59074,38 @@ const STARTER_UNITS={
       {n:5,label:"Number partners",weeklyFrom:0},{n:6,label:"+ and − facts",deck:"Math Facts",weeklyFrom:6},{n:7,label:"× and ÷ facts",deck:"Math Facts",weeklyFrom:6},
       {n:8,label:"Fractions, decimals & beyond",deck:"Math Facts",weeklyFrom:0}],
     decks:_mfpEarlyDecks().concat([{ key:"Math Facts", mode:"quiz", introCap:3, groupBy:"family", cards:_mfpCards() }]) }),
-  letters_path:()=>({ id:"letters_path", starter:"letters_path", starterVer:1,
+  letters_path:()=>({ id:"letters_path", starter:"letters_path", starterVer:2,   // LETTERTEAMS: 2 = stages 4–6 (＋ Add the new stages)
     title:"Letters Path", emoji:"\u{1F524}", nbInsert:false,   // drills; the notebook's Letter of the Day reads these decks
-    desc:"Big letters, then little letters, then their sounds — names and recognition first, sounds once most little letters are known. Little letters come in handwriting order (easy shapes first, b and d weeks apart) and show in the handwriting font.",
-    stages:[{n:1,label:"Big letters",weeklyFrom:0},{n:2,label:"Little letters",weeklyFrom:0,readyAt:20},{n:3,label:"Letter sounds",weeklyFrom:0}],
+    desc:"Big letters, then little letters, then their sounds — names and recognition first, sounds once most little letters are known. Little letters come in handwriting order (easy shapes first, b and d weeks apart) and show in the handwriting font. Then letter teams — two to four letters that make a sound together (sh, igh, ou) — in Logic of English’s order, in three stages.",   // LETTERTEAMS
+    stages:[{n:1,label:"Big letters",weeklyFrom:0},{n:2,label:"Little letters",weeklyFrom:0,readyAt:20},{n:3,label:"Letter sounds",weeklyFrom:0}].concat(LT_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0}))),   // LETTERTEAMS
     decks:_lpDecks() }),
-  shapes_path:()=>({ id:"shapes_path", starter:"shapes_path", starterVer:1,
+  shapes_path:()=>({ id:"shapes_path", starter:"shapes_path", starterVer:2,   // SHAPESUP: 2 = stages 4 and 5 (＋ Add the new stages)
     title:"Shapes Path", emoji:"\u{1F537}", nbInsert:false,   // drills; the notebook's Shape of the Day reads this deck
-    desc:"Basic shapes, then more flat shapes, then solid shapes (cube, sphere, cone, cylinder) — the kindergarten shape list, two new shapes at a time. Straight-sided shapes get the tap-each-side counting drill.",
+    desc:"Basic shapes, then more flat shapes, then solid shapes (cube, sphere, cone, cylinder) — the kindergarten shape list, two new shapes at a time. Straight-sided shapes get the tap-each-side counting drill. Then shape parts (sides, corners, equal parts, prisms) and lines & angles (rays, parallel and perpendicular lines, angles, triangle kinds, symmetry) for the grades after.",   // SHAPESUP
     stages:SP_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_spDecks() }),
+  word_families_path:()=>({ id:"word_families_path", starter:"word_families_path", starterVer:1,   // 🏠 WORDFAMILIES
+    title:"Word Families Path", emoji:"\u{1F3E0}", nbInsert:false,
+    desc:"Word families — an ending that rhymes (-at: cat, hat, sat) — in Beyond the Page’s reading order: short a and i, short o, e and u, more short families (-ack, -ick), double letters and -ng / -nk, then silent-e and vowel-team families. Its own path, so it runs alongside the Letters Path or on its own. Each card shows the ending and its words; the kid reads every word.",
+    stages:WF_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+    decks:_wfDecks() }),
   geography_path:fam=>geoUnitRecord(fam&&fam.home),   // 🌍 GEOPATH: with the other paths on the Add card; the record is built in the GEOPATH block below · STARTERUP: a family's own home when it catches up
   us_path:fam=>usUnitRecord(fam),   // 🇺🇸 USPATH: with the paths; the cards come from us.js (a shell for the Add card until it loads; null for STARTERUP until then)
+  blends_path:()=>({ id:"blends_path", starter:"blends_path", starterVer:1,   // 🧱 BLENDS
+    title:"Blends Path", emoji:"\u{1F9F1}", nbInsert:false,
+    desc:"Blends — two or three consonants that keep their own sounds (st, bl, str, -mp) — in Beyond the Page’s reading order: blends with s, with l, with r, ending blends, three-letter blends, more ending blends. Its own path: it runs with the Letters and Word Families Paths or on its own. Each card shows the blend and its words; the kid reads every word.",
+    stages:BL_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+    decks:_blDecks() }),
   all_about_spelling:()=>({ id:"all_about_spelling", starter:"all_about_spelling", starterVer:1,   // 📘 AAS
     title:"All About Spelling", emoji:"\u{1F4D8}", nbInsert:false, cardLessons:true, famSort:true,
     desc:"All About Spelling, Levels 1–7 (Color Edition card boxes). Phonograms, spelling rules and sound-spelling cards open a few at a time as each lesson is reached. Word cards wait for the spelling test, a check-up or a problem word to put them on the ladder. Pick the kid’s AAS subject so every card opens at its lesson.",
     stages:[1,2,3,4,5,6,7].map(n=>({n,label:"Level "+n,weeklyFrom:0})),
     decks:_aasDecks() }),
+  sight_words_path:()=>({ id:"sight_words_path", starter:"sight_words_path", starterVer:1,   // 👀 SIGHTWORDS
+    title:"Sight Words Path", emoji:"\u{1F440}", nbInsert:false,
+    desc:"The 220 Dolch sight words — the ones to know on sight, not sound out (the, said, was) — Pre-primer, Primer, then First, Second and Third grade, three new at a time. Uses the app’s Sight Words deck, so the Sight-Word Dash game and the 1st-grade notebook’s Sight Word of the Day follow along.",
+    stages:SW_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+    decks:_swDecks() }),
   construction_machines:()=>({ id:"construction_machines", starter:"construction_machines", starterVer:1,   // 🚜 INTEREST_UNITS (Caleb)
     title:"Construction Machines", emoji:"\u{1F69C}",
     desc:"Diggers, pushers, lifters, haulers and road makers — what each big machine does, in kindergarten words. A words deck names the parts (bucket, boom, tracks). Notebook pages print each week: this week’s machines, a draw-it page, a build-it page.",
@@ -58604,6 +59120,11 @@ const STARTER_UNITS={
     title:"Rocks, Gems & Minerals", emoji:"\u{1F48E}",
     desc:"Gemstones, minerals, rocks and kid favorites like geodes, fossils and meteorites — what each one looks like, in Pre-K words, with a real photo on every card. A words deck covers rock, lava, magnet, shiny and more. Hands-on notebook pages: a rock hunt, sorting, a scratch test, a magnet test, salt crystals, a pet rock and a gem dig.",
     decks:_rgDecks(), activities:_rgActs(), visuals:_rgVisuals() }),
+  syllables_path:()=>({ id:"syllables_path", starter:"syllables_path", starterVer:1,   // ✂️ SYLLABLES
+    title:"Syllable Types Path", emoji:"\u2702\uFE0F", nbInsert:false,
+    desc:"The six kinds of syllable — closed, open, bossy r, silent e, vowel team, consonant-le (plus y at the end) — in Beyond the Page’s reading order, so a reader can split a long word and know each part’s vowel sound. Each stage: a card for the kind, then two-syllable words split with a dot; the back names each part.",
+    stages:SY_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+    decks:_syDecks() }),
   word_roots:()=>({ id:"word_roots", starter:"word_roots", starterVer:1,   // 🏛 WORDROOTS
     title:"Word Roots", emoji:"\u{1F3DB}", nbInsert:false, famSort:true,
     desc:"Greek and Latin roots, prefixes and suffixes, following The Critical Thinking Co.\u2019s Word Roots books: Beginning, then Levels 1\u20134. Each root opens when the kid reaches the book lesson that teaches it. More roots (Howe\u2019s own list) open right away.",
@@ -60228,7 +60749,7 @@ NS_AREAS.shapes={ unit:"shapes_path", label:"Shapes",
   strandOf:(dk,fam)=>{ if(dk!=="Shapes") return null; fam=String(fam||"");
     const st=SP_STAGES.find(s=>s.fams.some(f=>f[0]===fam)); if(!st) return null;
     if(/^Count the sides\b/.test(fam)) return "sides";
-    return st.label==="Solid shapes"?"solid":"flat"; } };
+    return (st.label==="Solid shapes"||fam==="Prisms")?"solid":"flat"; } };   // SHAPESUP: the stage 4 prisms are solids too
 // NSSHAPES_END
 // NSSOURCE_END
 // NUMCHECKBTN_START — 🧮 "Where is this child?" — the door to the printable five-minute number check (slice 1, print half, of
@@ -63744,6 +64265,51 @@ function nbTypeKidLabel(kid,label){
   const w=c?String(c.label):""; return w?label.replace(/\(starter notebook\)$/,"("+w+" notebook)"):label;   // "(🤖 4th grade notebook)": the picture first, so NBLEVEL's grade swap leaves the notebook's own name alone
 }
 // NBTYPE_WIRE_END
+// NBSUBLV_WIRE_START — 📏 a level per child, per subject (phase 4 of the notebook master plan, 2026-12-11: "Each subject has its own
+// level … The grade is only the starting guess"; slice 1, Andrew 2026-12-13 "whats next"). Mom only, on the 🎛 Customize card under
+// Notebook:, for a child on a 📚 library notebook: ✏️ Writing (a band picked for the daily pages' lines and parts alone — the page list
+// stays the notebook's), 📖 Reading and 🔢 Math (read only: the Ladders card's levels, named here so the three sit together).
+// Saved as ONE targeted field, notebookSettings/<kid>/subjectLevels/writing (removed for "follows the notebook"), db && !_dryRun()
+// only. notebooks.js NBSUBLV reads ctx.subjectLevels; nothing saved = the notebook prints exactly as before.
+function nbLibBandOf(kid){
+  try{ const t=(typeof nbTypeOf==="function")?nbTypeOf(kid):"", N=window.HoweNotebooks, ty=N&&N.pageLibrary&&N.pageLibrary.types;
+    return (t&&ty&&ty[t])?String(ty[t].band||""):""; }catch(e){ return ""; }
+}
+function nbSubLvBands(){ const N=window.HoweNotebooks; return (N&&N.pageLibrary&&Array.isArray(N.pageLibrary.writeBands))?N.pageLibrary.writeBands:[]; }
+// what goes in ctx.subjectLevels: {writing} when Mom picked a band, else null
+function nbSubLvOf(kid){
+  const o=((((typeof notebookSettings!=="undefined"&&notebookSettings)||{})[kid])||{}).subjectLevels;
+  const w=(o&&typeof o==="object"&&typeof o.writing==="string")?o.writing:"";
+  return (w&&nbSubLvBands().indexOf(w)>=0)?{writing:w}:null;
+}
+function nbSetSubLv(kid,subj,v){ if(!momHere()||subj!=="writing") return;
+  v=String(v||""); if(v&&nbSubLvBands().indexOf(v)<0) return;
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  const ns=notebookSettings[kid]; if(!ns.subjectLevels||typeof ns.subjectLevels!=="object") ns.subjectLevels={};
+  if(v) ns.subjectLevels.writing=v; else { delete ns.subjectLevels.writing; if(!Object.keys(ns.subjectLevels).length) delete ns.subjectLevels; }
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()){ const r=db.ref("notebookSettings/"+kid+"/subjectLevels/writing"); if(v) r.set(v); else r.remove(); } }catch(e){}
+  if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); }
+}
+// The "Levels by subject" rows — "" unless Mom is here and the child is on a 📚 library notebook.
+function nbSubLvCardHtml(kid){
+  if(!momHere()) return "";
+  const band=nbLibBandOf(kid), N=window.HoweNotebooks; if(!band||!N||!N.pageLibrary||typeof N.pageLibrary.subjectLevels!=="function") return "";
+  let rows=[]; try{ rows=N.pageLibrary.subjectLevels({grade:nbLevelCtx(kid).grade, subjectLevels:nbSubLvOf(kid), ladders:((typeof nbLadderCtx==="function")?nbLadderCtx(kid):null)},band)||[]; }catch(e){ rows=[]; }
+  if(!rows.length) return "";
+  const word=b=>({"1-2":"1st–2nd","3-4":"3rd–4th","5-6":"5th–6th","7-8":"7th–8th"})[b]||b;
+  const FROM={unit:"from the 🧮 Math Fluency Path",ladder:"set on the Ladders card",grade:"from the grade · change it on the Ladders card",off:"off · switch it on on the Ladders card"};
+  const line=r=>{
+    const lab='<span style="flex-shrink:0;width:86px;font-size:12px;font-weight:700;color:#1f2937">'+r.emoji+' '+esc(r.label)+'</span>';
+    if(r.key==="writing"){ const cur=r.from==="mom"?r.band:"";
+      const opts=[["","follows the notebook ("+word(band)+")"]].concat(nbSubLvBands().map(b=>[b,word(b)+" lines"])).map(o=>'<option value="'+o[0]+'"'+(o[0]===cur?" selected":"")+'>'+esc(o[1])+'</option>').join("");
+      return '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px">'+lab+'<select onchange="nbSetSubLv(\''+kid+'\',\'writing\',this.value)" title="The size of the lines and boxes on the daily, week and end-of-week pages. Which pages print does not change. It changes the next notebook you print — nothing already printed changes." style="padding:6px 8px;border:1.5px solid var(--border);border-radius:8px;font-size:12px;background:#fff;font-family:\'DM Sans\',sans-serif">'+opts+'</select></div>'; }
+    return '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px">'+lab+'<span style="font-size:12px;color:#1f2937">'+(r.from==="off"?"":'<b>'+esc(r.word)+'</b> · ')+'<span style="color:var(--muted)">'+esc(FROM[r.from]||"")+'</span></span></div>';
+  };
+  return '<div id="nbsublv-row" style="margin-top:10px"><div style="font-size:12px;font-weight:800;color:#1f2937">Levels by subject:</div>'+rows.map(line).join("")+
+    '<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:4px">Each subject can sit at its own level. The grade is only the starting guess.</div></div>';
+}
+// NBSUBLV_WIRE_END
 // NB_CUSTOM_START — 🎛 one "Customize this notebook" card per kid (PLAN_notebook_looks_2026-11-23 §14, step 4; her answer
 // 2026-11-24, question 12: "Yes, one card"). It MOVES controls only — each keeps its render function, handler, path and block.
 // Writes nothing: open/folded is this device's (HA_LS ha_nbcust_open). momHere() only. More: NOTES_notebook_hub_blocks.md § NB_CUSTOM.
@@ -63804,6 +64370,7 @@ function nbCustomCardHtml(kid,p){
     '<div style="font-size:13px;font-weight:800;color:#9a3412;margin-bottom:8px">🎛 Customize this notebook <span style="font-weight:700;font-size:9.5px;letter-spacing:.04em;background:#fed7aa;color:#7c2d12;padding:1px 7px;border-radius:20px;vertical-align:middle;margin-left:4px">MOM</span></div>'+
     nbLevelCardHtml(kid)+   // 📏 NBLEVEL: Grade
     ((typeof nbTypeRowHtml==="function")?nbTypeRowHtml(kid):"")+   // 📓 NBTYPE_WIRE: Notebook (a child with none of their own)
+    ((typeof nbSubLvCardHtml==="function")?nbSubLvCardHtml(kid):"")+   // 📏 NBSUBLV_WIRE: Levels by subject (a 📚 library notebook)
     (L?'<div style="display:flex;gap:8px;margin-top:10px">'+lab("Look:")+'<div style="flex:1;min-width:0">'+L.pick+'<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:4px">'+L.hint+'</div></div></div>':'')+
     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+lab("This notebook is:")+nbtSegHtml(kid)+'</div>'+   // 📱 NBTABLET
     '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:11.5px;color:var(--muted)">'+
@@ -63910,7 +64477,14 @@ function renderNotebook(el){
     return '<button onclick="nbSelectKid(\''+x.k+'\')" style="padding:7px 13px;border-radius:20px;border:1.5px solid '+(on?'#ea580c':'var(--border)')+';background:'+(on?'#fff7ed':'#fff')+';color:'+(on?'#9a3412':'#1f2937')+';font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif;white-space:nowrap">'+nbKidLabel(x.k,x.label)+'</button>';
   }).join("");
   let formHtml="";
-  if(meta.aam){
+  // NBAAMALL_START — 🙋 the personal-info form for every child whose notebook prints an All About Me page (2026-12-13): Lincoln,
+  // Ellis and Lucy as before, plus any child Mom has put on a shared notebook (notebooks.js NB_TYPES: 🤖 4th grade, 📚 7th–8th,
+  // and 📚 1st–2nd once its All About Me page lands) whose pages list All About Me, so their page prints filled in instead of
+  // blank. Same form and the same Save info as theirs (notebookPersonal); a 📓 Starter or Pre-K notebook has no All About Me page,
+  // so those kids keep the "no personal info needed" line.
+  const nbAamOn=!!(meta.aam||(meta.generic&&typeof nbTypeOf==="function"&&nbTypeOf(sel)&&typeof nbLookOpts==="function"&&((nbLookOpts(sel)||{}).extraPages||[]).some(p=>p&&p.key==="allAboutMe")));
+  // NBAAMALL_END
+  if(nbAamOn){
     const p=(notebookPersonal&&notebookPersonal[sel])||{};
     const fld=(lab,id,val,ph)=>'<label style="display:block;margin-bottom:8px"><span style="display:block;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:2px">'+lab+'</span><input id="'+id+'" value="'+esc(val)+'" placeholder="'+esc(ph||'')+'" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1.5px solid var(--border);border-radius:9px;font-size:13px;font-family:\'DM Sans\',sans-serif"></label>';
     formHtml=
@@ -64083,6 +64657,7 @@ function renderNotebook(el){
     }catch(e){ juPlanHtml='<div style="margin-top:14px;font-size:11px;color:var(--muted)">Week plan unavailable ('+String(e.message||e)+').</div>'; }
   }
   if(!juPlanHtml&&sel!=="julian"&&momHere()&&typeof nbPlanCardHtml==="function") juPlanHtml=nbPlanCardHtml(sel);   // 🚜 CBPLAN: the construction notebook's own planner (none → "")
+  try{ if(typeof nbAdjCardHtml==="function") juPlanHtml=nbAdjCardHtml(sel)+juPlanHtml; }catch(e){}   // 🎛 NBADJUST: Mom's advanced adjust, above the week's plan
   try{ if(juPlanHtml&&!/nb-fdnote/.test(juPlanHtml)&&typeof nbFollowNotesHtml==="function"&&nbFollowOn(sel)) juPlanHtml+=nbFollowNotesHtml(window.HoweNotebooks.followNotes(sel,haNbContext(sel))); }catch(e){}   // NB_FOLLOWDRILL_WIRE: a planner card that doesn't carry the lines itself gets them right under it
   // 📝 Daily Grams — Mom-gated per-kid card (only when a book exists for this kid): on/off + which
   // Day the target week starts on. It advances one Day per school day on its own after that.
@@ -79550,8 +80125,57 @@ function mastShapeVis(name,px){
     Pyramid:_pg("40,8 72,66 8,66","#fcd34d","#b45309")+'<line x1="40" y1="8" x2="40" y2="66" stroke="#b45309" stroke-width="'+Math.max(0.8,px*0.02).toFixed(2)+'"/>'
   }[name];
   if(more) return _svg(more);
+  if(typeof spGeoVis==="function"){ const g=spGeoVis(name,px); if(g) return g; }   // SHAPESUP: the Shapes Path's stage 4 and 5 pictures
   return name.charAt(0);
 }
+// SHAPESUP_START — 🔷 the Shapes Path past solid shapes (Andrew's ask 2026-12-13: "could be expanded upon from the preschool,
+// kindergarten math lane … like with the shapes"; his pick the same day, "Both, one PR each"). Stage 4 Shape parts (1st–2nd:
+// sides and corners, equal parts, prisms) and stage 5 Lines & angles (3rd–4th: lines, rays, parallel / perpendicular, angles,
+// triangle kinds, symmetry). SP_GEO is each new name's picture on an 80 × 80 grid, drawn by spGeoVis for the drill (mastShapeVis)
+// and, with the same numbers, by notebooks.js juGeoShape. A family's copy gets the stages only through ＋ Add the new stages
+// (STARTERUP, Mom's tap; starterVer 2). More: NOTES_app_blocks.md § SHAPESUP.
+const SP_GEO={
+  "Side": [["pg", "14,14 66,14 66,66 14,66", 1], ["hl", "66,14 66,66"]],
+  "Corner": [["pg", "14,14 66,14 66,66 14,66", 1], ["dot", 66, 14]],
+  "Halves": [["pg", "8,20 72,20 72,60 8,60", 1], ["ln", "40,20 40,60"]],
+  "Thirds": [["pg", "6,20 74,20 74,60 6,60", 1], ["ln", "28.7,20 28.7,60"], ["ln", "51.3,20 51.3,60"]],
+  "Fourths": [["ci", 40, 40, 32, 1], ["ln", "40,8 40,72"], ["ln", "8,40 72,40"]],
+  "Rectangular prism": [["pg", "6,32 52,32 52,66 6,66", 1], ["pg", "52,32 72,18 72,52 52,66", 2], ["pg", "6,32 26,18 72,18 52,32", 3]],
+  "Triangular prism": [["pg", "6,64 22,36 38,64", 1], ["pg", "22,36 58,16 74,44 38,64", 2]],
+  "Line": [["ln", "12,40 68,40"], ["ar", 72, 40, 0], ["ar", 8, 40, 180]],
+  "Line segment": [["ln", "12,40 68,40"], ["dot", 12, 40], ["dot", 68, 40]],
+  "Ray": [["ln", "12,40 68,40"], ["dot", 12, 40], ["ar", 72, 40, 0]],
+  "Parallel lines": [["ln", "12,26 68,26"], ["ar", 72, 26, 0], ["ar", 8, 26, 180], ["ln", "12,54 68,54"], ["ar", 72, 54, 0], ["ar", 8, 54, 180]],
+  "Perpendicular lines": [["ln", "12,50 68,50"], ["ar", 72, 50, 0], ["ar", 8, 50, 180], ["ln", "40,12 40,68"], ["ar", 40, 8, -90], ["ar", 40, 72, 90], ["mk", "40,42 48,42 48,50"]],
+  "Right angle": [["ln", "14,66 70,66"], ["ln", "14,66 14,10"], ["mk", "14,56 24,56 24,66"], ["dot", 14, 66]],
+  "Acute angle": [["ln", "10,66 72,66"], ["ln", "10,66 52,14"], ["arc", "M28 66 A18 18 0 0 0 21.3 52"], ["dot", 10, 66]],
+  "Obtuse angle": [["ln", "44,66 74,66"], ["ln", "44,66 8,22"], ["arc", "M60 66 A16 16 0 0 0 33.9 53.6"], ["dot", 44, 66]],
+  "Right triangle": [["pg", "14,66 70,66 14,12", 1], ["mk", "14,56 24,56 24,66"]],
+  "Equilateral triangle": [["pg", "40,10 72,65.4 8,65.4", 1], ["mk", "51.7,40.2 60.3,35.2"], ["mk", "40,60.4 40,70.4"], ["mk", "19.7,35.2 28.3,40.2"]],
+  "Isosceles triangle": [["pg", "40,8 62,70 18,70", 1], ["mk", "46.3,40.7 55.7,37.3"], ["mk", "24.3,37.3 33.7,40.7"]],
+  "Scalene triangle": [["pg", "8,66 72,66 26,14", 1]],
+  "Line of symmetry": [["pa", "M40 68 C8 46 12 20 30 20 C38 20 40 28 40 28 C40 28 42 20 50 20 C68 20 72 46 40 68 Z", 1], ["sym", "40,6 40,76"]]
+};
+function _spGeoArrow(x,y,deg){ const r=deg*Math.PI/180,c=Math.cos(r),s=Math.sin(r),bx=x-10*c,by=y-10*s,f=v=>Math.round(v*10)/10;
+  return f(x)+","+f(y)+" "+f(bx-5.5*s)+","+f(by+5.5*c)+" "+f(bx+5.5*s)+","+f(by-5.5*c); }
+// The drill's picture of a stage 4 / 5 shape, px wide; null for any other name.
+function spGeoVis(name,px){
+  const g=SP_GEO[name]; if(!g) return null;
+  const sw=Math.max(1,px*0.045).toFixed(2), th=Math.max(0.8,px*0.025).toFixed(2), ink="#4338ca", fills=["","#a5b4fc","#818cf8","#c7d2fe"];
+  const body=g.map(p=>{ const t=p[0];
+    if(t==="pg") return '<polygon points="'+p[1]+'" fill="'+fills[p[2]]+'" stroke="'+ink+'" stroke-width="'+sw+'" stroke-linejoin="round"/>';
+    if(t==="ci") return '<circle cx="'+p[1]+'" cy="'+p[2]+'" r="'+p[3]+'" fill="'+fills[p[4]]+'" stroke="'+ink+'" stroke-width="'+sw+'"/>';
+    if(t==="pa") return '<path d="'+p[1]+'" fill="'+fills[p[2]]+'" stroke="'+ink+'" stroke-width="'+sw+'" stroke-linejoin="round"/>';
+    if(t==="ln") return '<polyline points="'+p[1]+'" fill="none" stroke="'+ink+'" stroke-width="'+sw+'" stroke-linecap="round"/>';
+    if(t==="hl") return '<polyline points="'+p[1]+'" fill="none" stroke="#ef4444" stroke-width="7" stroke-linecap="round"/>';
+    if(t==="dot") return '<circle cx="'+p[1]+'" cy="'+p[2]+'" r="4.5" fill="#ef4444" stroke="'+ink+'" stroke-width="'+th+'"/>';
+    if(t==="ar") return '<polygon points="'+_spGeoArrow(p[1],p[2],p[3])+'" fill="'+ink+'" stroke="'+ink+'" stroke-width="'+th+'" stroke-linejoin="round"/>';
+    if(t==="mk"||t==="arc") return '<'+(t==="mk"?'polyline points':'path d')+'="'+p[1]+'" fill="none" stroke="'+ink+'" stroke-width="'+th+'" stroke-linecap="round"/>';
+    if(t==="sym") return '<polyline points="'+p[1]+'" fill="none" stroke="#ef4444" stroke-width="'+sw+'" stroke-dasharray="3 4" stroke-linecap="round"/>';
+    return ""; }).join("");
+  return '<svg width="'+px+'" height="'+px+'" viewBox="0 0 80 80" style="vertical-align:middle;display:inline-block">'+body+'</svg>';
+}
+// SHAPESUP_END
 // SHAPE_SIDES_START — Julian's polygon drill: tap each side to count the sides (2026-09-27).
 // The lesson is one-to-one correspondence on a shape's EDGES: touch each side once, the big
 // number above the shape counts up (1, 2, 3…), touch a lit side again and it counts back down.
@@ -90355,10 +90979,12 @@ function _renderMasteryInner(el){
     const cat=it.subject||"";
     if(!bigVis&&cat==="Colors"&&MAST_COLOR_MAP[it.prompt]) bigVis='<div style="width:240px;height:240px;border-radius:50%;background:'+MAST_COLOR_MAP[it.prompt]+';border:3px solid '+mastColorBorder(it.prompt)+'"></div>';
     if(!bigVis&&cat==="Shapes") bigVis=MAST_SHAPE_SIDES[it.prompt]?mastShapeSidesVis(it.prompt,210,mastSidesKey(it,secondLook)):'<span class="mast-bigmoji">'+mastShapeVis(it.prompt,210)+'</span>';   // SHAPE_SIDES: tap-each-side drill for straight-sided shapes
+    if(!bigVis&&cat==="Blends"&&typeof blVis==="function") bigVis=blVis(it.prompt);   // 🧱 BLENDS: the blend and its words
     if(!bigVis&&cat==="Counting") bigVis=mastCountVisBig(it);
     if(!bigVis&&cat==="Number Sense"&&typeof mastPartnerVis==="function") bigVis=mastPartnerVis(it.prompt,240);  // Stage 5 frames
     if(!bigVis&&typeof mtoVis==="function") bigVis=mtoVis(it,240);   // 🔟 MFP_TENSONES: ten-sticks and dots (never the numeral); the number for "how many tens?"
-    if(!bigVis&&(cat==="Lowercase"||cat==="Letter Sounds")&&typeof mastLetterVis==="function") bigVis=mastLetterVis(it.prompt,cat);   // LETTERS_PATH: HWT one-story a/g
+    if(!bigVis&&(cat==="Lowercase"||cat==="Letter Sounds"||cat==="Letter Teams")&&typeof mastLetterVis==="function") bigVis=mastLetterVis(it.prompt,cat);   // LETTERS_PATH: HWT one-story a/g · LETTERTEAMS
+    if(!bigVis&&cat==="Word Families"&&typeof wfVis==="function") bigVis=wfVis(it.prompt);   // 🏠 WORDFAMILIES: the ending and its words
     if(!bigVis){ const _pl=it.prompt.length; const _fs=_pl<=3?200:_pl<=8?120:_pl<=14?72:_pl<=22?48:36; const _lf=cat==="Letters"?"font-family:'Fraunces',serif;":""; bigVis='<span style="'+_lf+'font-size:'+_fs+'px;font-weight:800;color:#c2410c;word-break:break-word;max-width:100%">'+it.prompt+'</span>'; }
     // Definitions-map first; fall back to the card's own answer (when it's a real answer,
     // not the answer==prompt placeholder the old pull paths minted) so a card whose map
