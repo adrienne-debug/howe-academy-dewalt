@@ -78,6 +78,31 @@ function mkEnv(o) {
   ok("the html escapes nothing it shouldn't and carries the color", e.gvEndLine("lucy", "math") === '<span class="gv-end" style="color:#b45309">ends Feb 4 · 3 behind</span>');
   ok("planPace is never asked about a paused subject or one with no plan date", (e.gvEndInfo("lucy", "sci"), e.gvEndInfo("lucy", "art"), e.planPaceCalls) === 3);
 }
+// ── GRIDENDLIVE (2026-12-15): the date is the Grid's own last lesson, not the stamp from the last lay-out ──────
+{
+  const mk = der => { const e = mkEnv({ today: "2026-12-15", pace: { "lucy|math": { behind: 3, ahead: 0, score: -3 } } }); e.derCalls = 0; e.gvDerivedColumn = (k, sk) => { e.derCalls++; return typeof der === "function" ? der(k, sk) : der; }; return e; };
+  // Andrew's phonics, live: stamped May 18 on Nov 12, the Grid's cells ran to June 2
+  let e = mk({ byDate: { "2026-12-14": { text: "Lesson 76", src: "card" }, "2027-06-01": { text: "Lesson 169" }, "2027-06-02": { text: "Lesson 170" } } });
+  e.currData.subjects.lucy.math.pacing.builtThrough = "2027-05-18";
+  ok("the line shows the Grid's last lesson date, not the saved one", e.gvEndInfo("lucy", "math").text === "ends Jun 2 · 3 behind" && e.gvEndInfo("lucy", "math").iso === "2027-06-02", e.gvEndInfo("lucy", "math"));
+  ok("one projection per subject per render key (cached with the line)", (e.gvEndInfo("lucy", "math"), e.gvEndLine("lucy", "math"), e.derCalls) === 1, e.derCalls);
+  e = mk({ byDate: { "2027-01-20": { text: "Lesson 9" }, "2027-01-21": { text: "\u2014" }, "2027-01-22": { text: "" } } });
+  ok("an earlier live end shows too (a kid who is ahead), and empty cells do not count", e.gvEndInfo("lucy", "math").iso === "2027-01-20", e.gvEndInfo("lucy", "math"));
+  e = mk({ byDate: { "2027-03-01": { text: "", extra: "Lesson 12" } } });
+  ok("a day that holds only a second lesson counts", e.gvEndInfo("lucy", "math").iso === "2027-03-01");
+  for (const [nm, der] of [["no projection", null], ["a projection error", { err: "x", byDate: {} }], ["an empty column", { byDate: {} }], ["a thrown error", () => { throw new Error("x"); }]]) {
+    e = mk(der);
+    ok(nm + " → the saved date, as before", e.gvEndInfo("lucy", "math").text === "ends Feb 4 · 3 behind", e.gvEndInfo("lucy", "math"));
+  }
+  e = mk({ byDate: { "2026-12-10": { text: "Lesson 40", src: "card" } } });
+  ok("a column with nothing from today on (only old cards) keeps the saved date", e.gvEndInfo("lucy", "math").iso === "2027-02-04");
+  e = mk({ byDate: { "2027-06-02": { text: "Lesson 170" } } });
+  ok("no saved plan date → still no line, and no projection run", e.gvEndInfo("lucy", "art").text === "" && e.derCalls === 0);
+  ok("a paused subject still reads 'paused', no projection run", e.gvEndInfo("lucy", "sci").text === "paused" && e.derCalls === 0);
+  e = mk((k, sk) => ({ byDate: sk === "book1" ? { "2027-04-01": { text: "L9" } } : { "2027-03-10": { text: "L5" } } }));
+  ok("a lane's line and the sort follow the live dates", e.gvLaneEndSk("lucy", ["book1", "book2"], "book2") === "book1" && eq(e.gvEndSortCols("lucy", ["book1", "book2"], {}), ["book2", "book1"]));
+  ok("the block still never writes", !/\bdb\b|\.set\(|\.update\(|\.remove\(|ref\(/.test(code));
+}
 // ── cache: once per subject per render key ───────────────────────────────────────────────────
 {
   const e = mkEnv({ pace: { "lucy|math": { behind: 2, ahead: 0, score: -2 } } });
@@ -118,8 +143,12 @@ function mkEnv(o) {
   ok("the subject column header carries the line after the name and chips", /esc\(\(subs\[sk\]\|\|\{\}\)\.display\|\|sk\)\+owedChip\+_pzChip\+\(typeof gvEndLine==="function"\?gvEndLine\(gvKid,sk\):''\)\+'<\/th>'/.test(grid));
   // live 2026-10-15: the header read only the book that was up — an alternating lane showed one member's end.
   ok("the lane header carries the line for the lane's LAST-ending book (gvLaneEndSk over every member)", /'\+_act\+_oc\+\(typeof gvEndLine==="function"\?gvEndLine\(gvKid,\(typeof gvLaneEndSk==="function"\?gvLaneEndSk\(gvKid,_lc\.members,_upSk\):_upSk\)\):''\)\+_q\+'<\/th>'/.test(grid));
-  ok("columns are re-ordered only when Mom's toggle is on, in memory", /const cols=\(typeof gvEndSortOn==="function"&&gvEndSortOn\(\)\)\?gvEndSortCols\(gvKid,_lnFold\.cols,_lnCols\):_lnFold\.cols;/.test(grid));
-  ok("the toolbar toggle is Mom-only and sits with the other Grid tools, not in the header", /if\(\(momModeActive\|\|adminPinUnlocked\)&&typeof gvEndSortToggle==="function"\) h\+='<button onclick="gvEndSortToggle\(\)"[^\n]*Sort by end date<\/button>'/.test(grid) && grid.indexOf("gvEndSortToggle()") < grid.indexOf('<div class="gv-wrap">'));
+  // COLORDER (2026-11-23): her own column order (gvColPick) wins while one is set; else this same end-date expression — test_col_order.js runs both
+  ok("columns are re-ordered only when Mom's toggle is on, in memory", /const cols=\(typeof gvEndSortOn==="function"&&gvEndSortOn\(\)\)\?gvEndSortCols\(gvKid,_lnFold\.cols,_lnCols\):_lnFold\.cols;/.test(grid)
+    || /const cols=\(typeof gvColPick==="function"\)\?gvColPick\(gvKid,_lnFold\.cols,_lnCols\):\(\(typeof gvEndSortOn==="function"&&gvEndSortOn\(\)\)\?gvEndSortCols\(gvKid,_lnFold\.cols,_lnCols\):_lnFold\.cols\);/.test(grid));
+  // CURRTOOLS (2026-11-11): the toggle is a ⋯ More item now (Curriculum streamline slice 4) — same handler, same Mom gate
+  // CURRSIMPLE (slice 6): in Simple the item shows only while it is on (&&(!_csmS||gvEndSort)); COLORDER (slice 7): its label / on state yield to a custom order
+  ok("the toolbar toggle is Mom-only and sits with the other Grid tools (⋯ More), not in the header", /if\(\(momModeActive\|\|adminPinUnlocked\)&&typeof gvEndSortToggle==="function"(&&\(!_csmS\|\|gvEndSort\))?\) _ctItems\.push\(\{fn:"gvEndSortToggle\(\)"[^\n]*cw\("endSort"\)\)?,on:gvEndSort(&&![^\n]*)?\}\);/.test(grid) && grid.indexOf("gvEndSortToggle()") < grid.indexOf('<div class="gv-wrap">'));
   ok("the line has its own small style and does not inherit the header's uppercase", /\.gv-end\{display:block;font-size:9px;font-weight:700;text-transform:none;letter-spacing:0;white-space:nowrap;margin-top:1px\}/.test(src));
   ok("the toggle is remembered per device under HA_LS, not in currData", /HA_LS\.setItem\("ha_gv_endsort"/.test(code) && !/currData\.[a-zA-Z]+\s*=/.test(code));
   ok("no column width rule changed", /\.gv \.gv-fix\{position:sticky;left:0;z-index:2;background:#fff;width:108px;min-width:108px;max-width:108px/.test(src) && /\.gv \.gv-min\{position:sticky;left:108px;z-index:2;background:#fff;text-align:right;color:var\(--muted\);width:44px;min-width:44px;max-width:44px\}/.test(src));
