@@ -22774,7 +22774,7 @@ function mdCardKidsToday(today,isSchoolDay,bank,dadCtl){   // bank=true: Mom's D
     try{
       const ps=(typeof paceKidStatusCached==="function")?paceKidStatusCached(kid,_ktSig):paceKidStatus(kid);   // KIDSTODAYCACHE: same answer, counted again only when the data changes
       if(ps.subjects){
-        if(ps.behindN>0) chip='<span style="font-size:10px;font-weight:800;padding:1px 8px;border-radius:10px;background:#ef444418;color:#ef4444">'+ps.behindN+' behind'+(ps.behindSubs.length?': '+esc(ps.behindSubs.slice(0,2).join(", ")):'')+'</span>';
+        if(ps.behindN>0) chip=(typeof mvKidChip==="function")?mvKidChip(kid,ps):'';   // 📅 MOVEDTO: "Phonics now ends Jun 2" in amber — was a red "2 behind: …"
         else if(ps.aheadN>0) chip='<span style="font-size:10px;font-weight:800;padding:1px 8px;border-radius:10px;background:#16a34a18;color:#16a34a">On track · '+ps.aheadN+' ahead</span>';
         else chip='<span style="font-size:10px;font-weight:800;padding:1px 8px;border-radius:10px;background:#3b82f618;color:#3b82f6">On track</span>';
       }
@@ -34883,6 +34883,7 @@ function renderCurriculumView(el,headerHtml){
   // 🗂 Roadmap · Scores · Notes live above the Grid (Stage B/D — the Grid IS the curriculum page)
   try{ if(!(typeof gvKid!=="undefined"&&gvKid==="__fam")) el.innerHTML+=planBarHTML((typeof gvKid!=="undefined"&&gvKid)||currViewKid); }catch(e){ console.error("[HA] plan bar",e); }   // 🏡 the Family view has no kid plan bar
   try{ if(typeof pgHTML==="function") el.innerHTML+=pgHTML((typeof gvKid!=="undefined"&&gvKid)||currViewKid); }catch(e){ console.error("[HA] plan goal",e); }   // 🎯 PLANGOAL: one goal date for the whole plan, and the subjects that will run past it
+  try{ if(typeof gmTidyGrid==="function"&&typeof Promise!=="undefined") Promise.resolve().then(function(){ gmTidyGrid(el); }); }catch(e){}   // ✅ GOALMET: right after the Grid below is drawn (before the screen paints), no "behind by" chip on a subject that finishes by its goal
   renderCurrGrid(el);
 }
 
@@ -70045,6 +70046,34 @@ function gvPurgeOrphans(){
 }
 function gvSetKid(k){ gvKid=k; gvEdit=null; gvSelMode=false; gvSel=new Set(); gvSelAnchor=null; gvSelUndo=null; gvScrollTop=0; gvScrollLeft=0; renderAll(); }
 function gvTogglePast(){ gvShowPast=!gvShowPast; gvEdit=null; renderAll(); }
+// MOVEDTO_START — 📅 WHERE IT MOVED TO, NOT "BEHIND" (Andrew 2026-12-16, after 🎯 Stay on track went live: "I thought it was gonna
+// stop saying behind. I thought we decided that it would say, like, where it moved to."). Two places told Mom a subject was
+// "behind" as a status, and one of them in red:
+//   · the Grid, under a column name — "ends Jun 2 · 3 behind" now reads "ends Jun 2 · was May 18": the date it ends now (the
+//     Grid's own live column, GRIDENDLIVE) and the date the plan was laid out to end (pacing.builtThrough). When the end date
+//     has not moved it reads "ends Feb 4 · 3 to make up". Still amber, for exactly the subjects that were amber before
+//     (planPace's count is untouched). The small chip beside the name ("behind by 3", her word list, CURRWORDS) is not changed here.
+//   · Mom's Day ▸ Kids today — the red "2 behind: Math, LA" chip is an amber "Math now ends Jun 2 · LA now ends May 30" (the
+//     first two subjects, "+1 more" after that; a subject whose end date cannot be read says "Math to catch up").
+// Words only: nothing is written, the scheduler and every count are as they were (paceKidStatus, planPace, planOwed). The
+// kids' own catch-up screen, the Mom loop's list and the subject card's settings keep their words (not asked for here).
+// Test: test_moved_to.js.
+function mvKidChip(kid,ps){
+  if(typeof gmKidStatus==="function") ps=gmKidStatus(kid,ps);   // ✅ GOALMET: a subject that finishes by its goal is not listed
+  const n=(ps&&ps.behindN)||0; if(!(n>0)) return "";
+  const labs=((typeof paceData!=="undefined"&&paceData&&paceData.subjects)||{})[kid]||{};
+  const today=(typeof cbTodayISO==="function")?cbTodayISO():"";
+  const parts=((ps&&ps.behindSubs)||[]).slice(0,2).map(function(lab){
+    let iso="";
+    try{ const sk=Object.keys(labs).find(function(k){ return ((labs[k]||{}).label||k)===lab; });
+      if(sk&&typeof gvEndInfo==="function") iso=gvEndInfo(kid,sk).iso||""; }catch(e){ iso=""; }
+    return (iso&&today&&iso>=today)?lab+" now ends "+gvEndFmt(iso):lab+" to catch up";
+  });
+  let text=parts.length?parts.join(" \u00b7 "):n+" to catch up";
+  if(parts.length&&n>parts.length) text+=" \u00b7 +"+(n-parts.length)+" more";
+  return '<span style="font-size:10px;font-weight:800;padding:1px 8px;border-radius:10px;background:#fef3c7;color:#b45309">'+esc(text)+'</span>';
+}
+// MOVEDTO_END
 // GRIDEND_START — 📅 each subject's end date under its Grid column name (her ask 2026-09-27): a small
 // "ends Feb 4" line from pacing.builtThrough (the plan's last date, set when the plan is built), colored
 // by planPace — behind → amber "· 3 behind", ahead → green "· 2 ahead", on track → muted. A paused
@@ -70091,16 +70120,18 @@ function gvEndInfo(kid,sk){
       const iso=(_lv&&_lv>=cbTodayISO())?_lv:String(s.pacing.builtThrough);
       const p=(typeof planPace==="function"&&planPace(kid,sk))||{}; const behind=parseInt(p.behind,10)||0, ahead=parseInt(p.ahead,10)||0;
       let text="ends "+gvEndFmt(iso), color="var(--muted)";
-      if(behind>0){ text+=" · "+behind+" behind"; color="#b45309"; }
+      const _met=(typeof gmMet==="function")&&gmMet(kid,sk);   // ✅ GOALMET: it finishes by its goal — the plain line
+      if(behind>0&&!_met){ const _was=String(s.pacing.builtThrough); text+=(iso>_was)?" · was "+gvEndFmt(_was):" · "+behind+" to make up"; color="#b45309"; }   // 📅 MOVEDTO: where it moved to, not "behind"
       else if(ahead>0){ text+=" · "+ahead+" ahead"; color="#15803d"; }
       r={iso:iso,text:text,color:color,behind:behind,ahead:ahead};
+      if(_met&&behind>0) r.met=true;   // ✅ GOALMET
     }
     _geCache.map[mk]=r; return r;
   }catch(e){ return z; }
 }
 // The one small line under a column name ('' when there is nothing to say). Its own tap does nothing
 // extra — the whole header still opens the subject card as before.
-function gvEndLine(kid,sk){ const r=gvEndInfo(kid,sk); return r.text?'<span class="gv-end" style="color:'+r.color+'">'+esc(r.text)+'</span>'+((typeof gvGoalLine==="function")?gvGoalLine(kid,sk):''):''; }   // 🎯 GRIDGOAL: the goal, on its own small line under "ends"
+function gvEndLine(kid,sk){ const r=gvEndInfo(kid,sk); return r.text?'<span class="gv-end'+(r.met?' gv-met" data-sk="'+esc(sk):'')+'" style="color:'+r.color+'">'+esc(r.text)+'</span>'+((typeof gvGoalLine==="function")?gvGoalLine(kid,sk):''):''; }   // 🎯 GRIDGOAL: the goal, on its own small line under "ends"
 // Earliest-ending column first; columns with no plan date keep their current order at the end.
 // A 🛤 lane column ends when its LAST book ends, so its key is the latest end among its members.
 // The lane HEADER's line follows the same rule (live 2026-10-15: Lincoln's Grammar lane read "ends
@@ -70772,6 +70803,15 @@ function pgSendPlan(kids,date,all){
     }); });
   return out;
 }
+// PLANSENT: would a Send of this date to this scope change nothing? Every kid's plan date is already this date and every
+// subject a Send writes already holds what it would write. A subject she adjusted afterwards (a week or two longer, a date of
+// its own, "No goal") is one a Send leaves alone, so it never makes the button ask again.
+function pgSent(scope,date){
+  try{ if(!_stayIso(date)) return false; const kids=pgKids(scope); if(!kids.length) return false;
+    if(!kids.every(function(k){ return pgPlan(k)===date; })) return false;
+    return pgSendPlan(kids,date).set.every(function(x){ return x.val===x.was; });
+  }catch(e){ return false; }
+}
 // one targeted multi-path update under curriculum (and the same leaves in memory); list = [{t, kid, sk, val}]
 function _pgWrite(list){
   if(!(typeof momHere==="function"&&momHere())||!(list||[]).length) return false;
@@ -70791,6 +70831,7 @@ function pgType(view,val){ pgDraft[view]=_stayIso(val)?String(val):""; pgAsk=nul
 function pgAskSend(view,scope){
   if(!(typeof momHere==="function"&&momHere())) return;
   const d=pgDraft[view]!==undefined?pgDraft[view]:_pgShown(view); if(!_stayIso(d)) return;
+  if(pgSent(scope,d)) return;   // PLANSENT: nothing to send
   pgAsk=(pgAsk&&pgAsk.view===view&&pgAsk.scope===scope)?null:{view:view,scope:scope,date:d,all:false};
   if(typeof renderAll==="function") renderAll();
 }
@@ -70865,8 +70906,12 @@ function pgHTML(view){
     h+='<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-weight:800;color:#0f766e">\u{1F3AF} Stay on track</span>';
     h+='<label style="display:flex;align-items:center;gap:6px;color:#334155">Goal date for '+(fam?'the plan':esc(who)+'\u2019s plan')+' <input type="date" aria-label="Goal date for the plan" value="'+esc(draft)+'" onchange="pgType('+Q(view)+',this.value)" style="padding:4px 6px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:12px;font-family:\'DM Sans\',sans-serif"></label>';
     const dis=ok?'':' disabled', op=ok?'':'opacity:.45;cursor:default;';
-    if(!fam) h+='<button'+dis+' onclick="pgAskSend('+Q(view)+','+Q(view)+')" style="'+btn+op+'border:none;background:#0f766e;color:#fff">Send to '+esc(who)+'\u2019s subjects</button>';
-    if(fam||all.length>1) h+='<button'+dis+' onclick="pgAskSend('+Q(view)+',\'__all\')" style="'+btn+op+'border:1.5px solid #0f766e;background:'+(fam?'#0f766e':'#fff')+';color:'+(fam?'#fff':'#0f766e')+'">Send to every kid</button>';
+    // PLANSENT (Andrew 2026-12-17, the day it shipped: "The send to every kid button, even after it's sent, it still looks like it
+    // needs to be sent again … gray it out if every subject is up to date … if things have been adjusted after that, then it
+    // still shouldn't want to revert that back"): a Send that would change nothing is a grey "✓ Sent …" (pgSent).
+    const sentOne=!fam&&pgSent(view,draft), sentAll=pgSent("__all",draft), grey='border:1.5px solid #e2e8f0;background:#f8fafc;color:#64748b;cursor:default;';
+    if(!fam) h+=sentOne?'<button disabled style="'+btn+grey+'">\u2713 Sent to '+esc(who)+'\u2019s subjects</button>':'<button'+dis+' onclick="pgAskSend('+Q(view)+','+Q(view)+')" style="'+btn+op+'border:none;background:#0f766e;color:#fff">Send to '+esc(who)+'\u2019s subjects</button>';
+    if(fam||all.length>1) h+=sentAll?'<button disabled style="'+btn+grey+'">\u2713 Sent to every kid</button>':'<button'+dis+' onclick="pgAskSend('+Q(view)+',\'__all\')" style="'+btn+op+'border:1.5px solid #0f766e;background:'+(fam?'#0f766e':'#fff')+';color:'+(fam?'#fff':'#0f766e')+'">Send to every kid</button>';
     h+='</div>';
     if(pgAsk&&pgAsk.view===view&&_stayIso(pgAsk.date)){
       const ks=pgKids(pgAsk.scope), p=pgSendPlan(ks,pgAsk.date,!!pgAsk.all);
@@ -70904,6 +70949,52 @@ function pgHTML(view){
   }catch(e){ try{ console.error("[HA] plan goal",e); }catch(_e){} return ""; }
 }
 // PLANGOAL_END
+// GOALMET_START — ✅ A SUBJECT THAT FINISHES BY ITS GOAL IS ON TRACK (Andrew 2026-12-17, the hour the plan's goal date went
+// live and he set the DeWalt family's: "why are things in her curriculum still showing behind one and in red when they're
+// before the goal?"; and the same day: "anything that is set to finish before that goal date is okay! not needed because it
+// has met the goal"). A missed lesson still counted as "behind" against the plan as it was first laid out (planPace,
+// planOwed), even when the subject's live last lesson lands on or before the goal date she set. Now, for a subject WITH a
+// goal whose live end (stayState — the 🎯 Stay on track card's own read) is on or before it:
+//   · the Grid's "ends" line is the plain grey "ends May 21" (no "· was …" / "· N to make up", no amber);
+//   · the small "behind by N" chip beside the column name is taken off (gmTidyGrid, right after the Grid is drawn and before the screen paints: the "ends"
+//     line of such a subject carries the class gv-met, and the chip beside it is removed — renderCurrGrid itself is not edited);
+//   · Mom's Day ▸ Kids today leaves that subject out of the kid's chip (no chip when none are left).
+// A subject with no goal, or one that ends after its goal, reads exactly as before. Words and colour only: every count
+// (planPace, planOwed, paceKidStatus), the kids' own screens and the scheduler are untouched; nothing is written.
+// Test: test_goal_met.js.
+function gmMet(kid,sk){
+  try{ if(typeof stayGoal!=="function"||typeof stayState!=="function"||!stayGoal(kid,sk)) return false;
+    const st=stayState(kid,sk); return !!(st&&st.goal&&st.end&&st.over===0&&st.end<=st.goal); }catch(e){ return false; }
+}
+// Kids today: the kid's status without the subjects that meet their goal → the same shape mvKidChip reads
+function gmKidStatus(kid,ps){
+  try{
+    if(!ps||!(ps.behindN>0)||!(ps.behindSubs||[]).length) return ps;
+    const labs=((typeof paceData!=="undefined"&&paceData&&paceData.subjects)||{})[kid]||{};
+    const keep=ps.behindSubs.filter(function(lab){ const sk=Object.keys(labs).find(function(k){ return ((labs[k]||{}).label||k)===lab; }); return !(sk&&gmMet(kid,sk)); });
+    if(keep.length===ps.behindSubs.length) return ps;
+    return Object.assign({},ps,{behindSubs:keep,behindN:Math.max(0,ps.behindN-(ps.behindSubs.length-keep.length))});
+  }catch(e){ return ps; }
+}
+// the Grid, just drawn: the "behind by N" chip beside a subject that meets its goal comes off (its own chip, or a lane's chip
+// that names that subject). Nothing else in the header is touched.
+function gmTidyGrid(el){
+  try{
+    if(!el||!el.querySelectorAll) return 0; let n=0;
+    const w=(typeof cw==="function")?String(cw("behindBy")):"behind by";
+    const subs=(((typeof currData!=="undefined"&&currData)||{}).subjects||{})[(typeof gvKid!=="undefined"&&gvKid)||""]||{};
+    Array.prototype.forEach.call(el.querySelectorAll(".gv-met"),function(m){
+      const sk=m.getAttribute("data-sk")||"", th=m.parentNode; if(!th) return;
+      const name=String((subs[sk]||{}).display||sk);
+      Array.prototype.slice.call(th.children||[]).forEach(function(c){
+        if(c===m||String(c.tagName).toUpperCase()!=="SPAN") return; const t=String(c.getAttribute("title")||"");
+        if(t.indexOf(w+" ")===0||t.indexOf(name+" is "+w+" ")===0){ th.removeChild(c); n++; }
+      });
+    });
+    return n;
+  }catch(e){ return 0; }
+}
+// GOALMET_END
 // COLORDER_START — ↕ her own column order for the Curriculum grid (Curriculum streamline slice 7,
 //   PLAN_curriculum_streamline_2026-11-10.md §3.3 · §4 row 7 · §5 question 6). Her answer 2026-11-10: "i think alphabetical
 //   order but draggable to be in a customizable order as well" — then "or arrows to change if that's better"; the plan's pick
