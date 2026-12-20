@@ -23288,8 +23288,10 @@ function renderMomsDay(el){
   // 📅 curriculum roadmap — overdue + due this week (Stage B)
   h+=_ss('roadmap','📅 Heads-up');   // STICKYSTACK (RMX step 3: label only — same section id, her saved order is untouched)
   try{ if(typeof tocNoteHTML==="function") h+=tocNoteHTML(); }catch(e){}   // 🗓 TIMEOFFCOST: what a calendar change just moved
+  try{ if(typeof saMomDayHtml==="function") h+=saMomDayHtml(); }catch(e){}   // ➡ STAGEAUTO: stages about to start, just started, or waiting for ➡
   try{ h+=rmWeekHTML(iso); }catch(e){}
   try{ if(typeof stayHomeHTML==="function") h+=stayHomeHTML(); }catch(e){}   // 🎯 STAYONTRACK: subjects past their goal date + the ways back
+  try{ if(typeof paMomDayHtml==="function") h+=paMomDayHtml(); }catch(e){}   // 🧮 PACKAUTO: Numbers 21–100 just started by itself
 
 
   // ── 🛒 Order day — the chosen weekday gathers low/out staples plus
@@ -37354,6 +37356,8 @@ function drillsCompletedCats(kid){
 }
 function checkDrillsGraduation(kid,preDone){
   const pre=new Set(preDone||[]);
+  try{ if(typeof saAfterDrill==="function") saAfterDrill(kid); }catch(e){}   // ➡ STAGEAUTO: the scores are saved — a ready stage with the switch on starts its next stage (never a custom-path kid)
+  try{ if(typeof paAfterDrill==="function") paAfterDrill(kid); }catch(e){}   // 🧮 PACKAUTO: every first number (1–20) is open — Numbers 21–100 starts by itself, once
   drillsCompletedCats(kid).forEach(cat=>{
     if(pre.has(cat)) return;                   // was already complete before this save
     const tid="drills_"+_bookSlug(cat);
@@ -41204,20 +41208,16 @@ function haNbContext(kid){
   try{ if(typeof uwAttach==="function") units=uwAttach(kid,units,tasks,dates); }catch(e){}   // 🧾 UNITWEEK: "This week we will…" on each unit page (ins.week)
   try{ if(typeof ucAttach==="function") units=ucAttach(kid,units,tasks,dates); }catch(e){}   // 📕 UNITCOVER: the unit's cover in the week of its first day (ins.cover)
   try{ if(typeof ukAttach==="function") units=ukAttach(kid,units,tasks,dates); }catch(e){}   // 📗 UNITKEEP: the closing pages in the week of the unit's last day (ins.keep)
+  try{ if(typeof udAttach==="function") udAttach(kid,units); }catch(e){}   // ✋ UNITDO
+  try{ if(typeof ugpAttach==="function") ugpAttach(kid,units); }catch(e){}   // 🎲 UNITGAMEPICK: Mom's adjust for the unit games rides on each unit (ins.games)
   // Recent drill misses per item ("m"/"~" results over the last few sessions) so the notebook's
   // review flag can resurface letters/numbers Julian struggled with this week. Kept separate from
   // the item's lifetime drop_count — this ages out as he recovers.
   let mItems=(mastery[kid]||[]);
   try{
     const kh=(typeof scHistoryFor==="function")?scHistoryFor(masteryData.history,kid):((masteryData.history&&masteryData.history[kid])||{});   // 📚 STUDYCOUNTS: study misses flag too
-    const recentKeys=Object.keys(kh).sort().reverse().slice(0,6); // ~most recent drill sessions
-    const miss={};
-    for(const dk of recentKeys){
-      let its=(kh[dk]&&kh[dk].items)||[];
-      if(!Array.isArray(its)) its=its?Object.values(its):[];
-      for(const it of its){ if(it&&(it.result==="m"||it.result==="~")) miss[it.id]=(miss[it.id]||0)+1; }
-    }
-    mItems=mItems.map(it=>Object.assign({},it,{recentMiss:miss[it.id]||0}));
+    const miss=nbMissSince(kh);   // NBMISSRULE: until right on 3 separate drill days since the last miss (was: the 6 newest drill days)
+    mItems=mItems.map(it=>Object.assign({},it,{recentMiss:nbMissFor(kid,it,miss)}));   // NBMISSRULE: a card still in the games counts too
   }catch(e){}
   // Julian only: Mom's hand-picked slots for THIS week (see nbJuPicks). Absent = pure engine.
   let juPicks=null; try{ if(kid==="julian") juPicks=nbJuPicks(tgtWk); else if(typeof nbPlanKid==="function"&&nbPlanKid(kid)) juPicks=nbJuPicks(tgtWk,kid); }catch(e){}   // 🚜 CBPLAN: a kid whose own notebook has a planner
@@ -41237,7 +41237,7 @@ function haNbContext(kid){
   let nbRec={}; try{ nbRec=ROSTER_DEF.find(k=>k&&k.id===kid)||{}; }catch(e){}
   const nbNm=v=>(typeof v==="string"&&v.trim())||null;
   const nbLv=nbLevelCtx(kid);   // NBLEVEL: ctx.grade + ctx.gradeBand
-  return { nbKidName:cap(kid), kidName:nbNm((((notebookSettings||{})[kid])||{}).notebookName)||nbNm(nbRec.notebookName)||nbNm(nbRec.name), notebookTheme:nbThemeOf(kid), nbLevel:nbLevelOf(kid), nbGrade:nbGradeOf(kid), grade:nbLv.grade, gradeBand:nbLv.gradeBand, spelling:spelling, wordBank:wordBank, cogatBank:cogatBank, quantBank:quantBank, convBank:convBank, scoreCard:((typeof nbScoreCardCtx==="function")?nbScoreCardCtx(kid):null), dailyGrams:dailyGrams, loe:loe, weekData:{dates:dates, tasks:tasks}, weekNum:tgtWk, weekDates:weekDates, juPicks:juPicks, wordCursor:luWordsCursorOf(kid), wordPicks:((((((notebookSettings||{})[kid])||{}).wordPicks)||{})[tgtWk])||null, wordPicksWk:tgtN,   /* 🎛 NBADJUST2: Mom's Advanced adjust pins for the week's sight words */ numberCursor:((((notebookSettings||{})[kid])||{}).numberCursor)||null, letterCursor:((((notebookSettings||{})[kid])||{}).letterCursor)||null, countEmoji:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).count_emoji)||null), letterSounds:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).definitions)||null), masteryItems:mItems, reviewCap:nbReviewCap(kid), countPic:((typeof nbCountPicOf==="function")?nbCountPicOf(kid):null), personal:personal, prevSummary:prevSummary, prevStats:prevStats, pace:pace, coloring:coloring, dotdot:dotdot, symmetry:symmetry, maze:maze, pattern:pattern, dolls:dolls, passage:passage, units:units, subjectLevels:((typeof nbSubLvOf==="function")?nbSubLvOf(kid):null), extraPages:(((notebookSettings||{})[kid])||{}).extraPages||{}, bindingMargin:(notebookSettings||{}).bindingMargin===true, shapeStage:((typeof nbShapeStageCtx==="function")?nbShapeStageCtx(kid):null), mathPlay:((typeof nbMathPlayCtx==="function")?nbMathPlayCtx(kid):null), numStage:((typeof nbNumStageCtx==="function")?nbNumStageCtx(kid):null), followDrills:((typeof nbFollowCtx==="function")?nbFollowCtx(kid,mItems,dates):null), ladders:((typeof nbLadderCtx==="function")?nbLadderCtx(kid):null) }; // KIDNAME_ROSTER
+  return { nbKidName:cap(kid), kidName:nbNm((((notebookSettings||{})[kid])||{}).notebookName)||nbNm(nbRec.notebookName)||nbNm(nbRec.name), notebookTheme:nbThemeOf(kid), nbLevel:nbLevelOf(kid), nbGrade:nbGradeOf(kid), grade:nbLv.grade, gradeBand:nbLv.gradeBand, spelling:spelling, wordBank:wordBank, cogatBank:cogatBank, quantBank:quantBank, convBank:convBank, scoreCard:((typeof nbScoreCardCtx==="function")?nbScoreCardCtx(kid):null), dailyGrams:dailyGrams, loe:loe, weekData:{dates:dates, tasks:tasks}, weekNum:tgtWk, weekDates:weekDates, juPicks:juPicks, wordCursor:luWordsCursorOf(kid), wordPicks:((((((notebookSettings||{})[kid])||{}).wordPicks)||{})[tgtWk])||null, wordPicksWk:tgtN,   /* 🎛 NBADJUST2: Mom's Advanced adjust pins for the week's sight words */ numberCursor:((((notebookSettings||{})[kid])||{}).numberCursor)||null, letterCursor:((((notebookSettings||{})[kid])||{}).letterCursor)||null, countEmoji:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).count_emoji)||null), letterSounds:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).definitions)||null), calendarPath:((typeof nbCalStageCtx==="function")?nbCalStageCtx(kid):null), masteryItems:mItems, reviewCap:nbReviewCap(kid), countPic:((typeof nbCountPicOf==="function")?nbCountPicOf(kid):null), personal:personal, prevSummary:prevSummary, prevStats:prevStats, pace:pace, coloring:coloring, dotdot:dotdot, symmetry:symmetry, maze:maze, pattern:pattern, dolls:dolls, passage:passage, units:units, subjectLevels:((typeof nbSubLvOf==="function")?nbSubLvOf(kid):null), extraPages:(((notebookSettings||{})[kid])||{}).extraPages||{}, bindingMargin:(notebookSettings||{}).bindingMargin===true, shapeStage:((typeof nbShapeStageCtx==="function")?nbShapeStageCtx(kid):null), mathPlay:((typeof nbMathPlayCtx==="function")?nbMathPlayCtx(kid):null), numStage:((typeof nbNumStageCtx==="function")?nbNumStageCtx(kid):null), followDrills:((typeof nbFollowCtx==="function")?nbFollowCtx(kid,mItems,dates):null), ladders:((typeof nbLadderCtx==="function")?nbLadderCtx(kid):null) }; // KIDNAME_ROSTER
 }
 // LU_WORDS_WIRE_START — 🔤 Lucy's Sight Word of the Day keeps its place week to week (notebooks.js LU_WORDS; her go-ahead
 // 2026-11-21 for slice 1 of PLAN_notebook_lucy_2026-11-10.md). The context reads notebookSettings/<kid>/wordCursor; the builder
@@ -48070,6 +48070,7 @@ function utsKidHTML(kid,isMom){
     const ss=(typeof unitStageStatus==="function")?unitStageStatus(u,kid):null;
     if(ss){ inner+='<div style="font-size:11px;color:#374151;margin-top:5px">Stage '+ss.stage+' \u00B7 '+ss.on+' of '+ss.total+' on the ladder'+(ss.learn?' \u00B7 '+ss.learn+' learning':'')+(ss.ready?' \u00B7 <b style="color:#15803d">\u2713 ready to move up</b>':'')+'</div>';
       if(isMom&&ss.ready&&ss.next&&typeof unitStageMoveUp==="function") inner+='<button onclick="unitStageMoveUp(\''+utsJ(u.id)+'\',\''+utsJ(kid)+'\')" style="margin-top:6px;padding:5px 11px;border-radius:9px;border:1.5px solid #86efac;background:#f0fdf4;color:#15803d;font-size:11px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">\u27A1 Start stage '+ss.next.n+'</button>'; }
+    if(ss&&typeof saRowHtml==="function") inner+=saRowHtml(u,kid,isMom);   // ➡ STAGEAUTO: the "by itself" switch (Mom only)
     inner+=utsRungChips(utsRungs(kid,u));
     if(typeof envtKidCardsHtml==="function") inner+=envtKidCardsHtml(u,kid,isMom);   // 📝 ENVTEST: station check-ins (pre / post / 🎓)
     const bits=[]; const ow=utsOwCount(kid,u); const nbDays=utsNbDays(kid,u); const cw=utsClaimsWaiting(kid,u);
@@ -54175,6 +54176,21 @@ function nbMpLinePack(kid,stage,cards){
   }catch(e){ return []; }
 }
 // NB_MP_LINE_WIRE_END
+// NB_CALSTAGE_WIRE_START — 📅 the notebooks' calendar pages follow the kid's real stage on the Calendar Path (Andrew 2026-12-18:
+// "Everything that he's learning in his notebook should be tied to a unit, and the unit should be on … everything should be
+// intertwined"; "With those fixes, could you get all of them started and fixed, please?"). Hands notebooks.js NB_CALSTAGE
+// ctx.calendarPath = {stage,label} for a kid who is on the path (joined on the unit), else null — and then every page prints as
+// before. Read only: writes nothing, ever; nothing runs on load. More: NOTES_notebook_hub_blocks.md § NB_CALSTAGE.
+function nbCalStageCtx(kid){
+  try{
+    const us=(typeof unitStudies!=="undefined"&&unitStudies)||{};
+    for(const id in us){ const u=us[id]; if(!u||!(u.id==="calendar_path"||u.starter==="calendar_path")||!(u.enrolled&&u.enrolled[kid])) continue;
+      const n=Number(((u.kidStage||{})[kid]||{}).stage)||1, sd=(Array.isArray(u.stages)?u.stages:[]).find(s=>s&&Number(s.n)===n)||{};
+      return {stage:n,label:String(sd.label||"")}; }
+  }catch(e){}
+  return null;
+}
+// NB_CALSTAGE_WIRE_END
 // Extra-pages config (Notebook tab) — per-page {on, days:{monday:true,…}}, synced like reviewCap.
 // Missing config = page ON with no day assigned, so defaults match the old always-print behavior.
 function nbXpCfg(kid,key){ const c=(((notebookSettings||{})[kid]||{}).extraPages||{})[key]||{}; return { on:c.on!==false, days:c.days||{} }; }
@@ -55898,6 +55914,7 @@ function nbtBarRender(){
     strip+
     btn(nbtTodayOpen(v)?"📋 Today ▾":"📋 Today ▸","nbtTodayToggle()",nbtTodayOpen(v),true)+   // NBT_TODAY: the list folds with one button
     (typeof nbtFocusBtn==="function"?nbtFocusBtn(v,btn):"")+   // 🔍 NBTFOCUS: Close up / Whole page
+    (typeof singBarBtn==="function"?singBarBtn(v,btn):"")+   // 🎵 SINGALONG: Songs, for a child with a song
     '<span style="flex:1"></span>'+
     btn("◀",fo?"nbtFocusGo(-1)":"nbtGo(-1)")+   // 🔍 NBTFOCUS: in Close up the arrows step through the sections
     '<span style="font-size:12px;font-weight:700;color:#475569;min-width:64px;text-align:center">'+(fo?nbtFocusWhere(v):"")+where+'</span>'+
@@ -57249,6 +57266,198 @@ function nbtDateNow(doc,meta,day,now){
 }
 // NBTDATE_END
 
+// SINGALONG_START — 🎵 Sing along: learning songs a little one sings with a grown-up (Andrew's ask 2026-12-18: "if there's certain
+// songs and learning songs that pre-K age should be doing, that they could be added to the app. So if they're on tablet mode, you
+// could push it and it would play and help the mom sing it as well. Yes, I think the idea would be everything is linked up").
+// Five songs, each one linked to what the child is learning (his rule 2026-12-18: what a kid learns in the notebook comes from a
+// unit that is on for them):
+//   · 🔤 The ABC Song — a child on the Letters Path, stages 1–3 (the letters)
+//   · 🔢 Ten Little Fingers (counting 1–10) — a child on the Math Fluency Path, stages 1–2 (the numbers)
+//   · 🎨 The Color Song — a child on the Colors Path. Each color word is shown in its own color, the app's Colors swatches (his
+//     ask the same day, after listening: "would be really cool if it actually showed those colors")
+//   · 📅 Days of the Week and 🗓 Months of the Year — a child on the Calendar Path (CALENDARPATH, merged 2026-12-18): the days from
+//     stage 1, the months from stage 3 (Months of the year) on — never ahead of the unit. A child who is not on that path yet and
+//     has a Pre-K notebook (its daily page has the day and the month) keeps both, so nothing waits on Mom adding the path
+// Words and tunes: traditional / public domain only. The ABC words are the traditional ones; the others are plain lists (the days,
+// the months, one to ten, the color names) set to an old tune — Twinkle Twinkle Little Star, Oh My Darling Clementine, the old
+// "one little, two little" counting tune (counting, and the months: his "a little hard … maybe there's a better tune" about the first
+// months tune, Mary Had a Little Lamb), Frère Jacques. No recording: the tune plays as soft WebAudio tones
+// (the same way as the 🚂 Train's finish), one note for each bit of a word, and that bit lights up on its note — the grown-up and
+// the child sing the words. No AudioContext → the words light up on the same clock, without sound.
+// WHERE: the tablet notebook's bar gets "🎵 Songs" when the child has at least one song (singBarBtn); a unit's page shows its
+// song(s) to everyone (singUnitHtml). One sheet over the page: pick a song, ▶ Play, 🐢 Slower, ■ Stop.
+// WRITES: nothing — no points, no log, no setting; the speed is this sheet's only. No names in this block.
+// A song: id, title, emoji, tune, unit (a starter unit's id) + minStage / maxStage, cal:true (also the Pre-K notebook's calendar), beat (seconds),
+// tip (for the grown-up), lines. A line is notes "bit:note:beats"; "-bit" carries on the word before it.
+const SING_SONGS=[
+  {id:"abc",emoji:"\u{1F524}",title:"The ABC Song",tune:"Twinkle, Twinkle, Little Star",unit:"letters_path",maxStage:3,beat:0.55,
+   tip:"Point to each letter as you sing it.",lines:[
+    "A:C4:1 B:C4:1 C:G4:1 D:G4:1 E:A4:1 F:A4:1 G:G4:2",
+    "H:F4:1 I:F4:1 J:E4:1 K:E4:1 L:D4:.5 M:D4:.5 N:D4:.5 O:D4:.5 P:C4:2",
+    "Q:G4:1 R:G4:1 S:F4:2 T:E4:1 U:E4:1 V:D4:2",
+    "W:G4:2 X:F4:1 Y:F4:1 and:E4:2 Z:D4:2",
+    "Now:C4:1 I:C4:1 know:G4:1 my:G4:1 A:A4:1 B:A4:1 C\u2019s:G4:2",
+    "Next:F4:1 time:F4:1 won\u2019t:E4:1 you:E4:1 sing:D4:1 with:D4:1 me?:C4:2"]},
+  {id:"count",emoji:"\u{1F522}",title:"Ten Little Fingers",tune:"the old \u201cone little, two little\u201d counting tune",unit:"math_fluency_path",maxStage:2,beat:0.9,
+   tip:"Hold up one more finger for each number.",lines:[
+    "One:C4:.5 lit:C4:.25 -tle:C4:.25 two:C4:.5 lit:C4:.25 -tle:C4:.25 three:E4:.5 lit:G4:.25 -tle:G4:.25 fin:E4:.5 -gers:C4:.5",
+    "Four:D4:.5 lit:D4:.25 -tle:D4:.25 five:D4:.5 lit:D4:.25 -tle:D4:.25 six:B3:.5 lit:D4:.25 -tle:D4:.25 fin:B3:.5 -gers:G3:.5",
+    "Sev:C4:.25 -en:C4:.25 lit:C4:.25 -tle:C4:.25 eight:C4:.5 lit:C4:.25 -tle:C4:.25 nine:E4:.5 lit:G4:.25 -tle:G4:.25 fin:E4:.5 -gers:C4:.5",
+    "Ten:G4:.5 lit:F4:.25 -tle:E4:.25 fin:D4:.5 -gers:D4:.5 on:C4:.5 my:B3:.5 hands!:C4:1"]},
+  {id:"colors",emoji:"\u{1F3A8}",title:"The Color Song",tune:"Fr\u00E8re Jacques (Are You Sleeping?)",unit:"colors_path",maxStage:9,beat:0.55,hues:true,
+   tip:"Find something of each color while you sing.",lines:[
+    "Red:C4:1 and:D4:1 or:E4:1 -ange:C4:1 red:C4:1 and:D4:1 or:E4:1 -ange:C4:1",
+    "Yel:E4:1 -low:F4:1 green:G4:2 yel:E4:1 -low:F4:1 green:G4:2",
+    "Blue:G4:.5 and:A4:.5 pur:G4:.5 -ple:F4:.5 pink:E4:1 brown:C4:1 blue:G4:.5 and:A4:.5 pur:G4:.5 -ple:F4:.5 pink:E4:1 brown:C4:1",
+    "Black:C4:1 white:G3:1 gray:C4:2 black:C4:1 white:G3:1 gray:C4:2"]},
+  {id:"days",emoji:"\u{1F4C5}",title:"Days of the Week",tune:"Oh My Darling, Clementine",unit:"calendar_path",cal:true,beat:0.5,
+   tip:"Clap on today\u2019s day.",lines:[
+    "Sun:C4:.75 -day:C4:.25 Mon:C4:1 -day:G3:1 Tues:E4:.75 -day:E4:.25 Wednes:E4:1 -day:C4:1",
+    "Thurs:C4:.75 -day:E4:.25 Fri:G4:1 -day:G4:1 Sat:F4:.75 -ur:E4:.25 -day:D4:2",
+    "Sun:D4:.75 -day:E4:.25 Mon:F4:1 -day:F4:1 Tues:E4:.75 -day:D4:.25 Wednes:E4:1 -day:C4:1",
+    "Thurs:C4:.75 -day:E4:.25 Fri:D4:1 -day:G3:1 Sat:B3:.75 -ur:D4:.25 -day:C4:3"]},
+  {id:"months",emoji:"\u{1F5D3}\uFE0F",title:"Months of the Year",tune:"the old \u201cone little, two little\u201d counting tune",unit:"calendar_path",minStage:3,cal:true,beat:0.95,
+   tip:"Cheer when you reach this month.",lines:[
+    "Jan:C4:.25 -u:C4:.25 -ar:C4:.25 -y:C4:.25 Feb:C4:.25 -ru:C4:.25 -ar:C4:.25 -y:C4:.25 March:E4:.5 and:G4:.5 A:E4:.5 -pril:C4:.5",
+    "May:D4:.5 June:D4:.5 Ju:D4:.5 -ly:D4:.5 Au:B3:.5 -gust:D4:.5 Sep:B3:.25 -tem:A3:.25 -ber:G3:.5",
+    "Oc:C4:.25 -to:C4:.25 -ber:C4:.5 No:C4:.25 -vem:C4:.25 -ber:C4:.5 and:E4:.5 De:G4:.5 -cem:G4:.5 -ber:E4:.5",
+    "These:G4:.5 are:F4:.25 the:F4:.25 months:E4:.5 of:D4:.25 the:D4:.25 year!:C4:1"]}
+];
+const SING_SLOW=1.45;   // 🐢 Slower: every beat this much longer
+let singState=null;   // {kid, ids:[song id], id, slow, playing, i, seq} — this device only, never saved
+let _singOsc=[];
+// PURE: a note name ("C4", "G3") → its pitch in Hz (A4 = 440)
+function singHz(n){ const m=/^([A-G])(\d)$/.exec(String(n||"")); if(!m) return 0; const st={C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]]+(Number(m[2])-4)*12-9; return Math.round(440*Math.pow(2,st/12)*100)/100; }
+// PURE-ish: the color a word of the Color Song names (the app's own Colors swatches), "" for any other word; and the ink that reads on it
+function singHue(ln,xi){ let a=xi; while(a>0&&ln[a].join) a--; let w=ln[a].s; for(let b=a+1;b<ln.length&&ln[b].join;b++) w+=ln[b].s;
+  try{ const M=(typeof MAST_COLOR_MAP!=="undefined"&&MAST_COLOR_MAP)||{}; return M[w.charAt(0).toUpperCase()+w.slice(1).toLowerCase()]||""; }catch(e){ return ""; } }
+function singInk(hex){ const n=parseInt(String(hex).slice(1),16), l=(0.299*(n>>16&255)+0.587*(n>>8&255)+0.114*(n&255))/255; return l>0.62?"#1f2937":"#ffffff"; }
+function singSong(id){ return SING_SONGS.find(s=>s.id===id)||null; }
+// PURE: a song's lines as notes — {s: the bit shown, n: the note, b: beats, join: carries on the word before}
+function singLines(song){ return ((song&&song.lines)||[]).map(l=>String(l).split(" ").filter(Boolean).map(tok=>{ const p=tok.split(":"), join=p[0].charAt(0)==="-"; return {s:join?p[0].slice(1):p[0],n:p[1],b:Number(p[2])||1,join:join}; })); }
+// PURE: the song on its clock — every note in order with its line, its start t and its length d in seconds
+function singTimes(song,slow){
+  const beat=((song&&song.beat)||0.55)*(slow?SING_SLOW:1); let t=0; const out=[];
+  singLines(song).forEach((ln,li)=>ln.forEach(x=>{ out.push({i:out.length,line:li,s:x.s,n:x.n,join:x.join,t:Math.round(t*1000)/1000,d:Math.round(x.b*beat*1000)/1000}); t+=x.b*beat; }));
+  return out;
+}
+// PURE-ish (reads the units and the notebook, writes nothing): the unit of this kind a child is on, and their stage on it
+function singUnitStage(kid,key){
+  try{ const us=(typeof unitStudies!=="undefined"&&unitStudies)||{};
+    for(const id in us){ const u=us[id]; if(!u||!(u.id===key||u.starter===key)||!(u.enrolled&&u.enrolled[kid])) continue;
+      const ks=(u.kidStage||{})[kid]; return Number(ks&&ks.stage)||1; }
+  }catch(e){}
+  return 0;
+}
+function singCalKid(kid){ try{ return !!kid&&((typeof isPreK==="function"&&isPreK(kid))||(typeof nbPlanKid==="function"&&nbPlanKid(kid))); }catch(e){ return false; } }
+// The songs linked to what this child is learning now (unit songs first, in the list's order)
+function singSongsFor(kid){
+  if(!kid) return [];
+  return SING_SONGS.filter(s=>{ const st=singUnitStage(kid,s.unit); if(st>0) return st>=(s.minStage||1)&&st<=(s.maxStage||99);   // on the unit: its stage decides
+    return !!s.cal&&singCalKid(kid); });   // not on the Calendar Path yet: the Pre-K notebook's own day and month
+}
+function singSongsForUnit(u){ return u?SING_SONGS.filter(s=>s.unit&&(u.id===s.unit||u.starter===s.unit)):[]; }
+// the tablet notebook's bar: "🎵 Songs" only for a child with a song
+function singBarBtn(v,btn){ return (v&&singSongsFor(v.kid).length)?btn("\u{1F3B5} Songs","singOpen('"+v.kid+"')",false,true):""; }
+// a unit's page: its song(s), for anyone looking at the unit
+function singUnitHtml(u){
+  const L=singSongsForUnit(u); if(!L.length) return "";
+  return '<div id="sing-unit" style="background:#fff;border:1.5px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px"><div style="font-size:12px;font-weight:800;color:#1f2937">\u{1F3B5} Sing along</div>'+
+    '<div style="font-size:10.5px;color:var(--muted);line-height:1.45;margin:3px 0 8px">The tune plays and the words light up \u2014 sing it together. It also shows on the tablet notebook (\u{1F3B5} Songs) for a child on these stages.</div>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap">'+L.map(s=>'<button onclick="singOpen(\'\',\''+s.id+'\')" style="padding:8px 14px;border-radius:10px;border:1.5px solid #c4b5fd;background:#f5f3ff;color:#5b21b6;font-size:13px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+s.emoji+' '+s.title+'</button>').join("")+'</div></div>';
+}
+// Open the sheet: a child's songs (kid), or one song by id (a unit's page)
+function singOpen(kid,id){
+  const L=id?[singSong(id)].filter(Boolean):singSongsFor(kid); if(!L.length) return;
+  singStop(true);
+  singState={kid:kid||"",ids:L.map(s=>s.id),id:L[0].id,slow:false,playing:false,i:-1,seq:0};
+  if(!document.getElementById("sing-sheet")){   // one sheet: an open one is used again
+    const ov=document.createElement("div"); ov.id="sing-sheet";
+    ov.style.cssText="position:fixed;inset:0;z-index:10080;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:14px;font-family:'DM Sans',sans-serif;-webkit-user-select:none;user-select:none";
+    ov.setAttribute("onclick","if(event.target===this) singClose()");   // a tap beside the card closes it
+    const card=document.createElement("div"); card.id="sing-card";
+    card.style.cssText="background:#fff;border-radius:18px;max-width:720px;width:100%;max-height:100%;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.3)";
+    ov.appendChild(card); document.body.appendChild(ov);
+  }
+  singDraw(true);
+}
+function singClose(){ singStop(true); singState=null; const ov=document.getElementById("sing-sheet"); if(ov) ov.remove(); }
+function singPick(id){ const st=singState; if(!st||st.ids.indexOf(id)<0||st.id===id) return; singStop(true); st.id=id; singDraw(true); }
+function singSlow(){ const st=singState; if(!st) return; singStop(true); st.slow=!st.slow; singDraw(); }
+// The sheet. A same-song redraw (Play, Stop, Slower) keeps the words' scroll place (keepScroll); another song starts at its top.
+function singDraw(top){
+  const st=singState, card=document.getElementById("sing-card"); if(!st||!card) return;
+  const song=singSong(st.id); if(!song) return;
+  const B="border-radius:12px;font-weight:800;cursor:pointer;font-family:'DM Sans',sans-serif;";
+  let i=0;
+  const words=singLines(song).map((ln,li)=>'<div data-sing-line="'+li+'" style="padding:5px 8px;border-radius:10px;margin:3px 0">'+ln.map((x,xi)=>{ const k=i++, hue=song.hues?singHue(ln,xi):"", last=!(ln[xi+1]&&ln[xi+1].join);
+    return (x.join||!xi?'':' ')+'<span data-sing="'+k+'"'+(hue?' data-sing-hue="1"':'')+' style="'+(hue?'background:'+hue+';color:'+singInk(hue)+';padding:1px '+(last?'9px':'0')+' 1px '+(x.join?'0':'9px')+';border-radius:'+(x.join?'0':'9px')+' '+(last?'9px 9px':'0 0')+' '+(x.join?'0':'9px')+(hue==="#ffffff"?';box-shadow:inset 0 0 0 1.5px #cbd5e1':''):'border-radius:7px;padding:1px 0')+'">'+x.s+'</span>'; }).join("")+'</div>').join("");
+  const html=
+    '<div style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #e2e8f0"><span style="font-size:17px;font-weight:800;color:#0f172a;flex:1">\u{1F3B5} Sing along</span><button onclick="singClose()" style="'+B+'padding:7px 12px;border:1.5px solid #cbd5e1;background:#fff;font-size:14px">\u2715</button></div>'+
+    (st.ids.length>1?'<div style="display:flex;gap:7px;flex-wrap:wrap;padding:10px 16px 0">'+st.ids.map(id=>{ const s=singSong(id), on=id===st.id; return '<button onclick="singPick(\''+id+'\')" style="'+B+'padding:8px 12px;font-size:13px;border:1.5px solid '+(on?'#7c3aed':'#cbd5e1')+';background:'+(on?'#ede9fe':'#fff')+';color:'+(on?'#5b21b6':'#1f2937')+'">'+s.emoji+' '+s.title+'</button>'; }).join("")+'</div>':'')+
+    '<div style="padding:10px 16px 0"><div style="font-size:20px;font-weight:800;color:#5b21b6">'+song.emoji+' '+song.title+'</div><div style="font-size:12px;color:#64748b;margin-top:2px">To the tune of '+song.tune+' \u00B7 '+song.tip+'</div></div>'+
+    '<div id="sing-box" style="flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 12px;font-size:clamp(22px,4.6vw,34px);font-weight:800;line-height:1.5;color:#1f2937;text-align:center">'+words+'</div>'+
+    '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid #e2e8f0">'+
+      '<button id="sing-play" onclick="'+(st.playing?'singStop()':'singPlay()')+'" style="'+B+'padding:12px 22px;font-size:17px;border:none;background:'+(st.playing?'#dc2626':'#7c3aed')+';color:#fff">'+(st.playing?'\u25A0 Stop':'\u25B6 Play')+'</button>'+
+      '<button onclick="singSlow()" style="'+B+'padding:11px 14px;font-size:14px;border:1.5px solid '+(st.slow?'#7c3aed':'#cbd5e1')+';background:'+(st.slow?'#ede9fe':'#fff')+';color:#1f2937">\u{1F422} Slower</button>'+
+      '<span id="sing-note" style="flex:1;min-width:140px;font-size:12px;color:#64748b;line-height:1.4">'+(st.muted?'\u{1F50A} No sound yet \u2014 tap Play again.':'The tune plays \u2014 you sing the words.')+'</span></div>';
+  if(top){ card.innerHTML=html; const b=document.getElementById("sing-box"); if(b) b.scrollTop=0; }
+  else keepScroll("#sing-box",function(){ card.innerHTML=html; });
+  _singPaint(st.playing?st.i:-1);
+}
+// One note on screen without a redraw: its bit of the word lit, its line tinted, the line kept in view
+function _singPaint(i){
+  const box=(typeof document!=="undefined")?document.getElementById("sing-box"):null; if(!box) return;
+  let line=-1;
+  Array.prototype.forEach.call(box.querySelectorAll("[data-sing]"),el=>{ const on=Number(el.getAttribute("data-sing"))===i;
+    if(el.getAttribute("data-sing-hue")) { el.style.outline=on?"5px solid #0f172a":""; el.style.outlineOffset=on?"3px":""; }   // a color word keeps its color; the note shows as a dark ring a little way off (it reads on yellow and on black)
+    else{ el.style.background=on?"#fde047":""; el.style.color=on?"#581c87":""; }
+    if(on) line=Number(el.parentNode.getAttribute("data-sing-line")); });
+  Array.prototype.forEach.call(box.querySelectorAll("[data-sing-line]"),el=>{ const on=Number(el.getAttribute("data-sing-line"))===line; el.style.background=on?"#f5f3ff":"";
+    if(on){ const top=el.offsetTop-box.offsetTop; if(top<box.scrollTop||top+el.offsetHeight>box.scrollTop+box.clientHeight) box.scrollTop=Math.max(0,top-8); } });
+}
+function _singCtx(){
+  try{
+    if(typeof window==="undefined"||!(window.AudioContext||window.webkitAudioContext)) return null;
+    if(typeof bbAudioUnlock==="function") bbAudioUnlock();   // the app's one shared context
+    const ctx=(typeof bbAlarmCtx!=="undefined")?bbAlarmCtx:null; if(!ctx||ctx.state==="closed") return null;
+    if(ctx.state!=="running"){ try{ ctx.resume().catch(function(){}); }catch(e){} }
+    try{ const b=ctx.createBuffer(1,1,22050), src=ctx.createBufferSource(); src.buffer=b; src.connect(ctx.destination); src.start(0); }catch(e){}   // the silent frame that unlocks iPad Safari, inside the Play tap
+    return ctx;
+  }catch(e){ return null; }
+}
+function _singTones(notes){
+  const ctx=_singCtx(); if(!ctx) return false;
+  try{
+    const t0=ctx.currentTime+0.15;
+    notes.forEach(x=>{ const hz=singHz(x.n); if(!hz) return; const o=ctx.createOscillator(), g=ctx.createGain(), a=t0+x.t, end=a+Math.max(0.1,x.d*0.92);
+      o.type="triangle"; o.frequency.value=hz; o.connect(g); g.connect(ctx.destination);
+      g.gain.setValueAtTime(0.001,a); g.gain.exponentialRampToValueAtTime(0.18,a+0.03); g.gain.exponentialRampToValueAtTime(0.001,end);
+      o.start(a); o.stop(end+0.02); _singOsc.push(o); });
+    return true;
+  }catch(e){ return false; }
+}
+// ▶ Play (a tap, so the sound is allowed): the tones on the audio clock, the lights on the same clock
+function singPlay(){
+  const st=singState; if(!st) return; const song=singSong(st.id); if(!song) return;
+  singStop(true);
+  const seq=++st.seq, notes=singTimes(song,st.slow), last=notes[notes.length-1];
+  const alive=()=>singState===st&&st.seq===seq&&st.playing&&!!document.getElementById("sing-sheet");
+  st.playing=true; st.i=-1; st.tones=_singTones(notes);
+  let ctx=null; try{ ctx=(typeof bbAlarmCtx!=="undefined")?bbAlarmCtx:null; }catch(e){}
+  st.muted=!!(st.tones&&ctx&&ctx.state!=="running");
+  notes.forEach(x=>setTimeout(()=>{ if(!alive()) return; st.i=x.i; _singPaint(x.i); },Math.round((x.t+0.15)*1000)));
+  setTimeout(()=>{ if(!alive()) return; st.playing=false; st.i=-1; st.muted=false; singDraw(); },Math.round((last.t+last.d+0.4)*1000));
+  setTimeout(()=>{ if(!alive()) return; const m=!!(st.tones&&ctx&&ctx.state!=="running"); if(m!==st.muted){ st.muted=m; const el=document.getElementById("sing-note"); if(el) el.textContent=m?"\u{1F50A} No sound yet \u2014 tap Play again.":"The tune plays \u2014 you sing the words."; } },700);   // a resume that lands late
+  singDraw();
+}
+function singStop(quiet){
+  _singOsc.forEach(o=>{ try{ o.stop(); }catch(e){} }); _singOsc=[];
+  const st=singState; if(!st) return; st.seq++; const was=st.playing; st.playing=false; st.i=-1;
+  if(!quiet&&was) singDraw();
+}
+// SINGALONG_END
+
 // ── Add a book: rasterize every page locally, upload the JPEGs, write metadata ──
 async function wbAddBook(input){
   const f=input&&input.files&&input.files[0]; if(!f) return;
@@ -57778,6 +57987,35 @@ function haBuildUnitInsight(kid,u){
     activities.push(uapSpec(u,a,kid,cd)); });   // UNITACTPG: the same spec the Units tab's 🖨 Print hands notebooks.js
   return { unitId:u.id,title:u.title,emoji:u.emoji||"📘",days:nbUnitDays(kid,u.id),learning,learned,next:next.slice(0,6),extras,extrasTitle,activity:activities[0]||null,activities };
 }
+// UNITDO_START — ✋ the hands-on box in a unit's notebook block: Mom's adjust (Andrew's ask 2026-12-18: the notebook should use a
+// unit in a way "that is different than, say, drills"; and "the builder picks … but mom can go in and adjust"). notebooks.js UNITDO
+// prints one small box in each unit block on the shared "Unit Studies" page — draw and label, sort into groups, compare two, tell it
+// back, teach someone — and picks which one itself, a different one each week. Here Mom can pin one kind for a unit, or turn the box
+// off for it: notebookSettings/<kid>/unitDo/<unitId> = a kind's name or "off"; nothing stored = the builder picks. One targeted
+// write, Mom only, never in ?dryrun=1. The notebook reads it as ins.doBox (udAttach, one line in haNbContext). Nothing else changes.
+const UD_PICKS=[["","Builder picks (changes each week)"],["draw","✏️ Draw and label"],["sort","🗂️ Sort into groups"],["compare","🔍 Compare two"],["tell","🧠 Tell it back"],["teach","🏠 Teach someone"],["off","No box"]];
+function nbUnitDo(kid,unitId){ const v=((((notebookSettings||{})[kid]||{}).unitDo||{})[unitId])||""; return UD_PICKS.some(p=>p[0]===v)?v:""; }
+function nbUnitDoSet(kid,unitId,val){
+  if(!momHere()) return;
+  val=UD_PICKS.some(p=>p[0]===val)?val:"";
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  if(!notebookSettings[kid].unitDo) notebookSettings[kid].unitDo={};
+  const all=notebookSettings[kid].unitDo;
+  if(val) all[unitId]=val; else delete all[unitId];
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()){ const r=db.ref("notebookSettings/"+kid+"/unitDo/"+unitId); if(val) r.set(val); else r.remove(); } }catch(e){}
+}
+function udAttach(kid,units){ (units||[]).forEach(ins=>{ if(!ins||!ins.unitId) return; const v=nbUnitDo(kid,ins.unitId); if(v) ins.doBox=v; }); return units; }
+// the row on the unit's card in the Notebook tab (Mom only). The pick shows in the menu itself, so nothing is redrawn on a change.
+function udPickRowHTML(kid,u){
+  const esc=v=>String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+  const cur=nbUnitDo(kid,u.id);
+  return '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#f0fdfa;border:1.5px solid #99f6e4;border-radius:10px;padding:8px 11px;margin-bottom:8px">'+
+    '<span style="flex:1;min-width:150px;font-size:11px;font-weight:700;color:#115e59">✋ Hands-on box <span style="font-weight:600;color:var(--muted)">— one small thing to do with this unit\'s cards, when units share a page</span></span>'+
+    '<select onchange="nbUnitDoSet(\''+esc(kid)+'\',\''+esc(u.id)+'\',this.value)" style="padding:5px 8px;border-radius:8px;border:1.5px solid var(--border);background:#fff;color:#1f2937;font-size:11px;font-weight:700;font-family:\'DM Sans\',sans-serif">'+
+    UD_PICKS.map(p=>'<option value="'+p[0]+'"'+(p[0]===cur?' selected':'')+'>'+p[1]+'</option>').join("")+'</select></div>';
+}
+// UNITDO_END
 // UNITWEEK_START — 🧾 "This week we will…" on the kids' weekly unit notebook page (PLAN_unit_sheet_2026-11-19.md §4.1, §5 row 1;
 // her "Yes, build it" 2026-11-19 after seeing the picture). A beta mom's ask: the sheet that goes with a unit should gather
 // the things — the books, video clips, activities — "for in their notebooks". The insert read only one deck of cards; this block
@@ -58245,7 +58483,77 @@ function upPrint(uid){
 // Notebook tab shows a status card per enrolled unit — but only for units set to go to the
 // notebook (nbInsert !== false). A unit shelved from notebooks (Units tab toggle off) drops
 // off the Notebook tab too, matching haNbContext's insert filter.
+// UNITGAMEPICK_START — 🎲 Mom's adjust for the paper games in the notebook's unit blocks (Andrew 2026-12-18: "the builder picks
+// games, but mom can go in and adjust"). notebooks.js UNITGAME puts one small game (the word search first) in each unit's block and
+// picks it itself, a different kind week by week. Here, on the Notebook tab above the kid's unit cards, Mom can: switch every game
+// off for this kid · switch one unit's game off · untick a kind of game so the builder never picks it for this kid. Only what she
+// switched OFF is stored — nothing stored = the builder picks, as before:
+//   notebookSettings/<kid>/unitGames/off            = true
+//   notebookSettings/<kid>/unitGames/units/<unitId> = "off"
+//   notebookSettings/<kid>/unitGames/kinds/<kind>   = "off"
+// ONE targeted set/remove per tap, Mom only, never in ?dryrun=1. The notebook reads it from each unit it is handed (ins.games, set by
+// ugpAttach: one line in haNbContext; the context's own return line is pinned by older tests' fixtures, so it is left alone).
+// It changes the next notebook built; nothing printed changes. A NEW GAME adds its line to UGP_KINDS (the name its kind has in
+// notebooks.js) and Mom gets its switch.
+const UGP_KINDS=[["list","🔎 Word search with a word list","find the words printed beside the grid"],
+  ["pics","🔎 Word search with pictures","name each picture first, then find the word"],
+  ["clues","🔎 Word search with clues","3rd grade and up: work out each clue, then find the word"]];
+function _ugpId(v){ return typeof v==="string"&&!!v&&!/[.#$\[\]\/]/.test(v); }   // safe as one database key
+function nbUnitGames(kid){ const g=((notebookSettings||{})[kid]||{}).unitGames; return (g&&typeof g==="object")?g:{}; }
+function ugpAllOn(kid){ return nbUnitGames(kid).off!==true; }
+function ugpUnitOn(kid,unitId){ const u=nbUnitGames(kid).units; return !(u&&typeof u==="object"&&u[unitId]==="off"); }
+function ugpKindOn(kid,kind){ const k=nbUnitGames(kid).kinds; return !(k&&typeof k==="object"&&k[kind]==="off"); }
+// what the notebook builder is handed: a plain copy, or null when nothing is switched off
+function nbUnitGamesCtx(kid){ const g=nbUnitGames(kid), out={}; if(g.off===true) out.off=true;
+  ["units","kinds"].forEach(f=>{ const m=g[f]; if(!m||typeof m!=="object") return; const o={}; Object.keys(m).forEach(k=>{ if(m[k]==="off") o[k]="off"; }); if(Object.keys(o).length) out[f]=o; });
+  return Object.keys(out).length?out:null; }
+function ugpAttach(kid,units){ const g=nbUnitGamesCtx(kid); if(g) (units||[]).forEach(ins=>{ if(ins&&typeof ins==="object") ins.games=g; }); return units; }
+// the one writer. what: "all" · "unit" · "kind"; a tap flips that one switch.
+function ugpToggle(kid,what,key){
+  if(!momHere()||!_ugpId(kid)) return;
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  const ns=notebookSettings[kid]; if(!ns.unitGames||typeof ns.unitGames!=="object") ns.unitGames={};
+  const g=ns.unitGames; let sub, off;
+  if(what==="all"){ off=ugpAllOn(kid); if(off) g.off=true; else delete g.off; sub="off"; }
+  else if(what==="unit"||what==="kind"){
+    if(!_ugpId(key)) return; if(what==="kind"&&!UGP_KINDS.some(k=>k[0]===key)) return;
+    const f=what==="unit"?"units":"kinds"; off=what==="unit"?ugpUnitOn(kid,key):ugpKindOn(kid,key);
+    if(!g[f]||typeof g[f]!=="object") g[f]={};
+    if(off) g[f][key]="off"; else delete g[f][key];
+    sub=f+"/"+key; }
+  else return;
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()){ const r=db.ref("notebookSettings/"+kid+"/unitGames/"+sub); if(off) r.set(what==="all"?true:"off"); else r.remove(); } }catch(e){}
+  // the same view redrawn: the page keeps its place
+  if(typeof tab!=="undefined"&&tab==="notebook"){ const el=document.getElementById("content"); if(el) keepScroll("#ugp-card",()=>renderNotebook(el)); }
+}
+// the card on the Notebook tab, above the kid's unit cards (Mom only; a kid with no notebook units → nothing)
+function ugpCardHtml(kid){
+  if(!momHere()||!_ugpId(kid)) return "";
+  const units=((typeof haKidUnits==="function")?haKidUnits(kid):[]).filter(u=>u&&_ugpId(u.id)&&u.nbInsert!==false&&(typeof _unitCharDeck!=="function"||_unitCharDeck(u)));
+  if(!units.length) return "";
+  const esc=v=>String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  const all=ugpAllOn(kid);
+  const sw=(on,click,dim)=>'<button '+(dim?'disabled ':'')+'onclick="'+click+'" title="'+(on?'On — tap to turn off':'Off — tap to turn on')+'" style="width:34px;height:20px;border-radius:20px;border:none;background:'+(on?'#16a34a':'#d1d5db')+';position:relative;cursor:'+(dim?'default':'pointer')+';flex-shrink:0;padding:0"><span style="position:absolute;top:2px;'+(on?'right:2px':'left:2px')+';width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25)"></span></button>';
+  const row=(on,click,label,hint)=>'<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--border);'+(all?'':'opacity:.5')+'">'+sw(on,click,!all)+
+    '<span style="flex:1;font-size:12px;line-height:1.35;color:#1f2937"><b>'+label+'</b>'+(hint?' <span style="color:var(--muted);font-size:11px">— '+hint+'</span>':'')+'</span></div>';
+  const hd=t=>'<div style="font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#3730a3;margin:10px 0 3px">'+t+'</div>';
+  const uRows=units.map(u=>row(ugpUnitOn(kid,u.id),"ugpToggle('"+esc(kid)+"','unit','"+esc(u.id)+"')",(u.emoji||"📘")+" "+esc(u.title||"Unit"),"")).join("");
+  const kRows=UGP_KINDS.map(k=>row(ugpKindOn(kid,k[0]),"ugpToggle('"+esc(kid)+"','kind','"+k[0]+"')",k[1],k[2])).join("");
+  const noKind=all&&!UGP_KINDS.some(k=>ugpKindOn(kid,k[0]));
+  return '<div id="ugp-card" style="margin-top:16px;background:#eef2ff;border:1.5px solid #c7d2fe;border-radius:14px;padding:12px 14px">'+
+    '<div style="display:flex;align-items:center;gap:10px;margin-bottom:2px">'+sw(all,"ugpToggle('"+esc(kid)+"','all')",false)+
+      '<div style="font-size:12px;font-weight:800;color:#3730a3">🎲 Unit games <span style="font-weight:700;font-size:9.5px;letter-spacing:.04em;background:#c7d2fe;color:#3730a3;padding:1px 7px;border-radius:20px;vertical-align:middle;margin-left:4px">MOM</span></div></div>'+
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45">'+(all?'The notebook puts one small paper game in each unit’s part of the Unit Studies page, made from cards already learned in the drills and this week’s cards. It picks the game and changes it week by week. Switch off what you don’t want. A change shows in the next notebook you print.':'Games are off for this notebook. Turn the switch on and the builder picks them again.')+'</div>'+
+    hd("Which units get a game")+uRows+
+    hd("Which games the builder may pick")+kRows+
+    (noKind?'<div style="font-size:10.5px;color:#b91c1c;margin-top:6px">Every kind is off, so no game prints.</div>':'')+
+  '</div>';
+}
+// UNITGAMEPICK_END
 function renderUnitPages(kid){ const units=haKidUnits(kid).filter(u=>u&&u.nbInsert!==false); let out=""; units.forEach(u=>{ out+=_renderUnitCard(kid,u); }); return out; }
+// UGMORE: Mom's adjust (UNITGAMEPICK, above) gets a switch for each of the two new games — notebooks.js UGMORE, kinds "cross" and "riddle" (2026-12-20)
+UGP_KINDS.push(["cross","🧩 Mini crossword","3rd grade and up: clues from the card stories, no word bank"],["riddle","❓ Riddle cards","3rd grade and up: \"Which card am I?\" with a line to write the name"]);   // UGMORE
 function _renderUnitCard(kid,u){
   const esc=v=>String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
   const cd=_unitCharDeck(u); if(!cd||!cd.cards) return "";
@@ -58276,6 +58584,7 @@ function _renderUnitCard(kid,u){
       '<span style="flex:1;min-width:150px;font-size:11px;font-weight:700;color:#9a3412">📌 Do these pages on <span style="font-weight:600;color:var(--muted)">'+(nOn?'— that day gets a reminder':'— no day set, they just print')+'</span></span>'+
       '<span style="display:inline-flex;gap:4px">'+chips+'</span>'+
     '</div>';
+    if(typeof udPickRowHTML==="function") h+=udPickRowHTML(kid,u);   // ✋ UNITDO
   }
   try{ const _nd=unitPlanNudges(u,kid); if(_nd.length){ h+='<div style="margin:4px 0 8px">'+_unitNudgeChipsFor(kid,_nd,true)+'</div>'; } }catch(e){}  // U6 nudges (this unit only)
   // U7: the assigned project, what it's worth, and the kid's one-tap claim. Also surfaces a
@@ -58731,6 +59040,12 @@ const STARTER_HOWTO={
   "Letter Sounds":{main:"He says the letter's SOUND, not its name, then flip to check the sound and picture word. Short vowels: /a/ apple, /e/ egg, /i/ insect, /o/ octopus, /u/ umbrella.",kid:"What sound does it make?"},
   "Letter Teams":{main:"These letters make a sound together. Show the team; they say its sound \u2014 every sound, in order (ou: /ow/, /ō/, /o͞o/\u2026), not the letter names \u2014 then flip to check. Teams with the same sound (ai, ay) come together.",kid:"These letters make a sound together. What sound?"},   // LETTERTEAMS
   "Word Families":{main:"Read the ending together (\u201c-at says at\u201d). Then they read each word: the first sound, then the ending \u2014 c, at, cat. Point to each word. Stuck? Say the first sound and let them finish.",kid:"Read the family, then read every word!"},   // WORDFAMILIES
+  "Color Mixing":{main:"Point to each color and name it together, then ask what the two make. They say it, then flip to check. Try it for real first with paint, crayons or colored water \u2014 seeing it happen is the lesson.",kid:"What do these two colors make?"},   // COLORSPATH
+  "Calendar":{main:"Read the question out loud; they answer out loud, then flip to check. Sing the days or the months together first \u2014 the song is how the order sticks. Point to a real calendar when you can.",kid:"Listen, say the answer, then flip!"},   // CALENDARPATH
+  "Animal Homes":{main:"Name the animal together, then ask where it lives. They say it, then flip to check. Talk about why it lives there: what it eats, where it sleeps. Books, the zoo and the back yard all count.",kid:"Where does this animal live?"},   // ANIMALSPATH
+  "Animal Groups":{main:"Ask what kind of animal it is, then flip to check. Look for the clue together: fur, feathers, fins, scales, wet skin or six legs. A whale is a mammal: it breathes air and its babies drink milk.",kid:"What kind of animal is this?"},   // ANIMALSPATH
+  "Coins":{main:"Put real coins on the table. Name the coin together and look at it: its color, its size, its edge (a dime and a quarter have ridges) and its picture. Then they name the card.",kid:"Which coin is this?"},   // MONEYPATH
+  "Money":{main:"Read the question out loud and count with real coins when you can. They say the answer, then flip to check. Counting coins: start with the biggest coin and count on.",kid:"Listen, say the answer, then flip!"},   // MONEYPATH
   "Shapes":{main:"He names the shape. Straight sides? Tap each side together to count them. Solid shapes: can you hold one like a ball or a box?",kid:"Name the shape! Count its sides."},
   // 🌍 GEOPATH (PLAN_geography_path §5.2 Stage 1 How-to; the other three in the same voice)
   "Continents":{main:"Show the shape; they say the continent. Point to the little globe: \u201cthat\u2019s where it is.\u201d Two at a time, no backs.",kid:"What continent is this?"},
@@ -59400,7 +59715,9 @@ function _wrRespells(kid,u){ const d=(u&&Array.isArray(u.decks))?u.decks.find(x=
 // Data-driven rows: geoAdoptSpec (GEOADOPT, 2026-11-16) and usAdoptSpec (USHIST, 2026-11-17, newDeckStyle).
 // More: NOTES_app_blocks.md § UNITATTACH.
 const UA_ATTACH={ math_fluency_path:{ lucy:{stage:6,fill:true}, ellis:{stage:7,fill:true}, lincoln:{stage:8,fill:true,strayOk:true}, julian:{stage:2,fill:false} },
-  letters_path:{ julian:{stage:1,fill:true} }, shapes_path:{ julian:{stage:2,fill:true} } };
+  letters_path:{ julian:{stage:1,fill:true} }, shapes_path:{ julian:{stage:2,fill:true} },
+  colors_path:{ julian:{stage:3,fill:true,backs:true,newDeckStyle:true} },   // COLORSPATH (Andrew 2026-12-18: he knows the color names) · COLORSMIXFIRST (his yes 2026-12-18, after the research answer: he starts at Mixing, not Light & dark — white and black bring light and dark along; backs + newDeckStyle so his new Color Mixing deck flips to its answers)
+  animals_path:{ julian:{stage:2,fill:true} } };   // ANIMALSPATH (2026-12-18: he has all 17 animal names as cards → More animals)
 function uaSpec(u,kid){ if(!u) return null; const t=(typeof HA_IS_HOWE==="undefined"||HA_IS_HOWE)&&(UA_ATTACH[u.id]||UA_ATTACH[u.starter]); return (t&&t[kid])||(typeof geoAdoptSpec==="function"?geoAdoptSpec(u,kid):null)||(typeof usAdoptSpec==="function"?usAdoptSpec(u,kid):null); }   // 🏛🌐 GEOADOPT · 📜 USHIST: data-driven rows, no kid named · UAHOWE: UA_ATTACH = the Howe kids' rows, read only in the Howe family (her "Yes, fix it" 2026-12-03)
 function uaHooked(u,kid){ return !!(u&&((u.enrolled||{})[kid]||(u.kidStage||{})[kid])); }
 function uaLocked(u,kid){ return !!(uaSpec(u,kid)&&!uaHooked(u,kid)); }
@@ -59534,6 +59851,180 @@ function _syDecks(){ const cards=[]; let o=0;
   SY_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(([nm,def])=>cards.push({name:nm,def,family:fam,stage:st.n,order:++o}))));
   return [{ key:"Syllables", mode:"flip", introCap:2, groupBy:"family", cards }]; }
 // SYLLABLES_END
+// COLORSPATH_START — 🎨 Colors Path: what comes after a child knows the color names (Andrew's ask 2026-12-18: "I feel like Julian
+// pretty much knows all his colors now … maybe that is what colors make each color. I guess a little bit of color theory type
+// stuff"; his "Yes, please start making the colors a path"). Until now Colors was one flat list of 11 names with nowhere to go.
+// Three stages: 1 Color names (the same 11 names the Colors deck always had), 2 Light & dark (light blue / dark blue …), 3 Mixing
+// (red + yellow makes orange; white makes a color lighter, black makes it darker). Stages 1 and 2 are the "Colors" deck (flash:
+// the child names the swatch); stage 3 is its own "Color Mixing" flip deck — two swatches on the front, what they make on the
+// back — so the app never shows the answer before the child says it. COLP_HEX is each light / dark swatch (the 11 names keep
+// MAST_COLOR_MAP's). More: NOTES_app_blocks.md § COLORSPATH.
+const COLP_HEX={"Light blue":"#93c5fd","Dark blue":"#1e3a8a","Light green":"#86efac","Dark green":"#166534","Light purple":"#c4b5fd","Dark purple":"#4c1d95","Light gray":"#d1d5db","Dark gray":"#4b5563"};
+const COLP_STAGES=[
+  {n:1,label:"Color names",deck:"Colors",fams:[["Red, blue, yellow & green",["Red","Blue","Yellow","Green"]],["Orange, purple, pink & brown",["Orange","Purple","Pink","Brown"]],
+    ["Black, white & gray",["Black","White","Gray"]]]},
+  {n:2,label:"Light & dark",deck:"Colors",fams:[["Blue: light & dark",["Light blue","Dark blue"]],["Green: light & dark",["Light green","Dark green"]],
+    ["Purple: light & dark",["Light purple","Dark purple"]],["Gray: light & dark",["Light gray","Dark gray"]]]},
+  {n:3,label:"Mixing",deck:"Color Mixing",fams:[["Two colors make a new one",[["Red + Yellow","Orange"],["Yellow + Blue","Green"],["Red + Blue","Purple"]]],
+    ["White makes it lighter",[["Red + White","Pink"],["Blue + White","Light blue"],["Black + White","Gray"]]],
+    ["Black makes it darker",[["Blue + Black","Dark blue"],["Green + Black","Dark green"]]]]}];
+function _colpDecks(){ const col=[], mix=[]; let o=0;
+  COLP_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(c=>{
+    if(Array.isArray(c)) mix.push({name:c[0],def:c[1],family:fam,stage:st.n,order:++o}); else col.push({name:c,family:fam,stage:st.n,order:++o}); })));
+  return [{ key:"Colors", mode:"flash", introCap:2, groupBy:"family", cards:col },{ key:"Color Mixing", mode:"flip", introCap:2, groupBy:"family", cards:mix }]; }
+// A color name's swatch color: the 11 names from MAST_COLOR_MAP, the light / dark ones from COLP_HEX. "" for any other word.
+function colpHex(name){ const n=String(name||""); return (typeof MAST_COLOR_MAP!=="undefined"&&MAST_COLOR_MAP[n])||COLP_HEX[n]||""; }
+function _colpDot(name,px){ const h=colpHex(name); if(!h) return "";
+  return '<div style="width:'+px+'px;height:'+px+'px;border-radius:50%;flex-shrink:0;background:'+h+';border:3px solid '+(name==="White"?"#9ca3af":"rgba(0,0,0,0.1)")+'"></div>'; }
+// [first color, second color, what they make] for a mixing card's name, or null
+function colpMix(name){ for(const st of COLP_STAGES) for(const f of st.fams) for(const c of f[1]) if(Array.isArray(c)&&c[0]===String(name||"")){ const p=c[0].split(" + "); return [p[0],p[1],c[1]]; }
+  return null; }
+// The drill's big card for a mixing card: the two swatches with a plus between them (never what they make — that is the back).
+function colpMixVis(prompt){ const m=colpMix(prompt); if(!m) return null;
+  return '<div style="display:flex;align-items:center;justify-content:center;gap:18px">'+_colpDot(m[0],150)+'<span style="font-size:72px;font-weight:800;color:#475569;line-height:1">+</span>'+_colpDot(m[1],150)+'</div>'; }
+// The back of a mixing card: the color they make, as a swatch with its name. "" for any other card (the caller keeps its own back).
+function colpMixBack(prompt){ const m=colpMix(prompt); if(!m) return "";
+  return '<div style="display:flex;flex-direction:column;align-items:center;gap:10px">'+_colpDot(m[2],120)+'<span>'+m[2]+'</span></div>'; }
+// COLORSPATH_END
+// CALENDARPATH_START — 📅 Calendar Path: days, months, seasons and date skills as a unit with a drill (Andrew's rule 2026-12-18:
+// "Everything that he's learning in his notebook should be tied to a unit, and the unit should be on … everything should be
+// intertwined"; his "calendar path you can kind of look at too the difference between Lucy's and Julian's, and then those should
+// be linked up as well to Lucy's notebook"). Until now the notebooks' calendar pages (Julian's Days & Seasons and This Month,
+// Lucy's Months of the Year and This Month) came from no unit and had no drill. Seven stages, youngest first: 1 Days of the week,
+// 2 The four seasons, 3 Months of the year, 4 What comes before, 5 Months & seasons, 6 Days in a month & month numbers,
+// 7 Short names. One "Calendar" flip deck — the question on the front, the answer on the back, so the app never shows the answer
+// before the child says it. The notebooks read the deck's learning cards (notebooks.js NB_CALPATH) and print the questions only.
+// More: NOTES_app_blocks.md § CALENDARPATH.
+const CALP_DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const CALP_MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const CALP_SEASONS=[["Winter",[11,0,1]],["Spring",[2,3,4]],["Summer",[5,6,7]],["Fall",[8,9,10]]];   // the notebooks' seasons (notebooks.js SEASONS)
+const CALP_MDAYS=["31","28 (29 in a leap year)","31","30","31","30","31","31","30","31","30","31"];
+const CALP_STAGES=(()=>{ const D=CALP_DAYS, M=CALP_MONTHS, S=CALP_SEASONS.map(s=>s[0]);
+  const next=(L,w)=>L.map((x,i)=>["What "+w+" comes after "+x+"?",L[(i+1)%L.length]]), prev=(L,w)=>L.map((x,i)=>["What "+w+" comes before "+x+"?",L[(i+L.length-1)%L.length]]);
+  const seasonOf=i=>CALP_SEASONS.find(s=>s[1].indexOf(i)>=0)[0];
+  return [
+  {n:1,label:"Days of the week",fams:[["The seven days",[["Say the days of the week",D.join(", ")],["How many days are in a week?","7"]]],["What day comes next",next(D,"day")]]},
+  {n:2,label:"The four seasons",fams:[["The four seasons",[["Say the four seasons",S.join(", ")],["How many seasons are in a year?","4"]]],["What season comes next",next(S,"season")],
+    ["Season clues",[["Which season is the coldest?","Winter"],["Which season is the hottest?","Summer"],["In which season do the leaves change color and drop?","Fall"],["In which season do new flowers start to grow?","Spring"]]]]},
+  {n:3,label:"Months of the year",fams:[["The twelve months",[["Say the months of the year",M.join(", ")],["How many months are in a year?","12"],["What is the first month of the year?","January"],["What is the last month of the year?","December"]]],
+    ["What month comes next",next(M,"month")]]},
+  {n:4,label:"What comes before",fams:[["The day before",prev(D,"day")],["The month before",prev(M,"month")]]},
+  {n:5,label:"Months & seasons",fams:[["Which season is it",M.map((m,i)=>["Which season is "+m+" in?",seasonOf(i)])],
+    ["Months of each season",CALP_SEASONS.map(s=>["Name the three "+s[0].toLowerCase()+" months",s[1].map(i=>M[i]).join(", ")])],
+    ["Counting time",[["How many days are in a year?","365 (366 in a leap year)"],["How many weeks are in a year?","52"],["Which two days are the weekend?","Saturday and Sunday"]]]]},
+  {n:6,label:"Days in a month & month numbers",fams:[["How many days",M.map((m,i)=>["How many days are in "+m+"?",CALP_MDAYS[i]])],
+    ["Month numbers",M.map((m,i)=>["Which month is month number "+(i+1)+"?",m])]]},
+  {n:7,label:"Short names",fams:[["Short names for days",D.map(d=>["Which day is "+d.slice(0,3)+" short for?",d])],
+    ["Short names for months",M.filter(m=>m.length>3).map(m=>["Which month is "+m.slice(0,3)+" short for?",m])]]}]; })();
+function _calpDecks(){ const cards=[]; let o=0;
+  CALP_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(([nm,def])=>cards.push({name:nm,def,family:fam,stage:st.n,order:++o}))));
+  return [{ key:"Calendar", mode:"flip", introCap:2, groupBy:"family", cards }]; }
+// CALENDARPATH_END
+// ANIMALSPATH_START — 🐾 Animals Path: the Animal of the Day grows into a path (Andrew's ask 2026-12-18: "I do like the animal of
+// the day continuing to grow, and I mean that could continue all the way up until like middle school, where you even go as far as
+// like the different species or the different families or any of that. So that could be a really deep study"). Until now Animals
+// was one flat list of 17 names with nowhere to go, and no unit behind the notebook's animal of the day (his rule 2026-12-18:
+// everything a kid learns in the notebook comes from a unit that is on and feeds the drill). The first four stages:
+// 1 Animal names (the same 17 the Animals list always had), 2 More animals (farm, water, bugs, jungle) — both the "Animals" deck
+// (flash: the child names the picture) — then 3 Where animals live ("Animal Homes") and 4 Animal groups ("Animal Groups"), two
+// flip decks: the animal and a question on the front, the answer on the back, so the app never shows the answer before the child
+// says it. A home or group card only asks about an animal from stages 1–2. ANP_PIC = the stage-2 animals' pictures (the 17 keep
+// MAST_ANIMAL_EMOJI's); every card's picture rides the unit's own visuals. Later stages (what animals eat, life cycles, backbone
+// or not, classification, families, species) are planned, not built. More: NOTES_app_blocks.md § ANIMALSPATH.
+const ANP_PIC={Cow:"\u{1F42E}",Pig:"\u{1F437}",Sheep:"\u{1F411}",Chicken:"\u{1F414}",Duck:"\u{1F986}",Fish:"\u{1F41F}",Frog:"\u{1F438}",Dolphin:"\u{1F42C}",Octopus:"\u{1F419}",Crab:"\u{1F980}",Butterfly:"\u{1F98B}",Bee:"\u{1F41D}",Ant:"\u{1F41C}",Monkey:"\u{1F435}",Snake:"\u{1F40D}",Parrot:"\u{1F99C}"};
+const ANP_STAGES=[
+  {n:1,label:"Animal names",deck:"Animals",fams:[["At home & on the farm",["Dog","Cat","Rabbit","Horse"]],["Big wild animals",["Lion","Tiger","Elephant","Giraffe","Zebra"]],
+    ["Forest animals",["Bear","Fox","Owl","Deer"]],["Water & ice animals",["Penguin","Turtle","Whale","Shark"]]]},
+  {n:2,label:"More animals",deck:"Animals",fams:[["Farm animals",["Cow","Pig","Sheep","Chicken","Duck"]],["Water animals",["Fish","Frog","Dolphin","Octopus","Crab"]],
+    ["Bugs",["Butterfly","Bee","Ant"]],["Jungle animals",["Monkey","Snake","Parrot"]]]},
+  {n:3,label:"Where animals live",deck:"Animal Homes",fams:[
+    ["Farm or forest?",[["Cow","Farm"],["Bear","Forest"],["Pig","Farm"],["Fox","Forest"],["Horse","Farm"],["Owl","Forest"],["Sheep","Farm"],["Deer","Forest"],["Chicken","Farm"]]],
+    ["Grassland or ocean?",[["Whale","Ocean"],["Lion","Grassland"],["Shark","Ocean"],["Zebra","Grassland"],["Dolphin","Ocean"],["Giraffe","Grassland"],["Octopus","Ocean"],["Elephant","Grassland"],["Crab","Ocean"]]],
+    ["Jungle or pond?",[["Monkey","Jungle"],["Frog","Pond"],["Parrot","Jungle"],["Duck","Pond"],["Tiger","Jungle"]]]]},
+  {n:4,label:"Animal groups",deck:"Animal Groups",fams:[
+    ["The six groups",[["Mammal","Has fur or hair. Babies drink milk from their mother."],["Bird","Has feathers, wings and a beak. Lays eggs."],["Fish","Lives in water. Has fins, and gills to breathe."],
+      ["Reptile","Has dry, scaly skin. Most lay eggs on land."],["Amphibian","Starts life in water, then can live on land. Smooth, wet skin."],["Insect","Has six legs and three body parts."]],"what"],
+    ["Mammal or bird?",[["Dog","Mammal"],["Owl","Bird"],["Elephant","Mammal"],["Penguin","Bird"],["Whale","Mammal"],["Duck","Bird"]]],
+    ["Fish, reptile or amphibian?",[["Shark","Fish"],["Turtle","Reptile"],["Frog","Amphibian"],["Snake","Reptile"]]],
+    ["All six groups",[["Butterfly","Insect"],["Cow","Mammal"],["Bee","Insect"],["Parrot","Bird"],["Ant","Insect"],["Dolphin","Mammal"]]]]},
+  // ANIMALSPATH stage 5 (Andrew 2026-12-18, on "should dinosaurs join the path?": "Yeah, I think dinosaurs can join the deck and
+  // then they can be merged into Julian's"): the "Dinosaurs" deck (flash) — the two built-in names and the seven Julian's deck grew.
+  // A kid who already has them all on the ladder never starts this stage (STAGEDONE skips it). Only T-Rex and Brachiosaurus
+  // have a built-in picture; the others show the name until a picture is added on the unit card (a kid's own pictures stay).
+  {n:5,label:"Dinosaurs",deck:"Dinosaurs",fams:[["Meat eaters",["T-Rex","Velociraptor","Spinosaurus"]],["Plant eaters",["Brachiosaurus","Triceratops","Stegosaurus","Ankylosaurus","Parasaurolophus"]],
+    ["A flying reptile",["Pteranodon"]]]}];
+// An animal's picture: the 17 from MAST_ANIMAL_EMOJI, the stage-2 ones from ANP_PIC. "" for any other word.
+function anpPic(name){ const n=String(name||""); return ANP_PIC[n]||(typeof MAST_ANIMAL_EMOJI!=="undefined"&&MAST_ANIMAL_EMOJI[n])||""; }
+function _anpA(w){ return (/^[aeiou]/i.test(w)?"an ":"a ")+String(w).toLowerCase(); }
+// A home / group card's name is its question. [deck, name, back, the animal on the front ("" for a "What is a mammal?" card — a
+// family marked "what" asks what each group is; Fish is a group there and an animal in stage 2)]
+function _anpQ(st,c,what){ const an=(!what&&anpPic(c[0]))?c[0]:"";
+  return [st.deck, st.n===3?"Where does "+_anpA(c[0])+" live?":(an?"What kind of animal is "+_anpA(c[0])+"?":"What is "+_anpA(c[0])+"?"), c[1], an]; }
+function _anpDecks(){ const D={}, out=[]; let o=0;
+  ANP_STAGES.forEach(st=>{ if(!D[st.deck]){ D[st.deck]={ key:st.deck, mode:(st.deck==="Animals"||st.deck==="Dinosaurs")?"flash":"flip", introCap:2, groupBy:"family", cards:[] }; out.push(D[st.deck]); }
+    st.fams.forEach(([fam,cs,what])=>cs.forEach(c=>{ if(Array.isArray(c)){ const q=_anpQ(st,c,what); D[st.deck].cards.push({name:q[1],def:q[2],family:fam,stage:st.n,order:++o}); } else D[st.deck].cards.push({name:c,family:fam,stage:st.n,order:++o}); })); });
+  return out; }
+// The unit's own pictures: each stage-2 animal, and the animal a home / group card asks about (never its home or group).
+function _anpVisuals(){ const V={};
+  ANP_STAGES.forEach(st=>st.fams.forEach(f=>f[1].forEach(c=>{ if(Array.isArray(c)){ const q=_anpQ(st,c,f[2]); if(q[3]) V[q[0]+"_"+q[1]]=anpPic(q[3]); } else if(ANP_PIC[c]) V[st.deck+"_"+c]=ANP_PIC[c]; })));
+  return V; }
+// ANIMALSPATH_END
+// MONEYPATH_START — 🪙 Money Path: coins as a unit with a drill (Andrew's ask 2026-12-18, after comparing the notebooks with
+// homeschool morning menus: "if today was like the 5th, then they used pennies to make that. And then because it was 5, they used
+// a nickel. So it taught money by using the date … you could even do it for how many days are in a year"; his rule the same day:
+// everything a kid learns in the notebook comes from a unit that is on and feeds the drill). Until now the app had no coins
+// anywhere for the younger kids. Six stages: 1 Coin names (the "Coins" deck, flash: the child names the drawn coin), then the
+// "Money" flip deck — 2 What each coin is worth, 3 Trading up (5 pennies make a nickel), 4 Counting coins together, 5 Quarters &
+// the dollar, 6 Dollars & cents. A Money card has a question on the front (with its coins drawn, never their total) and the
+// answer on the back, so the app never shows the answer before the child says it. Every total is added up by the code from the
+// card's own coins (monCents). monCoin draws a coin: its color, its size next to the others, a ridged edge on the dime and the
+// quarter, and a simple picture — never a number. notebooks.js keeps the same drawing (NB_MONEYPATH mnCoin; test_money_path.js
+// holds the two together) for the "date in coins" page. More: NOTES_app_blocks.md § MONEYPATH.
+const MON_COINS={Penny:{c:1,d:79,fill:"#c98a56",edge:"#8a5a2b",ink:"#7a4a1e"},Nickel:{c:5,d:87,fill:"#cfd4da",edge:"#7b838d",ink:"#5b6470"},
+  Dime:{c:10,d:74,fill:"#d9dde2",edge:"#7b838d",ink:"#5b6470",ridged:true},Quarter:{c:25,d:100,fill:"#cfd4da",edge:"#7b838d",ink:"#5b6470",ridged:true}};
+const MON_ART={Penny:'<path d="M33 30H67V52Q67 69 50 77Q33 69 33 52Z" fill="none" stroke-width="4" stroke-linejoin="round"/><path d="M33 41H67M44 41V72M56 41V72" fill="none" stroke-width="3"/>',
+  Nickel:'<path d="M38 46A12 10 0 0 1 62 46Z" stroke="none"/><path d="M28 56L50 45L72 56Z" stroke="none"/><path d="M26 71H74M33 58V68M44 58V68M56 58V68M67 58V68" fill="none" stroke-width="4" stroke-linecap="round"/>',
+  Dime:'<path d="M50 20Q59 31 54 39Q50 42 46 39Q41 31 50 20Z" stroke="none"/><path d="M43 43H57L54 49H46Z" stroke="none"/><path d="M50 49V78M36 72Q29 54 38 38M64 72Q71 54 62 38" fill="none" stroke-width="4" stroke-linecap="round"/>',
+  Quarter:'<circle cx="50" cy="33" r="6" stroke="none"/><ellipse cx="50" cy="53" rx="7" ry="14" stroke="none"/><path d="M44 45Q28 28 13 39Q24 43 25 52Q34 49 44 57Z" stroke="none"/><path d="M56 45Q72 28 87 39Q76 43 75 52Q66 49 56 57Z" stroke="none"/><path d="M44 66H56L50 79Z" stroke="none"/>'};
+// One coin, drawn. px = how wide a QUARTER is at this size; every coin keeps its real size next to the others. "" for any other word.
+function monCoin(name,px){ const k=MON_COINS[String(name||"")]; if(!k) return ""; const w=Math.round((px||100)*k.d/100);
+  return '<svg width="'+w+'" height="'+w+'" viewBox="0 0 100 100" style="flex-shrink:0;display:block" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="'+k.fill+'" stroke="'+k.edge+'" stroke-width="4"'+(k.ridged?' stroke-dasharray="2.2 2.2"':'')+'/>'+
+    (k.ridged?'<circle cx="50" cy="50" r="44" fill="'+k.fill+'"/>':'')+'<circle cx="50" cy="50" r="40" fill="none" stroke="'+k.edge+'" stroke-width="1.5" opacity="0.55"/><g fill="'+k.ink+'" stroke="'+k.ink+'">'+MON_ART[name]+'</g></svg>'; }
+function monCents(coins){ return (coins||[]).reduce((t,c)=>t+((MON_COINS[c]||{}).c||0),0); }
+function monAmt(c){ return c<100?c+"\u00A2":"$"+Math.floor(c/100)+"."+("0"+c%100).slice(-2); }
+// ["Dime","Nickel","Penny","Penny"] → "1 dime, 1 nickel and 2 pennies"
+function monSay(coins){ const n={}, out=[]; (coins||[]).forEach(c=>{ n[c]=(n[c]||0)+1; });
+  ["Quarter","Dime","Nickel","Penny"].forEach(c=>{ if(n[c]) out.push(n[c]+" "+(n[c]===1?c.toLowerCase():c==="Penny"?"pennies":c.toLowerCase()+"s")); });
+  return out.length>1?out.slice(0,-1).join(", ")+" and "+out[out.length-1]:(out[0]||""); }
+const _monRun=s=>[].concat(...s.split(" ").map(p=>Array(parseInt(p,10)).fill({Q:"Quarter",D:"Dime",N:"Nickel",P:"Penny"}[p.slice(-1)])));   // "1D 2P" → Dime, Penny, Penny
+const _monCount=runs=>runs.map(r=>{ const cs=_monRun(r); return ["How much is "+monSay(cs)+"?",monAmt(monCents(cs)),cs]; });
+const _monAn=c=>(c==="Nickel"||c==="Dime"||c==="Quarter"||c==="Penny")?"a "+c.toLowerCase():c;
+// A stage's families: [family, cards]. A Coins card is a name; a Money card is [question, answer, the coins drawn on its front].
+const MON_STAGES=[
+  {n:1,label:"Coin names",deck:"Coins",fams:[["Penny & nickel",["Penny","Nickel"]],["Dime & quarter",["Dime","Quarter"]]]},
+  {n:2,label:"What each coin is worth",deck:"Money",fams:[["How much is it worth",Object.keys(MON_COINS).map(c=>["How much is "+_monAn(c)+" worth?",monAmt(MON_COINS[c].c),[c]])],
+    ["Which coin is it",Object.keys(MON_COINS).map(c=>["Which coin is worth "+MON_COINS[c].c+(MON_COINS[c].c===1?" cent?":" cents?"),c,[]])]]},
+  {n:3,label:"Trading up",deck:"Money",fams:[["Pennies for a bigger coin",[["How many pennies make a nickel?","5",["Nickel"]],["How many pennies make a dime?","10",["Dime"]],["How many pennies make a quarter?","25",["Quarter"]]]],
+    ["Nickels and dimes",[["How many nickels make a dime?","2",["Dime"]],["How many nickels make a quarter?","5",["Quarter"]],["Two dimes and how many nickels make a quarter?","1",["Quarter"]]]]]},
+  {n:4,label:"Counting coins together",deck:"Money",fams:[["Nickels and pennies",_monCount(["1N 1P","1N 3P","2N","2N 2P","3N"])],
+    ["Dimes and pennies",_monCount(["1D 2P","1D 4P","2D","2D 3P","3D 1P"])],["Dimes, nickels and pennies",_monCount(["1D 1N","1D 1N 2P","1D 2N","2D 1N","2D 1N 4P"])]]},
+  {n:5,label:"Quarters & the dollar",deck:"Money",fams:[["Counting with quarters",_monCount(["1Q 1P","1Q 1N","1Q 1D","2Q","1Q 1D 1N","3Q"])],
+    ["Making a dollar",[["How many cents are in a dollar?","100",[]],["How many quarters make a dollar?","4",["Quarter"]],["How many dimes make a dollar?","10",["Dime"]],["How many nickels make a dollar?","20",["Nickel"]],["How many pennies make a dollar?","100",["Penny"]]]]]},
+  {n:6,label:"Dollars & cents",deck:"Money",fams:[["Dollars and cents",[["How many cents is 1 dollar and 25 cents?","125\u00A2",[]],["How many cents is 2 dollars and 10 cents?","210\u00A2",[]],["How many cents is 3 dollars and 52 cents?","352\u00A2",[]],["How many dollars and cents is 365 cents?","3 dollars and 65 cents",[]]]],
+    ["Writing money",[["How do you write 1 dollar and 25 cents?","$1.25",[]],["How do you write 2 dollars and 10 cents?","$2.10",[]],["How do you write 3 dollars and 5 cents?","$3.05",[]],["How do you write 75 cents with a dollar sign?","$0.75",[]]]],
+    ["More than a dollar in coins",_monCount(["5Q","4Q 1D","4Q 1N 2P","6Q"])]]}];
+function _monDecks(){ const D={Coins:{ key:"Coins", mode:"flash", introCap:2, groupBy:"family", cards:[] },Money:{ key:"Money", mode:"flip", introCap:2, groupBy:"family", cards:[] }}; let o=0;
+  MON_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(c=>{ if(Array.isArray(c)) D.Money.cards.push({name:c[0],def:c[1],family:fam,stage:st.n,order:++o}); else D.Coins.cards.push({name:c,family:fam,stage:st.n,order:++o}); })));
+  return [D.Coins,D.Money]; }
+// The coins drawn on a card's front: the coin itself for a Coins card, a Money card's own coins ([] = a question with no picture).
+// null for any other card.
+function monPic(name){ const n=String(name||""); if(MON_COINS[n]) return [n];
+  for(const st of MON_STAGES) for(const f of st.fams) for(const c of f[1]) if(Array.isArray(c)&&c[0]===n) return c[2];
+  return null; }
+// The drill's big card: the card's coins in a row (never their total — that is the back). "" when the card has no picture.
+function monVis(prompt,px){ const cs=monPic(prompt); if(!cs||!cs.length) return ""; const q=px||(cs.length===1?200:cs.length<=3?120:cs.length<=6?92:70);
+  return '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:'+(cs.length===1?0:10)+'px;max-width:100%">'+cs.map(c=>monCoin(c,q)).join("")+'</div>'; }
+// MONEYPATH_END
 const STARTER_UNITS={
   math_fluency_path:()=>({ id:"math_fluency_path", starter:"math_fluency_path", starterVer:1,
     title:"Math Fluency Path", emoji:"\u{1F9EE}", nbInsert:false,   // facts drill, no notebook pages
@@ -59558,6 +60049,26 @@ const STARTER_UNITS={
     desc:"Word families — an ending that rhymes (-at: cat, hat, sat) — in Beyond the Page’s reading order: short a and i, short o, e and u, more short families (-ack, -ick), double letters and -ng / -nk, then silent-e and vowel-team families. Its own path, so it runs alongside the Letters Path or on its own. Each card shows the ending and its words; the kid reads every word.",
     stages:WF_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_wfDecks() }),
+  colors_path:()=>({ id:"colors_path", starter:"colors_path", starterVer:1,   // 🎨 COLORSPATH
+    title:"Colors Path", emoji:"\u{1F3A8}", nbInsert:false,   // drills; the notebook's color of the day reads the Colors deck
+    desc:"The color names first, then light and dark (light blue, dark blue), then mixing \u2014 red and yellow make orange, white makes a color lighter, black makes it darker. Two new cards at a time. A mixing card shows two colors; the child says what they make, then flips to check. Best with real paint, crayons or colored water alongside.",
+    stages:COLP_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+    decks:_colpDecks() }),
+  calendar_path:()=>({ id:"calendar_path", starter:"calendar_path", starterVer:1,   // 📅 CALENDARPATH
+    title:"Calendar Path", emoji:"\u{1F4C5}", nbInsert:false,   // drills; the notebooks' calendar pages print this deck's learning questions
+    desc:"The days of the week first, then the four seasons, the months of the year, what comes before, which months are in each season, how many days each month has and its number (March is month 3), then the short names (Mon, Jan). Two new cards at a time: read the question, the child answers out loud, then flip to check. Little ones start at the days; a child who knows the days and months can join further along. The notebook\u2019s calendar page prints the questions being learned.",
+    stages:CALP_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+    decks:_calpDecks() }),
+  animals_path:()=>({ id:"animals_path", starter:"animals_path", starterVer:2,   // 🐾 ANIMALSPATH · 2 = stage 5, Dinosaurs (＋ Add the new stages)
+    title:"Animals Path", emoji:"\u{1F43E}", nbInsert:false,   // drills; the notebook's animal of the day reads the Animals deck
+    desc:"Animal names first, then more animals \u2014 farm, water, bugs and jungle. Then where animals live (farm, forest, grassland, ocean, jungle, pond) and the animal groups (mammal, bird, fish, reptile, amphibian, insect). Two new cards at a time. A home or group card shows the animal and asks a question; the child says the answer, then flips to check. Then dinosaurs. More stages are coming, up to classification, families and species.",
+    stages:ANP_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+    decks:_anpDecks(), visuals:_anpVisuals() }),
+  money_path:()=>({ id:"money_path", starter:"money_path", starterVer:1,   // 🪙 MONEYPATH
+    title:"Money Path", emoji:"\u{1FA99}", nbInsert:false,   // drills; the notebook's "date in coins" page uses the coins this deck has reached
+    desc:"Coin names first (penny, nickel, dime, quarter), then what each coin is worth, trading up (5 pennies make a nickel), counting coins together, quarters and the dollar, then dollars and cents ($3.52). Two new cards at a time. A card shows drawn coins or a question; the child says the answer, then flips to check. Best with real coins on the table. The notebook\u2019s \u201cdate in coins\u201d page asks for each day\u2019s date in coins, using only the coins this path has reached.",
+    stages:MON_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+    decks:_monDecks() }),
   geography_path:fam=>geoUnitRecord(fam&&fam.home),   // 🌍 GEOPATH: with the other paths on the Add card; the record is built in the GEOPATH block below · STARTERUP: a family's own home when it catches up
   us_path:fam=>usUnitRecord(fam),   // 🇺🇸 USPATH: with the paths; the cards come from us.js (a shell for the Add card until it loads; null for STARTERUP until then)
   blends_path:()=>({ id:"blends_path", starter:"blends_path", starterVer:1,   // 🧱 BLENDS
@@ -60902,6 +61413,29 @@ function unitStageEnroll(){
   _ustDone(f.unitId,f.kid,rec);
 }
 // Where a kid stands in their current stage: total / on the ladder / learning, and the family they're on.
+// STAGEDONE_START — ✓ a stage the kid has already done is skipped (Andrew 2026-12-18, on Julian's own Dinosaurs deck joining the
+// Animals Path: "that would be one of those things where a path could be started in when a mom makes a custom thing. So when it
+// would get to where that would start, it would show that it's already done and bypass it"). Until now ➡ always went to the very
+// next stage, so a kid who already had every card of it (a deck Mom made first, a stage begun early) started a stage with
+// nothing to learn and sat there until the next ➡. Now "next" is the first later stage that is NOT already done; the stages
+// passed over are named on the kid's row ("✓ already done — skipped"). Done = every card of the stage is the kid's own card and
+// on the ladder (not still learning, not parked) — the same bar as "✓ ready to move up", on all of its cards. A card's name is
+// matched without regard to capitals (Julian's "triceratops"). Every later stage done → no ➡ at all. Reads only: nothing here
+// writes, and a skipped stage is never started, so no card, setting or list entry is written for it. A kid on a custom path
+// (kidStage.route) keeps the path's own rule, and so does a side stage begun early. More: NOTES_app_blocks.md § STAGEDONE.
+function sdoneIs(u,kid,n,items){
+  const cards=_ustCards(u,n).filter(c=>!(((u.decks||[]).find(d=>d&&d.key===c._dk))||{}).bankOnly); if(!cards.length) return false;
+  const k=(d,p)=>d+"\u0001"+String(p==null?"":p).trim().toLowerCase(), by={};
+  (items||[]).forEach(i=>{ if(!i) return; const key=k(i.subject,i.prompt), on=i.status!=="introduction"&&i.status!=="parked"; if(by[key]!==true) by[key]=on; });
+  return cards.every(c=>by[k(c._dk,c.name)]===true); }
+// {next, skipped}: the first stage after `from` that is not already done, and the done stages passed over on the way ([] = none).
+function sdoneNext(u,kid,from,items){
+  const later=_ustStagesWithCards(u).filter(s=>s.n>from), skipped=[];
+  for(const s of later){ if(sdoneIs(u,kid,s.n,items)) skipped.push(s); else return {next:s,skipped}; }
+  return {next:null,skipped}; }
+function sdoneRowHtml(st,esc){ const L=(st&&st.skipped)||[]; if(!L.length) return "";
+  return '<div style="font-size:11px;color:#15803d;font-weight:700;margin-top:4px">\u2713 Already done, so '+(L.length>1?'these are':'it is')+' skipped: '+L.map(s=>'Stage '+Number(s.n)+' \u00b7 '+esc(s.label||"")).join(", ")+'</div>'; }
+// STAGEDONE_END
 function unitStageStatus(u,kid){
   const ks=((u.kidStage||{})[kid])||null; if(!ks) return null;
   const items=Array.isArray(masteryData[kid])?masteryData[kid]:Object.values(masteryData[kid]||{});
@@ -60911,9 +61445,12 @@ function unitStageStatus(u,kid){
   let next=_ustStagesWithCards(u).find(s=>s.n>ks.stage)||null;
   if(typeof rbNextOnTrack==="function") next=rbNextOnTrack(u,ks,next,kid);   // ✎ ROUTEBUILD: a kid with a custom path — ➡ goes to the next piece on the first track (no route → unchanged)
   if(typeof geoxNext==="function") next=geoxNext(u,ks,next,kid);   // 🗽 GEOEXTRA: after an early side stage, ➡ goes back to the path
+  let _sdk=null; if(typeof sdoneNext==="function"&&next&&!(ks.route&&typeof ks.route==="object")){ const _sd=sdoneNext(u,kid,ks.stage,items); if(_sd.skipped.length&&next.n===_sd.skipped[0].n){ next=_sd.next; _sdk=_sd.skipped; } }   // ✓ STAGEDONE: when ➡ would go to the very next stage and the kid has already done it, it is passed over (a kid with a custom path keeps the path's own rule)
   const side=(typeof geoxSide==="function")?geoxSide(u,ks,next,kid):null;   // 🗽 GEOEXTRA: a stage Mom may start early (stage.openFrom)
   const sd=_ustStageDef(u,ks.stage)||{}, need=(sd.readyAt>0&&sd.readyAt<cards.length)?sd.readyAt:cards.length;   // LETTERS_PATH: readyAt (20 of 26 little letters)
-  return {stage:ks.stage,total:cards.length,on,learn,fam,need,ready:cards.length>0&&on>=need,next,side};
+  const _ret={stage:ks.stage,total:cards.length,on,learn,fam,need,ready:cards.length>0&&on>=need,next,side};
+  if(_sdk) _ret.skipped=_sdk;   // ✓ STAGEDONE: only when a stage was passed over
+  return _ret;
 }
 function unitStageMoveUp(unitId,kid,book,toN){
   if(!momHere()) return; const u=unitStudies[unitId]; if(!u) return; const st=unitStageStatus(u,kid); if(!st) return;
@@ -61030,6 +61567,7 @@ function _unitStageRowsHtml(u,roster){
       if(typeof routeBuildRowHtml==="function") h+=routeBuildRowHtml(u,k,esc,btn);   // ✎ ROUTEBUILD: a custom path's lines (Mom, Dad's link) + Mom's builder ("" for a kid, every other unit)
       h+=_umbHtml(u,k,ks,st.next,sel,btn,esc,subjName);   // UNITMOVEBOOK: "Which book?"
       h+=unitNextBookHtml(u,k,btn,esc,subjName);   // UNITNEXTBOOK: finished the book → the next level's book, one tap
+      if(typeof sdoneRowHtml==="function") h+=sdoneRowHtml(st,esc);   // ✓ STAGEDONE: the stages passed over because the kid has already done them
       if(typeof mastCountEmoji==="function"&&(u.decks||[]).some(d=>d&&d.key==="Counting")){ const ce=mastCountEmoji(k);
         h+='<div style="display:flex;align-items:center;gap:3px;flex-wrap:wrap;margin-top:5px"><span style="font-size:10.5px;color:var(--muted);font-weight:700;margin-right:4px">Counts</span>';
         MAST_COUNT_PICS.forEach(p=>{ const on=p[0]===ce; h+='<button title="'+p[1]+'" onclick="mastSetCountEmoji(\''+esc(k)+'\',\''+p[0]+'\')" style="width:28px;height:28px;padding:0;border-radius:8px;border:1.5px solid '+(on?'#2d6a4f':'transparent')+';background:'+(on?'#f2faf5':'transparent')+';font-size:16px;cursor:pointer;line-height:1">'+p[0]+'</button>'; });
@@ -61093,7 +61631,7 @@ const NS_SURFACE_FORMS={ drill:["say"], notebook:["make","place","explain"], gam
 const NS_STRAND_FORMS={ count:["say","place","choose","order","speed"], howmany:["say","make","match","speed"], quicklook:["say","make","match","sort"],
   numerals:["say","make","place","choose","match","order","speed"], compare:["say","place","choose","sort"],
   partwhole:["say","make","explain","match","sort","speed"], placevalue:["say","make","place","explain","match","speed"],
-  facts:["say","make","place","choose","match","speed"], fractions:["say","place","match"], beyond:["say","match","speed"], measure:["say","match"] };
+  facts:["say","make","place","choose","match","speed"], fractions:["say","place","match"], beyond:["say","make","place","explain","match","speed"], measure:["say","make","match"] };   // NB_MP_BEYOND (2026-12-18): the notebook forms, so the stage 8 squares / primes / powers / signs / units cards reach the Math play page
 const NS_AREAS={
   number:{ unit:"math_fluency_path", label:"Numbers",
     // The path's decks and families (code: _mfpEarlyDecks, _mfpCards; the live copy holds the same names, read 2026-11-30).
@@ -61276,8 +61814,12 @@ function nsRowSkillsHtml(u,k,esc){
 const MFP_NUM100_LABEL="Numbers 21–100";
 function _mfpNum100Cards(){
   const out=[], add=(n,fam)=>out.push({name:String(n),family:fam});
-  for(let t=30;t<=100;t+=10) add(t,"Tens 30–100");
-  for(let d=20;d<=90;d+=10){ const fam=(d+1)+"–"+(d+9); for(let n=d+1;n<=d+9;n++) add(n,fam); }
+  // NUM100ORDER — counting order: 21 … 29, 30, 31 … 100 (Dad's pick 2026-12-18, "Grow the drill to meet the paper": "his drill
+  // should be linked to his numbers. So whatever numbers he has, he should have a unit that also becomes a drill"). Live that
+  // morning a Pre-K paper was on 22–25 and the drill stopped at 20; with the tens first (the 2026-11-30 order) the paper's
+  // numbers would still have waited behind 30, 40 … 100. Now the next drill cards ARE the paper's next numbers. Same 80 names
+  // and the same families, only the order. A kid who already added the pack keeps the order already saved in the Numbers bank.
+  for(let d=20;d<=90;d+=10){ const fam=(d+1)+"–"+(d+9); for(let n=d+1;n<=d+9;n++) add(n,fam); add(d+10,"Tens 30–100"); }
   return out;
 }
 function mfpNum100On(u){ return !!(u&&(u.id==="math_fluency_path"||u.starter==="math_fluency_path")); }
@@ -61320,7 +61862,7 @@ function mfpNum100Add(unitId,kid){
   if(!mfpNum100On(u)||!((u.kidStage||{})[kid])) return;   // a kid on the path, any stage
   const S=mfpNum100Status(kid); if(!S.missing.length) return;
   const ks=u.kidStage[kid], sl=((typeof _ustStageDef==="function"&&_ustStageDef(u,ks.stage))||{}).label||("Stage "+ks.stage);
-  if(typeof confirm==="function"&&!confirm("Add "+MFP_NUM100_LABEL+" for "+cap(kid)+"? "+S.missing.length+" number cards go in the Numbers deck — the tens 30–100 first, then 21–29 and on. They start as Numbers learning spots open. "+cap(kid)+" stays on "+sl+".")) return;
+  if(typeof confirm==="function"&&!confirm("Add "+MFP_NUM100_LABEL+" for "+cap(kid)+"? "+S.missing.length+" number cards go in the Numbers deck — in counting order from 21. They start as Numbers learning spots open. "+cap(kid)+" stays on "+sl+".")) return;
   const P=mfpNum100Plan(kid); if(!Object.keys(P.paths).length) return;
   const toArr=key=>{ let a=masteryData[key]; if(!Array.isArray(a)) a=masteryData[key]=(a?Object.values(a):[]); return a; };
   toArr(kid).push(...P.items); toArr(kid+"_custom_items").push(...P.bank);
@@ -61831,6 +62373,102 @@ function rbBackTap(unitId,kid){ if(!(typeof momHere==="function"&&momHere())) re
   delete ks.route; if(_rbLive()) db.ref("unitStudies/"+unitId+"/kidStage/"+kid+"/route").remove();
   rbOpen=null; const el=document.getElementById("content"); if(el&&typeof renderUnits==="function") renderUnits(el); }
 // ROUTEBUILD_END
+// STAGEAUTO_START — ➡ the next stage starts by itself when the kid is ready (Dad 2026-12-18: "do I always have to go in and go
+// to the next level, or will the next level, when a kid is ready for it, just open up for them?" → "yes i need them to move on but
+// maybe in moms day it lets her know when new ones are about to start too?"). Until now ➡ Start stage N was always Mom's tap
+// (only a kid with a custom path moved on alone), so a kid who had passed a stage sat there until someone looked.
+//  • A switch per kid per unit, on the kid's row in Units (Mom only). STAGEAUTODEFAULT (Dad 2026-12-18, the same day: "I think
+//    start it by itself should be the default mode, but a mom could turn it off if they want more control"): it is ON unless
+//    she turned it off. Off = unitStudies/<unit>/kidStage/<kid>/autoNext = false — one targeted set; back on removes it.
+//    (The first cut, live for a few minutes, was off until turned on and saved true; a saved true still reads as on.)
+//  • With it on: right after a drill's scores are saved, a stage that is ready (unitStageStatus — the same "✓ ready to move up"
+//    Mom sees) starts its next stage. The writes are ➡'s own (_ustApply + _ustWrite: cards ADDED, nothing taken away), after one
+//    transaction on kidStage/<kid>/stage claims the step, so two devices can't both start it.
+//  • Never: before the units and drills have loaded, on a ?dryrun=1 or local copy, for a kid with a custom path (that kid
+//    moves on by the path's own rule), on a locked row (Word Roots held, 🔗 Hook up not done), or where ➡ asks "Which book?" (that stays Mom's tap).
+//  • Mom's Day ▸ 📅 Heads-up tells her: "starts soon" (switch on, 3 or fewer cards to go), "started by itself" (the last 3 days),
+//    and "ready — waiting for ➡" for a kid who is ready with the switch turned off. Reads only; no line → nothing shown.
+const SA_SOON=3, SA_NEW_MS=3*24*60*60*1000;
+function saOn(u,kid){ const ks=u&&kid&&(u.kidStage||{})[kid]; return !!(ks&&ks.autoNext!==false); }   // STAGEAUTODEFAULT: on unless Mom turned it off
+// May this row move on by itself at all? (the switch is only offered where it can work)
+function saCan(u,kid){
+  const ks=u&&kid&&(u.kidStage||{})[kid]; if(!ks||!(u.enrolled||{})[kid]||!Number(ks.stage)) return false;
+  if(ks.route&&typeof ks.route==="object") return false;   // a kid with a custom path moves on by the path's own rule
+  if(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid)) return false;
+  if(typeof uaLocked==="function"&&uaLocked(u,kid)) return false;
+  if(typeof _umbAsks==="function"&&_umbAsks(u,ks)) return false;   // "Which book?" is Mom's answer
+  return true;
+}
+// PURE-ish (reads the loaded units and drills): where one row stands. null = nothing to say.
+function saLook(u,kid,now){
+  const ks=u&&kid&&(u.kidStage||{})[kid]; if(!ks||!(u.enrolled||{})[kid]) return null;
+  const st=(typeof unitStageStatus==="function")?unitStageStatus(u,kid):null; if(!st) return null;
+  const on=saOn(u,kid)&&saCan(u,kid), left=Math.max(0,(st.need||st.total||0)-(st.on||0));
+  const cur=(((u.stages||[]).find(s=>s&&s.n===Number(ks.stage)))||{}).label||("Stage "+ks.stage);
+  if(ks.autoAt&&ks.autoAt===ks.ts&&(now-Number(ks.autoAt))<SA_NEW_MS&&(now-Number(ks.autoAt))>=0) return {kind:"started",label:cur,stage:Number(ks.stage),from:ks.from};
+  if(!st.next) return null;
+  if(st.ready) return {kind:on?"due":"waiting",label:st.next.label||("Stage "+st.next.n),stage:st.next.n};
+  if(on&&st.total>0&&left<=SA_SOON) return {kind:"soon",label:st.next.label||("Stage "+st.next.n),stage:st.next.n,left:left};
+  return null;
+}
+function saToggle(unitId,kid){
+  if(!(typeof momHere==="function"&&momHere())) return;
+  const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[unitId], ks=u&&(u.kidStage||{})[kid]; if(!ks||!saCan(u,kid)) return;
+  const v=!saOn(u,kid); if(v) delete ks.autoNext; else ks.autoNext=false;   // STAGEAUTODEFAULT: on is the default (nothing saved); off is saved
+  if(typeof db!=="undefined"&&db&&!(typeof _dryRun==="function"&&_dryRun())) db.ref("unitStudies/"+unitId+"/kidStage/"+kid+"/autoNext").set(v?null:false);
+  renderAll();
+}
+// The switch on the kid's row (Units ▸ a kid). Mom only; nothing where the row can't move on by itself.
+function saRowHtml(u,kid,isMom){
+  if(!isMom||!u||!saCan(u,kid)) return "";
+  const st=(typeof unitStageStatus==="function")?unitStageStatus(u,kid):null; if(!st||!st.next) return "";
+  const on=saOn(u,kid);
+  return '<div class="sa-row" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px"><span style="font-size:11px;color:#374151">'+(on?'\u27A1 Stage '+Number(st.next.n)+' starts by itself when '+utsEsc(cap(kid))+' is ready':'\u27A1 The next stage waits for your tap')+'</span>'+
+    '<button onclick="saToggle(\''+utsJ(u.id)+'\',\''+utsJ(kid)+'\')" style="padding:4px 10px;border-radius:9px;border:1.5px solid '+(on?'#86efac':'var(--border)')+';background:'+(on?'#f0fdf4':'#fff')+';color:'+(on?'#15803d':'#374151')+';font-size:11px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+(on?'Wait for my tap instead':'Start it by itself')+'</button></div>';
+}
+// By itself: after a drill's scores are saved. Returns how many starts were claimed (the writes follow each claim).
+function saAfterDrill(kid){
+  if(!kid||typeof _haMastReady==="undefined"||_haMastReady!==true||typeof _haUnitsReady==="undefined"||_haUnitsReady!==true) return 0;   // the units AND the drills have arrived
+  if(typeof db==="undefined"||!db||(typeof _dryRun==="function"&&_dryRun())) return 0;   // only against the real database
+  let n=0; const us=(typeof unitStudies!=="undefined"&&unitStudies)||{};
+  Object.keys(us).forEach(function(unitId){
+    const u=us[unitId]; if(!u||!saOn(u,kid)||!saCan(u,kid)) return;
+    const st=unitStageStatus(u,kid); if(!st||!st.ready||!st.next||!_ustCards(u,st.next.n).length) return;
+    const was=Number(u.kidStage[kid].stage), to=Number(st.next.n); n++;
+    db.ref("unitStudies/"+unitId+"/kidStage/"+kid+"/stage").transaction(function(cur){ return Number(cur)===was?to:undefined; })
+      .then(function(r){ if(r&&r.committed) saGo(unitId,kid,was,to); }).catch(function(){});
+  });
+  return n;
+}
+// After the claim: exactly ➡'s writes (unitStageMoveUp), marked autoAt so Mom's Day can say it started by itself.
+function saGo(unitId,kid,was,to){
+  const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[unitId], ks=u&&(u.kidStage||{})[kid]; if(!ks) return;
+  const w=_ustApply(u,kid,to,"",ks.subject,ks.map); if(!w) return;
+  const now=Date.now(), rec=Object.assign(_unbKeep(ks),{stage:to,knows:"",subject:ks.subject||"",map:(w.gate?ks.map:"")||"",ts:now,from:was,autoAt:now});
+  _ustWrite(unitId,kid,w,rec);
+  u.kidStage[kid]=rec;
+  try{ if(typeof gwShowToast==="function"&&typeof momHere==="function"&&momHere()) gwShowToast(cap(kid)+": "+(u.title||"the unit")+" stage "+to+" started"); }catch(e){}
+}
+// Mom's Day ▸ 📅 Heads-up. "" when there is nothing to say.
+function saMomDayHtml(){
+  if(!(typeof momHere==="function"&&momHere())) return "";
+  if(typeof _haUnitsReady==="undefined"||!_haUnitsReady||typeof _haMastReady==="undefined"||!_haMastReady) return "";
+  const us=(typeof unitStudies!=="undefined"&&unitStudies)||{}, now=Date.now(), lines=[];
+  (typeof ROSTER!=="undefined"?ROSTER:[]).forEach(function(kid){
+    Object.keys(us).sort().forEach(function(unitId){
+      const u=us[unitId]; let L=null; try{ L=saLook(u,kid,now); }catch(e){ L=null; } if(!L) return;
+      const who='<b>'+utsEsc(cap(kid))+'</b> \u00B7 '+utsEsc(u.title||unitId)+': ', lab=utsEsc(L.label);
+      if(L.kind==="started") lines.push(who+lab+' started by itself.');
+      else if(L.kind==="due") lines.push(who+lab+' starts after the next drill.');
+      else if(L.kind==="soon") lines.push(who+lab+' starts soon ('+(L.left===1?'1 more card':L.left+' more cards')+' to pass off).');
+      else if(L.kind==="waiting") lines.push(who+'ready for '+lab+'. It waits for \u27A1 on the Units page.');
+    });
+  });
+  if(!lines.length) return "";
+  return '<div id="sa-note" style="margin:8px 12px;padding:10px 12px;border:1.5px solid #bbf7d0;background:#f0fdf4;border-radius:12px"><div style="font-size:12px;font-weight:800;color:#166534;margin-bottom:4px">\u27A1 New stages</div>'+
+    lines.map(function(l){ return '<div style="font-size:12px;color:#1f2937;line-height:1.5">'+l+'</div>'; }).join("")+'</div>';
+}
+// STAGEAUTO_END
 // STARTERUP_START — ＋ Add the new stages: a starter unit a family already added catches up with the code (her go-ahead
 // 2026-11-17: "buil the us" — slice 0 of PLAN_us_unit_2026-11-16.md §9, shared with the Geography Path). starterUnitAdd writes
 // the record ONCE, create-only, so a family that tapped ＋ Add before a later slice merged never got it: two live families hold
@@ -62004,6 +62642,76 @@ function suHtml(u,esc){
 }
 // STARTERUP_END
 // STARTER_UNITS_END
+// PACKAUTO_START — 🧮 Numbers 21–100 starts by itself once the first numbers are all open (Dad 2026-12-18: "it should move from
+// the first numbers to that. So maybe figure out how to get that where it will work"). Live that morning: Julian's paper was on
+// 22–25, his drill stopped at 20, and the stages' start-by-itself (the same day) only moves a kid from one STAGE to the next — the pack is not a
+// stage, so it still waited for ＋ Add Numbers 21–100, a tap nobody knew was owed.
+//  • When: right after a drill's scores are saved (the second line of checkDrillsGraduation). A kid on the Math
+//    Fluency Path with a Numbers card for every number 1–20 (learning, practising or learned: nothing of the first numbers is
+//    left to open) and names of the pack still missing.
+//  • What: exactly the tap's writes (mfpNum100Plan → one targeted multi-path update under mastery/, this kid only: the 80 names
+//    join the Numbers bank in counting order and the open learning spots fill from 21). No question is asked.
+//  • Once: one transaction on mastery/<kid>_settings/num100_auto (empty → the time) claims it first, so two devices can't both
+//    add the cards, and a pack Mom later takes apart is not put back.
+//  • Never: before the units and drills have loaded, on a ?dryrun=1 or local copy, on a locked row, or where Mom turned the
+//    row's "starts by itself" switch off (autoNext=false: she wants the taps).
+//  • Mom's Day ▸ 📅 Heads-up says "Numbers 21–100 started by itself" for 3 days. Reads only.
+const PA_FIRST=20, PA_NEW_MS=3*24*60*60*1000;
+// The kid's Math Fluency Path, when the pack may start by itself there. null = no.
+function paUnit(kid){
+  const us=(typeof unitStudies!=="undefined"&&unitStudies)||{};
+  const id=Object.keys(us).sort().find(function(k){ const u=us[k]; return !!(u&&typeof mfpNum100On==="function"&&mfpNum100On(u)&&(u.enrolled||{})[kid]&&(u.kidStage||{})[kid]); });
+  if(!id) return null; const u=us[id];
+  if(u.kidStage[kid].autoNext===false) return null;   // Mom turned "starts by itself" off on this row
+  if(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid)) return null;
+  if(typeof uaLocked==="function"&&uaLocked(u,kid)) return null;
+  return u;
+}
+// PURE-ish (reads the loaded units and drills): is the pack due for this kid now?
+function paDue(kid){
+  if(!kid||!paUnit(kid)||typeof masteryData==="undefined"||!masteryData) return false;
+  if((masteryData[kid+"_settings"]||{}).num100_auto) return false;   // it started by itself once already
+  const have={}; _mfpRows(masteryData[kid]).forEach(function(i){ if(i&&i.subject==="Numbers") have[String(i.prompt)]=1; });
+  for(let n=1;n<=PA_FIRST;n++) if(!have[String(n)]) return false;   // a first number still to open
+  return mfpNum100Status(kid).missing.length>0;
+}
+// By itself: after a drill's scores are saved. true = the claim was sent (the cards follow it).
+function paAfterDrill(kid){
+  if(!kid||typeof _haMastReady==="undefined"||_haMastReady!==true||typeof _haUnitsReady==="undefined"||_haUnitsReady!==true) return false;   // the units AND the drills have arrived
+  if(typeof db==="undefined"||!db||(typeof _dryRun==="function"&&_dryRun())) return false;   // only against the real database
+  if(!paDue(kid)) return false;
+  const now=Date.now();
+  db.ref("mastery/"+kid+"_settings/num100_auto").transaction(function(cur){ return cur?undefined:now; })
+    .then(function(r){ if(r&&r.committed) paGo(kid,now); }).catch(function(){});
+  return true;
+}
+// After the claim: the tap's own plan and the tap's own write (mfpNum100Add without the question).
+function paGo(kid,now){
+  const st=masteryData[kid+"_settings"]||(masteryData[kid+"_settings"]={}); st.num100_auto=now;
+  if(!mfpNum100Status(kid).missing.length) return;   // a grown-up's tap got there first
+  const P=mfpNum100Plan(kid); if(!Object.keys(P.paths).length) return;
+  const toArr=function(key){ let a=masteryData[key]; if(!Array.isArray(a)) a=masteryData[key]=(a?Object.values(a):[]); return a; };
+  toArr(kid).push(...P.items); toArr(kid+"_custom_items").push(...P.bank);
+  if(P.set.mode){ st.cat_modes=st.cat_modes||{}; st.cat_modes.Numbers="flash"; }
+  if(P.set.how){ st.cat_instructions=st.cat_instructions||{}; st.cat_instructions_kid=st.cat_instructions_kid||{}; st.cat_instructions.Numbers=STARTER_HOWTO.Numbers.main; st.cat_instructions_kid.Numbers=STARTER_HOWTO.Numbers.kid; }
+  db.ref("mastery").update(P.paths);   // one targeted multi-path update, this kid only
+  try{ HA_LS.setItem("ha_mastery",JSON.stringify(masteryData)); }catch(e){}
+  try{ if(typeof gwShowToast==="function"&&typeof momHere==="function"&&momHere()) gwShowToast(cap(kid)+": "+MFP_NUM100_LABEL+" started"); }catch(e){}
+}
+// Mom's Day ▸ 📅 Heads-up. "" when there is nothing to say.
+function paMomDayHtml(){
+  if(!(typeof momHere==="function"&&momHere())) return "";
+  if(typeof _haMastReady==="undefined"||!_haMastReady||typeof masteryData==="undefined"||!masteryData) return "";
+  const now=Date.now(), lines=[];
+  (typeof ROSTER!=="undefined"?ROSTER:[]).forEach(function(kid){
+    const at=Number((masteryData[kid+"_settings"]||{}).num100_auto)||0;
+    if(at&&now-at>=0&&now-at<PA_NEW_MS) lines.push('<b>'+utsEsc(cap(kid))+'</b> \u00B7 '+utsEsc(MFP_NUM100_LABEL)+' started by itself: the drill counts on from 21.');
+  });
+  if(!lines.length) return "";
+  return '<div id="pa-note" style="margin:8px 12px;padding:10px 12px;border:1.5px solid #bbf7d0;background:#f0fdf4;border-radius:12px"><div style="font-size:12px;font-weight:800;color:#166534;margin-bottom:4px">\uD83E\uDDEE New numbers</div>'+
+    lines.map(function(l){ return '<div style="font-size:12px;color:#1f2937;line-height:1.5">'+l+'</div>'; }).join("")+'</div>';
+}
+// PACKAUTO_END
 function renderUnits(el){
   if(typeof lgLiteBlocks==="function"&&lgLiteBlocks("units")) return;   // LGLITE: hidden on the LG — draws nothing; the open page stays
   const con=el||document.getElementById("content"); if(!con) return;
@@ -62120,6 +62828,7 @@ function renderUnitDetail(u){
   const enrolledKids=roster.filter(k=>(u.enrolled||{})[k]);
   if(typeof envtDetailHtml==="function") h+=envtDetailHtml(u,enrolledKids,isMom);   // 📝 ENVTEST: station check-ins per enrolled kid
   if(typeof cplntUnitHtml==="function") h+=cplntUnitHtml(u,enrolledKids,isMom);   // 👩‍🏫 CPLINCOLNL3: his teacher drills, under his check-ins (Mom only)
+  if(typeof singUnitHtml==="function") h+=singUnitHtml(u);   // 🎵 SINGALONG: this unit's song(s)
   // UNITS_CALM (10/4): on a starter path, Up next + Sprints fold into one closed "Speed rounds (optional)" row
   const _calm=!!(u.starter&&enrolledKids.length);
   if(_calm) h+='<details style="background:#fff;border:1.5px solid var(--border);border-radius:12px;padding:10px 14px;margin-bottom:14px"><summary style="cursor:pointer;font-size:12.5px;font-weight:800;color:#1f2937">\u{1F3C3} Speed rounds (optional) <span style="font-weight:600;color:var(--muted);font-size:11px">\u00B7 just for fun if they want to play \u2014 nothing here is due</span></summary><div style="margin-top:10px">';
@@ -64605,19 +65314,46 @@ function envFlashGameHtml(){ const kid=(typeof masteryKid!=="undefined")?mastery
 // uses to bring cards back (notebooks.js juCurriculumFromMastery, fed by haNbContext). More: NOTES_notebook_hub_blocks.md § NBNEEDS.
 const NBNEEDS_SLOW={ weekly:1, bi_weekly:1, biweekly:1, monthly:1, graduated:1 };   // = juCurriculumFromMastery's SLOW_TIER (NBNEEDS_GRAD: graduated = recovered, her yes 2026-11-23)
 const NBNEEDS_SHOW_DECKS=6, NBNEEDS_SHOW_PER=3;                        // what shows before "Show all"
-// Recent misses per card id — haNbContext's own count (6 newest day keys of scHistoryFor, "m" or "~"), kept line for line.
+// NBMISSRULE_START — 🔁 "missed lately" follows the child's answers (Dad 2026-12-18: "once they start drilling and they start
+// getting it right at a certain point, will it come off of the problem list?" → "What does the research suggest?" → "sure" to:
+// the card stays 🔁 until it has been right on 3 separate drill days since the last miss, and stays while it is in the games).
+// Before, a miss counted for the 6 newest drill days whatever came after: a card right five days running still showed 🔁, and a
+// card never asked again dropped off anyway. The research (successive relearning: right again on several later days) says
+// the way off a list is getting it right, on different days. ONE count, used by the notebook (haNbContext) and the Notebook
+// tab's trouble card (nbNeedsMissMap) alike. PURE; reads the history it is handed; writes nothing.
+//  • Newest day first. A day with a ✗ or ~ on the card is a miss day (each one counts). A day with only ✓ is a right day.
+//  • Once a card has NBMISS_RIGHT_DAYS right days, nothing older counts: its misses are behind it.
+//  • Never further back than NBMISS_LOOK drill days, so an old miss on a card that is no longer asked still ages out.
+//  • A card on the games' practice list (gp.on, the kid's Missed-card games switched on) counts as at least one, so the
+//    paper and the games agree while it is being practised.
+const NBMISS_RIGHT_DAYS=3, NBMISS_LOOK=30;
+function nbMissSince(kh){
+  const miss={}, right={}, done={};
+  const keys=Object.keys(kh||{}).sort().reverse().slice(0,NBMISS_LOOK);
+  for(const dk of keys){
+    let its=(kh[dk]&&kh[dk].items)||[];
+    if(!Array.isArray(its)) its=its?Object.values(its):[];
+    const day={};
+    for(const it of its){ if(!it||it.id==null) continue; const d=day[it.id]||(day[it.id]={m:0,c:false}); if(it.result==="m"||it.result==="~") d.m++; else if(it.result==="c") d.c=true; }
+    for(const id of Object.keys(day)){
+      if(done[id]) continue; const d=day[id];
+      if(d.m) miss[id]=(miss[id]||0)+d.m;
+      else if(d.c){ right[id]=(right[id]||0)+1; if(right[id]>=NBMISS_RIGHT_DAYS) done[id]=true; }
+    }
+  }
+  return miss;
+}
+function nbMissFor(kid,it,miss){
+  const n=(miss&&miss[it.id])||0;
+  return (n===0&&it.gp&&it.gp.on===true&&typeof mpOn==="function"&&mpOn(kid))?1:n;
+}
+// NBMISSRULE_END
+// Recent misses per card id — haNbContext's own count (nbMissSince over scHistoryFor), the same call.
 function nbNeedsMissMap(kid){
-  const miss={};
   try{
     const kh=(typeof scHistoryFor==="function")?scHistoryFor(masteryData.history,kid):((masteryData.history&&masteryData.history[kid])||{});
-    const recentKeys=Object.keys(kh).sort().reverse().slice(0,6);
-    for(const dk of recentKeys){
-      let its=(kh[dk]&&kh[dk].items)||[];
-      if(!Array.isArray(its)) its=its?Object.values(its):[];
-      for(const it of its){ if(it&&(it.result==="m"||it.result==="~")) miss[it.id]=(miss[it.id]||0)+1; }
-    }
+    return nbMissSince(kh);
   }catch(e){ return {}; }
-  return miss;
 }
 // The kid's trouble list, worst first: [{ix, id, deck, prompt, recentMiss, drops, score, status, tier}]. Pure read.
 // recentMiss is joined to the cards exactly as haNbContext joins it — including that a hole (null) in the kid's card list
@@ -64625,7 +65361,7 @@ function nbNeedsMissMap(kid){
 function nbNeedsList(kid){
   let items=[]; try{ items=(typeof masteryFromApp==="function"?(masteryFromApp()[kid]||[]):[]); }catch(e){ items=[]; }
   const miss=nbNeedsMissMap(kid), out=[];
-  let rms; try{ rms=items.map(it=>miss[it.id]||0); }catch(e){ rms=items.map(()=>0); }
+  let rms; try{ rms=items.map(it=>nbMissFor(kid,it,miss)); }catch(e){ rms=items.map(()=>0); }   // NBMISSRULE: + a card still in the games
   items.forEach((it,ix)=>{
     if(!it) return;
     const prompt=String(it.prompt||"").trim(); if(!prompt) return;   // the notebook skips a card with no front
@@ -64669,7 +65405,7 @@ function nbNeedsCardHtml(kid){
   const deckHead=(g,extra)=>'<div style="display:flex;align-items:baseline;gap:6px;margin-top:9px"><span style="font-size:12px;font-weight:800;color:#9a3412">'+esc(g.deck)+'</span><span style="font-size:10.5px;color:var(--muted)">'+extra+'</span></div>';
   let body;
   if(!list.length){
-    body='<div style="font-size:12px;color:#15803d;font-weight:700;line-height:1.45;margin-top:4px">🌟 Nothing is giving '+nm+' trouble right now — no misses on the last 6 practice days and no slipped cards.</div>';
+    body='<div style="font-size:12px;color:#15803d;font-weight:700;line-height:1.45;margin-top:4px">🌟 Nothing is giving '+nm+' trouble right now — no recent misses still waiting on 3 right days, and no slipped cards.</div>';
   } else {
     let shown='', rest='', restN=0;
     order.forEach((k,di)=>{
@@ -64689,7 +65425,7 @@ function nbNeedsCardHtml(kid){
     '<button onclick="(function(){var e=document.getElementById(\'nbrev-card\');if(e)e.scrollIntoView({behavior:\'smooth\',block:\'center\'});})()" style="margin-left:auto;border:none;background:none;padding:0;color:#9a3412;font-size:11.5px;font-weight:700;cursor:pointer;text-decoration:underline;font-family:\'DM Sans\',sans-serif">Change</button></div>':'';
   return '<div id="nbneeds-card" style="margin-top:14px;background:#fff;border:1.5px solid #fed7aa;border-radius:12px;padding:12px 14px">'+
     '<div style="font-size:12px;font-weight:800;color:#9a3412;margin-bottom:2px">🔁 Giving trouble this week <span style="font-weight:700;font-size:9.5px;letter-spacing:.04em;background:#fed7aa;color:#7c2d12;padding:1px 7px;border-radius:20px;vertical-align:middle;margin-left:4px">MOM</span></div>'+
-    '<div style="font-size:11px;color:var(--muted);line-height:1.45">Drill cards missed on any of the last 6 practice days, or that slipped down a rung and aren’t back up to a weekly review or beyond — the same rule the notebook uses to bring cards back. Just a look: nothing here changes the drills.</div>'+
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45">Drill cards missed and not yet right on 3 separate practice days since, cards still in the after-drill games, or cards that slipped down a rung and aren’t back up to a weekly review or beyond — the same rule the notebook uses to bring cards back. Just a look: nothing here changes the drills.</div>'+
     body+capRow+
   '</div>';
 }
@@ -64844,6 +65580,63 @@ function nbSetupRowHtml(kid){
   return '<div id="nbsetup-row" style="margin-top:10px'+(body?';padding:10px 12px;border-radius:12px;background:#fff7ed;border:1.5px dashed #fdba74':'')+'">'+body+'</div>'+warn;
 }
 // NBSETUP_END
+// NBSHORT_WIRE_START — ⏱ "Short practice" for a 📚 library notebook (Andrew 2026-12-18: "would these notebooks be ideal for a family
+// who has a kid in public school or private school and just wants to do a little extra help at home"; his "ok go" the same day to
+// the plan's first piece: a short extra-help size with only the practice on it). Mom only, on the 🎛 Customize card under "This
+// notebook is:", for a child on a 📚 library notebook: Size — 📓 Full day (as it always was) or ⏱ Short practice (one practice page
+// a school day, no My week / End of week / task list; notebooks.js NBSHORT reads it at build time through window.haNbShortOf).
+// Saved as ONE targeted field, notebookSettings/<kid>/nbShort = true (removed for Full day), db && !_dryRun() only. Nothing saved =
+// the notebook prints exactly as before. It changes the next notebook built — nothing already printed or sent changes.
+function nbShortOf(kid){
+  try{ return ((((typeof notebookSettings!=="undefined"&&notebookSettings)||{})[kid])||{}).nbShort===true&&typeof nbLibBandOf==="function"&&!!nbLibBandOf(kid); }catch(e){ return false; }
+}
+window.haNbShortOf=function(kid){ return nbShortOf(kid); };   // notebooks.js shOn reads it at build time
+function nbSetShort(kid,on){ if(!momHere()) return;
+  if(typeof nbLibBandOf!=="function"||!nbLibBandOf(kid)) return;
+  on=on===true;
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  if(on) notebookSettings[kid].nbShort=true; else delete notebookSettings[kid].nbShort;
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()){ const r=db.ref("notebookSettings/"+kid+"/nbShort"); if(on) r.set(true); else r.remove(); } }catch(e){}
+  if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); }
+}
+// The "Size:" row — "" unless Mom is here and the child is on a 📚 library notebook.
+function nbShortRowHtml(kid){
+  if(!momHere()) return "";
+  if(typeof nbLibBandOf!=="function"||!nbLibBandOf(kid)) return "";
+  const on=nbShortOf(kid);
+  const pill=(v,label)=>'<button onclick="nbSetShort(\''+kid+'\','+v+')" aria-pressed="'+(on===v)+'" style="min-height:44px;padding:6px 14px;border-radius:20px;border:1.5px solid '+(on===v?'#9a3412':'#fed7aa')+';background:'+(on===v?'#9a3412':'#fff')+';color:'+(on===v?'#fff':'#9a3412')+';font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+label+'</button>';
+  return '<div id="nbshort-row" style="margin-top:10px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex-shrink:0;font-size:12px;font-weight:800;color:#1f2937">Size:</span>'+pill(false,"📓 Full day")+pill(true,"⏱ Short practice")+'</div>'+
+    '<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:4px">'+(on?'One practice page a school day, about 10 to 15 minutes: the day’s puzzle, number, language and word questions. No My week page, End of week page or task list. Good for a child who goes to school and does a little extra at home.':'Short practice prints one practice page a school day and leaves out the planner pages. Good for a child who goes to school and does a little extra at home.')+' It changes the next notebook you build.</div></div>';
+}
+// NBSHORT_WIRE_END
+// PKSTART_WIRE_START — 🌱 a new Pre-K / Kindergarten child's daily notebook starts by itself (Andrew 2026-12-18: "could you get all
+// of them started and fixed, please?"; the new-kid walk: "K/Pre-K new kid on Starter gets only Number thinking"; his rule the same
+// day: everything in the notebook comes from a unit that is on for the child and feeds the drill). The builder (notebooks.js
+// PKSTART) gives a Pre-K / K child with no notebook, no picked notebook and no picked look the picture daily notebook as soon as
+// Letters, Numbers, Shapes or Colors is on, one box for each unit that is on. It asks here for the two facts a caller may not
+// hand it: the child's grade and their cards (window.haNbStartOf — read only). nbPkStartNote is the plain line on the 🎛 Customize
+// card, Mom only: which units are on, which are waiting, and how to go back. It takes the place of the one-tap setup row's own
+// note for such a child (nbSetupRowHtml is wrapped here, its "no level yet" warning kept). Nothing here writes anything.
+window.haNbStartOf=function(kid){
+  try{ const lv=nbLevelGrade(kid), all=(typeof masteryFromApp==="function")?masteryFromApp():{}; return { grade:(lv&&lv.label)||nbGradeOf(kid)||"", items:(all&&Array.isArray(all[kid]))?all[kid]:[] }; }catch(e){ return null; }
+};
+function nbPkStartInfo(kid){ try{ const N=window.HoweNotebooks; return (N&&typeof N.startUnits==="function")?N.startUnits(kid,{notebookTheme:nbThemeOf(kid),nbLevel:nbLevelOf(kid)}):null; }catch(e){ return null; } }
+function nbPkStartNote(kid){
+  const i=nbPkStartInfo(kid); if(!i) return "";
+  const on=i.units.filter(u=>u.on).map(u=>esc(u.name)), off=i.units.filter(u=>!u.on).map(u=>esc(u.name)), S='<div id="nbpkstart-note" style="font-size:11.5px;line-height:1.45;color:#1f2937">';
+  if(!i.on) return S+'<b>🌱 '+esc(i.grade)+':</b> '+esc(cap(kid))+'’s daily notebook starts by itself. Start Letters, Numbers, Shapes or Colors for '+esc(cap(kid))+' on the Units tab, and each unit that is on adds its own box to a daily page.</div>';
+  return S+'<b>🌱 '+esc(i.grade)+' daily notebook is on.</b> Each box on '+esc(cap(kid))+'’s daily page comes from a unit that is on: '+on.join(", ")+'.'+
+    (off.length?' Waiting: '+off.join(", ")+'. Start one on the Units tab and its box joins the page.':'')+' Change the pictures on the Look row below, or pick 📓 Starter there to go back to the plain pages.</div>';
+}
+const nbPkStartRow0=nbSetupRowHtml;
+nbSetupRowHtml=function(kid){
+  const base=nbPkStartRow0(kid); if(!momHere()) return base;
+  const note=nbPkStartNote(kid); if(!note) return base;
+  const w=base.indexOf('<div id="nbsetup-stuck"');
+  return '<div id="nbpkstart-row" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:#fff7ed;border:1.5px dashed #fdba74">'+note+'</div>'+(w>=0?base.slice(w):"");
+};
+// PKSTART_WIRE_END
 // NBAMPATH_START — 🙋 the About Me path card (phase 5 of the notebook master plan, 2026-12-11: notebook-only pathways, "first name,
 // full name, phone number, address, then writing them from memory"; Andrew's "go with all of it" 2026-12-15). Mom-only, in
 // Customize ▸ 📏 Level, for every child: switch it on, see the step, ➡ Next step when the child knows it (or tap a step). While it
@@ -64952,6 +65745,7 @@ function nbCustomCardHtml(kid,p){
     ((typeof nbSubLvCardHtml==="function")?nbSubLvCardHtml(kid):"")+   // 📏 NBSUBLV_WIRE: Levels by subject (a 📚 library notebook)
     (L?'<div style="display:flex;gap:8px;margin-top:10px">'+lab("Look:")+'<div style="flex:1;min-width:0">'+L.pick+'<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:4px">'+L.hint+'</div></div></div>':'')+
     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+lab("This notebook is:")+nbtSegHtml(kid)+'</div>'+   // 📱 NBTABLET
+    ((typeof nbShortRowHtml==="function")?nbShortRowHtml(kid):"")+   // ⏱ NBSHORT_WIRE: Size (a 📚 library notebook)
     '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:11.5px;color:var(--muted)">'+
       '<span style="flex:1;min-width:180px">'+(changed.length?'Changed from the usual'+forG+': <b style="color:#9a3412">'+changed.join(' · ')+'</b>':'Everything else is the usual'+forG+'.')+'</span>'+
       '<button onclick="nbCustomToggle(\''+kid+'\')" aria-expanded="'+open+'" style="min-height:36px;padding:6px 12px;border-radius:9px;border:1.5px solid #fed7aa;background:#fff7ed;color:#9a3412;font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+(open?'▾':'▸')+' Customize</button>'+
@@ -65383,6 +66177,7 @@ function renderNotebook(el){
         storyHtml+
         coloringHtml+
       '</div>'+
+      ((typeof ugpCardHtml==="function")?ugpCardHtml(sel):"")+   // 🎲 UNITGAMEPICK: Mom's adjust for the unit games, above the unit cards
       renderUnitPages(sel)+
     '</div>';
 }
@@ -76481,6 +77276,7 @@ const MAST_TIER_COL={daily:"#dc2626",every_other_day:"#ea580c",every_third_day:"
 const MAST_TIER_INT={daily:1,every_other_day:2,every_third_day:3,weekly:5,bi_weekly:10,monthly:20,learned:60,graduated:null};
 const MAST_ANIMAL_EMOJI={Lion:"\u{1F981}",Giraffe:"\u{1F992}","T-Rex":"\u{1F996}",Brachiosaurus:"\u{1F995}",Dog:"\u{1F436}",Cat:"\u{1F431}",Elephant:"\u{1F418}",Bear:"\u{1F43B}",Penguin:"\u{1F427}",Rabbit:"\u{1F430}",Fox:"\u{1F98A}",Owl:"\u{1F989}",Horse:"\u{1F434}",Turtle:"\u{1F422}",Whale:"\u{1F433}",Tiger:"\u{1F42F}",Zebra:"\u{1F993}",Shark:"\u{1F988}",Deer:"\u{1F98C}"};
 const MAST_COLOR_MAP={Red:"#ef4444",Blue:"#3b82f6",Green:"#22c55e",Yellow:"#eab308",Orange:"#f97316",Purple:"#7c3aed",Pink:"#ec4899",Brown:"#92400e",Black:"#1f2937",White:"#ffffff",Gray:"#9ca3af"};
+if(typeof COLP_HEX!=="undefined") Object.assign(MAST_COLOR_MAP,COLP_HEX);   // COLORSPATH: the Colors Path's Light & dark names draw a swatch wherever the Colors deck does
 // White was #e5e7eb — a light GRAY — behind the same hairline border every other swatch gets,
 // so it read as a gray disc. Julian's deck has Gray as a live card too, which made the two
 // cards nearly identical. White is now true white with a real outline; everything else is unchanged.
@@ -77179,6 +77975,7 @@ function _smTileVis(it,noGlyph){
   if(MAST_ANIMAL_EMOJI[it.prompt]) return '<span class="memoji" style="font-size:54px;line-height:1;pointer-events:none">'+MAST_ANIMAL_EMOJI[it.prompt]+'</span>';
   if(it.subject==="Colors"&&MAST_COLOR_MAP[it.prompt]) return '<div style="width:64px;height:64px;border-radius:50%;background:'+MAST_COLOR_MAP[it.prompt]+';border:2px solid '+mastColorBorder(it.prompt)+';pointer-events:none"></div>';
   if(it.subject==="Shapes") return '<span class="memoji" style="font-size:54px;line-height:1;pointer-events:none">'+mastShapeVis(it.prompt,54)+'</span>';
+  if(it.subject==="Coins"&&typeof monCoin==="function"&&monCoin(it.prompt,72)) return '<span style="display:inline-flex;pointer-events:none">'+monCoin(it.prompt,72)+'</span>';   // 🪙 MONEYPATH: tap-the-right-coin tiles
   // Letters / numbers / short phonograms: the glyph IS the visual — great for b/d/p
   // discrimination. Longer prompts would need reading, so they're not eligible.
   // noGlyph: the Match game's pair tile must NOT be the same glyph as the word tile.
@@ -92832,6 +93629,8 @@ function _renderMasteryInner(el){
     if(!bigVis&&cat==="Colors"&&MAST_COLOR_MAP[it.prompt]) bigVis='<div style="width:240px;height:240px;border-radius:50%;background:'+MAST_COLOR_MAP[it.prompt]+';border:3px solid '+mastColorBorder(it.prompt)+'"></div>';
     if(!bigVis&&cat==="Shapes") bigVis=MAST_SHAPE_SIDES[it.prompt]?mastShapeSidesVis(it.prompt,210,mastSidesKey(it,secondLook)):'<span class="mast-bigmoji">'+mastShapeVis(it.prompt,210)+'</span>';   // SHAPE_SIDES: tap-each-side drill for straight-sided shapes
     if(!bigVis&&cat==="Blends"&&typeof blVis==="function") bigVis=blVis(it.prompt);   // 🧱 BLENDS: the blend and its words
+    if(!bigVis&&cat==="Color Mixing"&&typeof colpMixVis==="function") bigVis=colpMixVis(it.prompt)||"";   // 🎨 COLORSPATH: the two colors, a plus between
+    if(!bigVis&&(cat==="Coins"||cat==="Money")&&typeof monVis==="function") bigVis=monVis(it.prompt)||"";   // 🪙 MONEYPATH: the card's coins, drawn (never their total)
     if(!bigVis&&cat==="Counting") bigVis=mastCountVisBig(it);
     if(!bigVis&&cat==="Number Sense"&&typeof mastPartnerVis==="function") bigVis=mastPartnerVis(it.prompt,240);  // Stage 5 frames
     if(!bigVis&&typeof mtoVis==="function") bigVis=mtoVis(it,240);   // 🔟 MFP_TENSONES: ten-sticks and dots (never the numeral); the number for "how many tens?"
@@ -92874,7 +93673,7 @@ function _renderMasteryInner(el){
     // (math facts: 8×6 flips to 48) — once it graduates it moves to the quiz list, where
     // the same answer is the grader's tap-to-reveal. Works for any quiz item with an
     // answer/definition, now and for future adds.
-    const _learnFlip=isIntro&&_catMode==="quiz"&&!!_vocabDef;
+    const _learnFlip=(isIntro&&_catMode==="quiz"&&!!_vocabDef)||((cat==="Calendar"||cat==="Money")&&_catMode==="flip"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, "tap to see the answer" · 🪙 MONEYPATH: a Money card's too
     // 🔊 Spell: the front only SAYS the word (hear it, spell it out loud); flip to check.
     const _isSpell=_catMode==="spell";
     const _spBtn='<button onclick="event.stopPropagation();ttsFlipSay(this)" style="padding:18px 34px;border-radius:999px;border:2.5px solid #4f46e5;background:#eef2ff;color:#4f46e5;font-size:30px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;position:relative;z-index:3">\u{1F50A} Hear it</button>';
@@ -92918,7 +93717,7 @@ function _renderMasteryInner(el){
         c+='<div class="mast-slide-img">'+bigVis+'</div>';
         if(_ruleQ) c+='<div style="font-size:14px;color:#7c3aed;font-weight:700;margin-bottom:2px">'+_ruleQ+'</div>';
         else if(!_ruleStyle&&!_faceName) c+='<div class="mast-slide-name">'+it.prompt+'</div>';  // rule/name-mode cards don't repeat the prompt on the front
-        c+='<div class="mast-flip-hint">\u{1F4A1} tap to see '+(_faceName?'who this is':(_ruleStyle?'the rule':((_learnFlip||cat==="Number Sense"||cat==="Tens and Ones")?'the answer':'definition')))+'</div>';   // 🔟 MFP_TENSONES: "the answer", as Number Sense
+        c+='<div class="mast-flip-hint">\u{1F4A1} tap to see '+(_faceName?'who this is':(_ruleStyle?'the rule':((_learnFlip||cat==="Number Sense"||cat==="Animal Homes"||cat==="Animal Groups"||cat==="Tens and Ones"||cat==="Color Mixing")?'the answer':'definition')))+'</div>';   // 🔟 MFP_TENSONES: "the answer", as Number Sense
       }
       c+=_tallyH;
       c+='</div>';
@@ -92934,7 +93733,7 @@ function _renderMasteryInner(el){
         c+='<div class="mast-flip-hint">\u{1F4A1} tap to flip back</div>';
       } else {
         { const _bpl=it.prompt.length; const _bfs=_bpl<=6?60:_bpl<=14?42:_bpl<=22?32:24; c+='<div class="mast-slide-img"><span style="font-size:'+_bfs+'px;font-weight:800;color:#7c3aed;word-break:break-word;max-width:100%">'+it.prompt+'</span></div>'; }
-        if(!_faceName) c+='<div class="mast-flip-def">'+(_backText?((_ruleStyle||_learnFlip||cat==="Number Sense"||cat==="Tens and Ones")?_backText:'&ldquo;'+_backText+'&rdquo;'):'<span style="color:#a78bfa;font-size:16px">no '+(_ruleStyle?'rule':'definition')+' yet</span>')+'</div>';   // 🔟 MFP_TENSONES: the back plain, as Number Sense
+        if(!_faceName) c+='<div class="mast-flip-def">'+(_backText?((cat==="Color Mixing"&&typeof colpMixBack==="function"&&colpMixBack(it.prompt))||((_ruleStyle||_learnFlip||cat==="Number Sense"||cat==="Tens and Ones"||cat==="Animal Homes"||cat==="Animal Groups")?_backText:'&ldquo;'+_backText+'&rdquo;')):'<span style="color:#a78bfa;font-size:16px">no '+(_ruleStyle?'rule':'definition')+' yet</span>')+'</div>';   // 🔟 MFP_TENSONES: the back plain, as Number Sense · 🎨 COLORSPATH: a mixing card's back = the color it makes
         c+=_audBtn;
         c+='<div class="mast-flip-hint">\u{1F4A1} tap to flip back</div>';
       }
