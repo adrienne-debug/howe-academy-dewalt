@@ -41254,6 +41254,37 @@ function luWordsPersistCursor(kid,out){
   }catch(e){}
 }
 // LU_WORDS_WIRE_END
+// NBFITWARN_START — 📐 a Pre-K / K notebook page that runs off the paper is shrunk to fit, and Mom is told only when that was
+// not enough (Andrew 2026-12-18: "pages are a fixed size, so anything too tall gets cut off without warning"; 2026-12-20: "if a
+// page runs off shouldnt the builder be smart and adjust things to make it work?"). The rule lives in notebooks.js (NB_AUTOFIT):
+// a page with something cut at its bottom or right edge has everything between its header and footer made a little smaller, 2%
+// at a time, never under 90%; a page that fits is not touched. A notebook opened with 👁 Look / 🖨 Print carries the rule and
+// fits itself as it opens. This block is the app's side, for the places a notebook's own script cannot run:
+//  • 📄 PDF, Print days and 📱 Send (a tapped one and the automatic weekly build) hand the finished notebook to the builder's
+//    autoFitHtml first, which draws it once in a hidden frame on this device and writes each shrunk page's size into the
+//    notebook's own text. No answer (the fonts did not load, the frame was slow) = the notebook exactly as it was built.
+//  • a page still cut at 90% is named to Mom in one note, the way the builder's other notes show (a 24-letter name can do it).
+//    The automatic build never pops a note. After 👁 Look / 🖨 Print the same check runs beside the opened notebook, only for
+//    that note: it never holds the notebook up.
+// Only a notebook that carries the rule is looked at (Pre-K / K: the ones measured page by page). It writes nothing of its own:
+// no Firebase path, no setting; the tablet copy is saved by Send exactly as before, with the fitted pages in it.
+// Test: test_nb_fit_warn.js (and test_nb_autofit.js for the rule).
+function nbFitText(kid,bad){
+  const n=bad.length, show=bad.slice(0,6).map(x=>"• "+x).join("\n");
+  return "⚠ "+cap(kid)+"'s notebook:\n\nThe builder made "+(n===1?"this page":"these "+n+" pages")+" smaller to fit, and something is still cut off at the edge:\n"+show+(n>6?"\n• and "+(n-6)+" more":"")+
+    "\n\nLook at "+(n===1?"it":"them")+" before you print. A very long name or word is the usual cause.";
+}
+async function nbFitBake(kid,html,quiet){   // → the notebook with its too-big pages shrunk to fit (or the same notebook)
+  try{
+    const lib=window.HoweNotebooks;
+    if(!lib||typeof lib.autoFitHtml!=="function"||typeof html!=="string"||html.indexOf('id="nb-autofit"')<0) return html;
+    const r=await lib.autoFitHtml(html); if(!r||typeof r.html!=="string") return html;
+    if(!quiet&&r.tight&&r.tight.length) alert(nbFitText(kid,r.tight));
+    return r.html;
+  }catch(e){ return html; }
+}
+function nbFitTell(kid,out){ try{ if(out&&out.student) nbFitBake(kid,out.student,false).catch(()=>{}); }catch(e){} }   // beside an opened notebook: only the note
+// NBFITWARN_END
 async function haNbOpen(kid,which){
   const lib=window.HoweNotebooks; if(!lib){ alert("Notebook builder not loaded yet."); return; }
   try{ await nbDgPrefetch(kid); }catch(e){}   // Daily Grams pages for this week (usually already warm from the tab render)
@@ -41278,6 +41309,7 @@ async function haNbOpen(kid,which){
     const html=(which==="parent")?(out.parent||out.student):out.student;
     const fname=kid+"_"+nbTargetWk()+"_"+(which==="parent"?"parent":"notebook")+".html";
     lib.openHtml(html, fname);
+    if(which!=="parent"&&typeof nbFitTell==="function") nbFitTell(kid,out);   // NBFITWARN: after it has opened, beside it
   }catch(e){ alert("Notebook generation failed: "+e.message); console.error(e); }
 }
 // 📄 PDF: build the same document and hand it over as a real letter-size PDF (any browser /
@@ -41307,6 +41339,7 @@ async function haNbPdf(kid,which){
     nbCvPersistCursor(kid,out);
     luWordsPersistCursor(kid,out);   // LU_WORDS_WIRE
     if(typeof nbLadReadPersist==="function") nbLadReadPersist(kid,out);   // 📖 NBLADREAD
+    if(which!=="parent"&&typeof nbFitBake==="function") out.student=await nbFitBake(kid,out.student);   // NBFITWARN: the PDF is made from the fitted pages
     const html=(which==="parent")?(out.parent||out.student):out.student;
     const fname=kid+"_"+nbTargetWk()+"_"+(which==="parent"?"parent":"notebook")+".pdf";
     say("📄 Building "+cap(kid)+"'s PDF…");
@@ -53925,7 +53958,7 @@ NBLADDER_FILES.words="ladders/word_of_day.json"; NBLADDER_FILES.language="ladder
 NBLADDER_NAMES.words="📖 Word of the day"; NBLADDER_NAMES.language="✏️ Language — spelling, capitals, usage";
 NBLADDER_SHORT.words="Words"; NBLADDER_SHORT.language="Language";
 NBLADDER_UNIT.words="word"; NBLADDER_UNIT.language="question";
-NBSKILL_KINDS.forEach(k=>{ if(NBLADDER_KINDS.indexOf(k)<0) NBLADDER_KINDS.push(k); NBLADDER_NOPLACE[k]=true; });
+NBSKILL_KINDS.forEach(k=>{ if(NBLADDER_KINDS.indexOf(k)<0) NBLADDER_KINDS.push(k); });   // 📏 NBSKPLACE (Andrew's "go" 2026-12-20): these two have a placement check now (notebooks.js NBSKPLACE), so the card shows 🖨 Print placement for them too
 const NBSKILL_LOAD_FAIL="The Daily skills words or questions couldn’t load (check the internet), so the Daily skills pages aren’t in this build — everything else is as usual. Build it again once you’re online.";
 // Does this kid's notebook print this ladder? (notebooks.js decides: a 📚 library notebook from 3rd–4th up.)
 function nbSkillPrints(kid,kind){
@@ -55714,6 +55747,7 @@ async function nbtSend(kid){
     if(typeof nbLadReadNote==="function") nbLadReadNote(out,lrMsg);   // 📖 NBLADREAD
     if(out&&out.warnings&&out.warnings.length){ if(quiet) say("⚠ "+cap(kid)+"'s notebook has a note — open the Notebook tab and send it again to see it."); else alert("⚠ "+cap(kid)+"'s notebook:\n\n"+out.warnings.join("\n\n")); }   // NBTAUTO: the quiet build never pops an alert
     nbtPersistCursors(kid,out);
+    if(typeof nbFitBake==="function"&&out&&out.student) out.student=await nbFitBake(kid,out.student,quiet);   // NBFITWARN: the tablet copy is saved with its pages fitted; the automatic build never pops the note
     const student=(out&&out.student)||""; if(!student) throw new Error("the builder made no pages");
     const parent=(out&&out.parent)||student;
     const pages=nbtPageCount(student), ts=Date.now();
@@ -56815,6 +56849,7 @@ async function nbPdPrint(){
     const f=nbPdFilterHtml((out&&out.student)||"",days,week);
     if(!f.pages){ say("No notebook pages for those days."); return; }
     const fname=kid+"_"+S.wk+"_"+(days.length?days.map(d=>NBT_DAY3[d]).join("-"):"week")+".pdf";
+    if(typeof nbFitBake==="function") f.html=await nbFitBake(kid,f.html);   // NBFITWARN: the chosen days' pages, fitted
     say("📄 Building "+cap(kid)+"'s pages…");
     const r=await lib.toPdf(f.html,fname,{onProgress:(d,t)=>{ if(d===1||d%4===0||d===t) say("📄 "+cap(kid)+": page "+d+" of "+t); }});
     say("✓ "+cap(kid)+"'s PDF ready ("+r.pages+" pages) — check your Downloads.");
@@ -58643,6 +58678,10 @@ function ugpCardHtml(kid){
 function renderUnitPages(kid){ const units=haKidUnits(kid).filter(u=>u&&u.nbInsert!==false); let out=""; units.forEach(u=>{ out+=_renderUnitCard(kid,u); }); return out; }
 // UGMORE: Mom's adjust (UNITGAMEPICK, above) gets a switch for each of the two new games — notebooks.js UGMORE, kinds "cross" and "riddle" (2026-12-20)
 UGP_KINDS.push(["cross","🧩 Mini crossword","3rd grade and up: clues from the card stories, no word bank"],["riddle","❓ Riddle cards","3rd grade and up: \"Which card am I?\" with a line to write the name"]);   // UGMORE
+// UGYOUNG: Mom's adjust (UNITGAMEPICK, above) gets a switch for each picture game of the youngest — notebooks.js UGYOUNG, kinds "twin", "match" and "odd" (2026-12-20)
+UGP_KINDS.push(["twin","🖍 Match the twins","Pre-K and K: draw a line from each picture to its twin"],["match","🖍 Match picture to name","1st and 2nd grade: draw a line from each picture to its name"],["odd","❌ Which one does not belong","Pre-K to 2nd grade: cross out the picture that does not fit"]);   // UGYOUNG
+// UGCODE: Mom's adjust (UNITGAMEPICK, above) gets a switch for the secret code — notebooks.js UGCODE, kind "code" (2026-12-20)
+UGP_KINDS.push(["code","🔐 Secret code","3rd grade and up: a number key, and card names to decode letter by letter"]);   // UGCODE
 function _renderUnitCard(kid,u){
   const esc=v=>String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
   const cd=_unitCharDeck(u); if(!cd||!cd.cards) return "";
@@ -60020,7 +60059,7 @@ function _calpDecks(){ const cards=[]; let o=0;
 // says it. A home or group card only asks about an animal from stages 1–2. ANP_PIC = the stage-2 animals' pictures (the 17 keep
 // MAST_ANIMAL_EMOJI's); every card's picture rides the unit's own visuals. Later stages (what animals eat, life cycles, backbone
 // or not, classification, families, species) are planned, not built. More: NOTES_app_blocks.md § ANIMALSPATH.
-const ANP_PIC={Cow:"\u{1F42E}",Pig:"\u{1F437}",Sheep:"\u{1F411}",Chicken:"\u{1F414}",Duck:"\u{1F986}",Fish:"\u{1F41F}",Frog:"\u{1F438}",Dolphin:"\u{1F42C}",Octopus:"\u{1F419}",Crab:"\u{1F980}",Butterfly:"\u{1F98B}",Bee:"\u{1F41D}",Ant:"\u{1F41C}",Monkey:"\u{1F435}",Snake:"\u{1F40D}",Parrot:"\u{1F99C}"};
+const ANP_PIC={Cow:"\u{1F42E}",Pig:"\u{1F437}",Sheep:"\u{1F411}",Chicken:"\u{1F414}",Duck:"\u{1F986}",Fish:"\u{1F41F}",Frog:"\u{1F438}",Dolphin:"\u{1F42C}",Octopus:"\u{1F419}",Crab:"\u{1F980}",Butterfly:"\u{1F98B}",Bee:"\u{1F41D}",Ant:"\u{1F41C}",Monkey:"\u{1F435}",Snake:"\u{1F40D}",Parrot:"\u{1F99C}",Camel:"\u{1F42B}",Lizard:"\u{1F98E}",Scorpion:"\u{1F982}",Gorilla:"\u{1F98D}"};
 const ANP_STAGES=[
   {n:1,label:"Animal names",deck:"Animals",fams:[["At home & on the farm",["Dog","Cat","Rabbit","Horse"]],["Big wild animals",["Lion","Tiger","Elephant","Giraffe","Zebra"]],
     ["Forest animals",["Bear","Fox","Owl","Deer"]],["Water & ice animals",["Penguin","Turtle","Whale","Shark"]]]},
@@ -60042,6 +60081,13 @@ const ANP_STAGES=[
   // have a built-in picture; the others show the name until a picture is added on the unit card (a kid's own pictures stay).
   {n:5,label:"Dinosaurs",deck:"Dinosaurs",fams:[["Meat eaters",["T-Rex","Velociraptor","Spinosaurus"]],["Plant eaters",["Brachiosaurus","Triceratops","Stegosaurus","Ankylosaurus","Parasaurolophus"]],
     ["A flying reptile",["Pteranodon"]]]}];
+// ANIMALSPATH, added later (starterVer 3; Andrew 2026-12-18 on desert and ice-and-snow homes: "I'm going to let you decide … You go
+// with what you think is right"): a Desert home. Four more animals for stage 2 and a "Desert or jungle?" round for stage 3. They
+// are listed apart so every card that was already out keeps its place (order) — these come after, inside their own stage. Ice and
+// snow is not here yet: polar bear and seal have no picture an older tablet can draw, so that home waits for real photos.
+const ANP_LATER=[
+  {n:2,deck:"Animals",fams:[["Desert & jungle animals",["Camel","Lizard","Scorpion","Gorilla"]]]},
+  {n:3,deck:"Animal Homes",fams:[["Desert or jungle?",[["Camel","Desert"],["Gorilla","Jungle"],["Lizard","Desert"],["Snake","Jungle"],["Scorpion","Desert"]]]]}];
 // An animal's picture: the 17 from MAST_ANIMAL_EMOJI, the stage-2 ones from ANP_PIC. "" for any other word.
 function anpPic(name){ const n=String(name||""); return ANP_PIC[n]||(typeof MAST_ANIMAL_EMOJI!=="undefined"&&MAST_ANIMAL_EMOJI[n])||""; }
 function _anpA(w){ return (/^[aeiou]/i.test(w)?"an ":"a ")+String(w).toLowerCase(); }
@@ -60050,12 +60096,12 @@ function _anpA(w){ return (/^[aeiou]/i.test(w)?"an ":"a ")+String(w).toLowerCase
 function _anpQ(st,c,what){ const an=(!what&&anpPic(c[0]))?c[0]:"";
   return [st.deck, st.n===3?"Where does "+_anpA(c[0])+" live?":(an?"What kind of animal is "+_anpA(c[0])+"?":"What is "+_anpA(c[0])+"?"), c[1], an]; }
 function _anpDecks(){ const D={}, out=[]; let o=0;
-  ANP_STAGES.forEach(st=>{ if(!D[st.deck]){ D[st.deck]={ key:st.deck, mode:(st.deck==="Animals"||st.deck==="Dinosaurs")?"flash":"flip", introCap:2, groupBy:"family", cards:[] }; out.push(D[st.deck]); }
+  ANP_STAGES.concat(ANP_LATER).forEach(st=>{ if(!D[st.deck]){ D[st.deck]={ key:st.deck, mode:(st.deck==="Animals"||st.deck==="Dinosaurs")?"flash":"flip", introCap:2, groupBy:"family", cards:[] }; out.push(D[st.deck]); }
     st.fams.forEach(([fam,cs,what])=>cs.forEach(c=>{ if(Array.isArray(c)){ const q=_anpQ(st,c,what); D[st.deck].cards.push({name:q[1],def:q[2],family:fam,stage:st.n,order:++o}); } else D[st.deck].cards.push({name:c,family:fam,stage:st.n,order:++o}); })); });
   return out; }
 // The unit's own pictures: each stage-2 animal, and the animal a home / group card asks about (never its home or group).
 function _anpVisuals(){ const V={};
-  ANP_STAGES.forEach(st=>st.fams.forEach(f=>f[1].forEach(c=>{ if(Array.isArray(c)){ const q=_anpQ(st,c,f[2]); if(q[3]) V[q[0]+"_"+q[1]]=anpPic(q[3]); } else if(ANP_PIC[c]) V[st.deck+"_"+c]=ANP_PIC[c]; })));
+  ANP_STAGES.concat(ANP_LATER).forEach(st=>st.fams.forEach(f=>f[1].forEach(c=>{ if(Array.isArray(c)){ const q=_anpQ(st,c,f[2]); if(q[3]) V[q[0]+"_"+q[1]]=anpPic(q[3]); } else if(ANP_PIC[c]) V[st.deck+"_"+c]=ANP_PIC[c]; })));
   return V; }
 // ANIMALSPATH_END
 // MONEYPATH_START — 🪙 Money Path: coins as a unit with a drill (Andrew's ask 2026-12-18, after comparing the notebooks with
@@ -60148,9 +60194,9 @@ const STARTER_UNITS={
     desc:"The days of the week first, then the four seasons, the months of the year, what comes before, which months are in each season, how many days each month has and its number (March is month 3), then the short names (Mon, Jan). Two new cards at a time: read the question, the child answers out loud, then flip to check. Little ones start at the days; a child who knows the days and months can join further along. The notebook\u2019s calendar page prints the questions being learned.",
     stages:CALP_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_calpDecks() }),
-  animals_path:()=>({ id:"animals_path", starter:"animals_path", starterVer:2,   // 🐾 ANIMALSPATH · 2 = stage 5, Dinosaurs (＋ Add the new stages)
+  animals_path:()=>({ id:"animals_path", starter:"animals_path", starterVer:3,   // 🐾 ANIMALSPATH · 2 = stage 5, Dinosaurs · 3 = the Desert home (＋ Add the new stages / cards)
     title:"Animals Path", emoji:"\u{1F43E}", nbInsert:false,   // drills; the notebook's animal of the day reads the Animals deck
-    desc:"Animal names first, then more animals \u2014 farm, water, bugs and jungle. Then where animals live (farm, forest, grassland, ocean, jungle, pond) and the animal groups (mammal, bird, fish, reptile, amphibian, insect). Two new cards at a time. A home or group card shows the animal and asks a question; the child says the answer, then flips to check. Then dinosaurs. More stages are coming, up to classification, families and species.",
+    desc:"Animal names first, then more animals \u2014 farm, water, bugs and jungle. Then where animals live (farm, forest, grassland, ocean, jungle, pond, desert) and the animal groups (mammal, bird, fish, reptile, amphibian, insect). Two new cards at a time. A home or group card shows the animal and asks a question; the child says the answer, then flips to check. Then dinosaurs. More stages are coming, up to classification, families and species.",
     stages:ANP_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_anpDecks(), visuals:_anpVisuals() }),
   money_path:()=>({ id:"money_path", starter:"money_path", starterVer:1,   // 🪙 MONEYPATH
@@ -60165,6 +60211,11 @@ const STARTER_UNITS={
     desc:"Blends — two or three consonants that keep their own sounds (st, bl, str, -mp) — in Beyond the Page’s reading order: blends with s, with l, with r, ending blends, three-letter blends, more ending blends. Its own path: it runs with the Letters and Word Families Paths or on its own. Each card shows the blend and its words; the kid reads every word.",
     stages:BL_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_blDecks() }),
+  clock_path:()=>({ id:"clock_path", starter:"clock_path", starterVer:1,   // 🕐 CLOCKPATH
+    title:"Clock Path", emoji:"\u{1F550}", nbInsert:false,   // drills; the notebooks' Telling time page prints this deck's clocks
+    desc:"Telling time on a clock with hands. The parts of the clock first (the short hand tells the hour, the long hand the minutes), then o\u2019clock, half past, quarter past and quarter to, five minutes at a time, any minute, and last what time it is an hour earlier or later. Two new cards at a time: the card shows a clock, the child says the time, then flips to check. The notebook\u2019s Telling time page prints clocks to read and blank clocks to draw hands on, only from the cards the child has. Best with a real clock with hands in the room.",
+    stages:CLKP_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+    decks:_clkpDecks() }),
   all_about_spelling:()=>({ id:"all_about_spelling", starter:"all_about_spelling", starterVer:1,   // 📘 AAS
     title:"All About Spelling", emoji:"\u{1F4D8}", nbInsert:false, cardLessons:true, famSort:true,
     desc:"All About Spelling, Levels 1–7 (Color Edition card boxes). Phonograms, spelling rules and sound-spelling cards open a few at a time as each lesson is reached. Word cards wait for the spelling test, a check-up or a problem word to put them on the ladder. Pick the kid’s AAS subject so every card opens at its lesson.",
@@ -60200,6 +60251,63 @@ const STARTER_UNITS={
     stages:WR_STAGES.map(s=>Object.assign({},s)),
     decks:_wrDecks() })
 };
+// CLOCKPATH_START — 🕐 Clock Path: telling time as a unit with a drill (Andrew 2026-12-18, on a clock for the notebooks: "with the
+// clock, yes, I think all of those are a great idea"; his rule the same day: "Everything that he's learning in his notebook should
+// be tied to a unit, and the unit should be on … everything should be intertwined"). Until now there was no clock anywhere in the
+// app or the notebooks. Seven stages: 1 Parts of the clock, 2 O'clock, 3 Half past, 4 Quarter hours, 5 Five minutes, 6 To the
+// minute, 7 An hour earlier & later. One "Clock" flip deck: a drawn clock face on the front with "What time is it?", the time on
+// the back — a time card's NAME is its time ("3:30"), so the drill never prints the name on the front (clkAsk) and the app never
+// shows the answer before the child says it. The notebooks read the deck's time cards (notebooks.js NB_CLOCKPATH): clocks to read
+// and blank clocks to draw hands on. The registry row is in STARTER_UNITS (with the other paths); the How-to is set here.
+// More: NOTES_app_blocks.md § CLOCKPATH.
+const CLKP_PARTS=[["How many numbers are on a clock face?","12"],["Which number is at the top of a clock?","12"],["Which hand is the hour hand?","The short hand"],
+  ["Which hand is the minute hand?","The long hand"],["What does the short hand tell us?","The hour"],["What does the long hand tell us?","The minutes"],
+  ["Which way do the hands go around?","Clockwise: 1, 2, 3"],["How many minutes are in one hour?","60"],["How many minutes are in half an hour?","30"],
+  ["How many hours are in one day?","24"]];
+const CLKP_SHIFT=[["later","3:00"],["later","7:00"],["earlier","6:00"],["earlier","10:00"],["later","12:00"],["earlier","1:00"],["later","9:30"],["earlier","4:30"],
+  ["later","11:30"],["earlier","12:30"],["later","5:15"],["earlier","8:45"]];
+// "3:30" → {h:3,m:30}; null for anything that is not a clock time
+function clkTime(s){ const m=/^(\d{1,2}):(\d\d)$/.exec(String(s==null?"":s).trim()); if(!m) return null; const h=+m[1], mi=+m[2]; return (h>=1&&h<=12&&mi<=59)?{h,m:mi}:null; }
+function _clkT(h,m){ return h+":"+(m<10?"0":"")+m; }
+// How a time is said (the back of its card): 3 o'clock · half past 3 · quarter past 3 · quarter to 4 · 20 minutes past 3 · 10 minutes to 4
+function clkSay(h,m,plain){ const nx=h%12+1;
+  if(m===0) return h+" o'clock"; if(plain) return m+(m===1?" minute":" minutes")+" past "+h;
+  if(m===30) return "half past "+h; if(m===15) return "quarter past "+h; if(m===45) return "quarter to "+nx;
+  return m<30?m+" minutes past "+h:(60-m)+" minutes to "+nx; }
+const CLKP_STAGES=(()=>{ const T=(hs,m,plain)=>hs.map(h=>[_clkT(h,m),clkSay(h,m,plain)]), M=(ts,plain)=>ts.map(t=>{ const c=clkTime(t); return [t,clkSay(c.h,c.m,plain)]; });
+  const shift=(w,t)=>{ const c=clkTime(t), h=w==="later"?c.h%12+1:(c.h+10)%12+1; return ["What time is one hour "+w+" than "+t+"?",_clkT(h,c.m)]; };
+  return [
+  {n:1,label:"Parts of the clock",fams:[["The clock face & its hands",CLKP_PARTS.slice(0,7)],["Minutes & hours",CLKP_PARTS.slice(7)]]},
+  {n:2,label:"O'clock",fams:[["1 to 6 o'clock",T([1,2,3,4,5,6],0)],["7 to 12 o'clock",T([7,8,9,10,11,12],0)]]},
+  {n:3,label:"Half past",fams:[["Half past 1 to 6",T([1,2,3,4,5,6],30)],["Half past 7 to 12",T([7,8,9,10,11,12],30)]]},
+  {n:4,label:"Quarter hours",fams:[["Quarter past",T([1,4,6,8,10,12],15)],["Quarter to",T([2,3,5,7,9,11],45)]]},
+  {n:5,label:"Five minutes",fams:[["Minutes past the hour",M(["1:05","7:05","2:10","8:10","4:20","10:20","5:25","11:25"])],
+    ["Minutes to the hour",M(["6:35","12:35","3:40","9:40","2:50","7:50","4:55","10:55"])]]},
+  {n:6,label:"To the minute",fams:[["The first half of the hour",M(["11:02","3:07","12:09","9:12","4:14","1:18","6:23","8:27"],true)],
+    ["The second half of the hour",M(["2:33","5:38","7:41","6:44","1:46","3:51","10:52","9:58"],true)]]},
+  {n:7,label:"An hour earlier & later",fams:[["One hour later",CLKP_SHIFT.filter(s=>s[0]==="later").map(s=>shift(s[0],s[1]))],
+    ["One hour earlier",CLKP_SHIFT.filter(s=>s[0]==="earlier").map(s=>shift(s[0],s[1]))]]}]; })();
+function _clkpDecks(){ const cards=[]; let o=0;
+  CLKP_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(([nm,def])=>cards.push({name:nm,def,family:fam,stage:st.n,order:++o}))));
+  return [{ key:"Clock", mode:"flip", introCap:2, groupBy:"family", cards }]; }
+// A clock face as a picture: every minute mark, the numbers 1–12, a short dark hour hand (it moves on between the numbers as the
+// minutes pass) and a long orange minute hand. Only ever the face — never the time in words or digits.
+function clkFaceSvg(h,m,px){ const P=(deg,r)=>{ const a=(deg-90)*Math.PI/180; return (100+r*Math.cos(a)).toFixed(1)+","+(100+r*Math.sin(a)).toFixed(1); };
+  let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="'+px+'" height="'+px+'" role="img" aria-label="a clock"><circle cx="100" cy="100" r="95" fill="#fff" stroke="#1e293b" stroke-width="5"/>';
+  for(let i=0;i<60;i++){ const a=P(i*6,i%5?89:86).split(","), b=P(i*6,92).split(","); s+='<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="#1e293b" stroke-width="'+(i%5?1:2.5)+'"/>'; }
+  for(let n=1;n<=12;n++){ const p=P(n*30,71).split(","); s+='<text x="'+p[0]+'" y="'+p[1]+'" text-anchor="middle" dominant-baseline="central" font-family="\'DM Sans\',sans-serif" font-size="21" font-weight="800" fill="#1e293b">'+n+'</text>'; }
+  const hp=P((h%12)*30+m*0.5,38).split(","), mp=P(m*6,57).split(",");   // both hands stop short of the numbers
+  s+='<line x1="100" y1="100" x2="'+hp[0]+'" y2="'+hp[1]+'" stroke="#1e3a8a" stroke-width="8" stroke-linecap="round"/><line x1="100" y1="100" x2="'+mp[0]+'" y2="'+mp[1]+'" stroke="#ea580c" stroke-width="4.5" stroke-linecap="round"/>';
+  return s+'<circle cx="100" cy="100" r="6" fill="#1e293b"/></svg>'; }
+// The drill's big card for a Clock card: a time card shows its time on the face; an "hour later / earlier" card shows the time it
+// starts from; a clock-parts card shows a clock at 3 o'clock to point at.
+function clkVis(prompt){ const p=String(prompt==null?"":prompt), m=/(\d{1,2}:\d\d)/.exec(p), t=clkTime(p)||(m&&clkTime(m[1]))||{h:3,m:0};
+  return clkFaceSvg(t.h,t.m,240); }
+// What the front of a time card says under the clock — its name is the answer, so the name is never printed there. "" for a
+// card whose name is a question (the caller prints the name).
+function clkAsk(prompt){ return clkTime(prompt)?"What time is it?":""; }
+if(typeof STARTER_HOWTO!=="undefined") STARTER_HOWTO.Clock={main:"Show the clock; they say the time, then flip to check. The short hand first (the hour), then the long hand (the minutes). Move the hands on a real or toy clock too, and ask the time through the day.",kid:"Look at the clock. Say the time, then flip!"};
+// CLOCKPATH_END
 // GEOPATH_START — 🌍 GEOGRAPHY PATH, slice 1 (PLAN_geography_path_2026-11-10.md §9 row 1; her words 2026-11-10: "kind of like
 // the math fluency path, shapes path … I would like to make a geography one …"; 2026-11-11: "lets get that geography unit
 // started"). Stages 1–3 of ten; deck keys fixed HERE (GEO_DECK_KEYS) so nothing is ever renamed. Pictures are code-held (geo.js,
@@ -65726,6 +65834,85 @@ nbSetupRowHtml=function(kid){
   return '<div id="nbpkstart-row" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:#fff7ed;border:1.5px dashed #fdba74">'+note+'</div>'+(w>=0?base.slice(w):"");
 };
 // PKSTART_WIRE_END
+// PKUNITS_START — 🌱 one tap starts a new Pre-K / Kindergarten child's first units (Andrew 2026-12-20: "yes start that", to "units do
+// not start by themselves … one tap that starts the Pre-K or K units would close it" — the biggest thing keeping a brand-new
+// family's Pre-K / K notebook from working without help). The daily notebook (PKSTART) prints one box per unit that is on, but a
+// new child has no unit on until Mom starts each one on the Units tab: add the starter unit, open the child's row, pick a stage.
+// Now the 🌱 note on the 🎛 Customize card carries ONE button, Mom only: it starts whichever of Letters, Numbers, Shapes, Colors
+// and Animals the child does not have yet, each at its first stage with nothing marked as known (PKU_UNITS). A starter unit the
+// family has not added is added first, the way ＋ Add to our family does (created only when it is not there). Each start goes
+// through the Units tab's own steps (_ustApply + _ustWrite: targeted updates, db && !_dryRun()), and writes what Start there writes:
+// the child's first cards, the deck settings and unitStudies/<unit>/kidStage + enrolled for that child. Left alone: a unit the
+// child is already in, a deck the child has any card in (parked too), a unit with its own hook-up step, and every other child.
+// Nothing happens until Mom taps; no dialog.
+const PKU_UNITS={ letters:{deck:"Letters",stage:1,what:"big letters"}, numbers:{deck:"Numbers",stage:1,what:"numbers 1 to 10"},
+  shapes:{deck:"Shapes",stage:1,what:"basic shapes"}, colors:{deck:"Colors",stage:1,what:"color names"}, animals:{deck:"Animals",stage:1,what:"animal names"} };
+let pkuMsg={};   // kid → the line under the button after a tap
+// The starter unit whose FIRST stage fills this deck (the Letters deck → the Letters Path …) — found in STARTER_UNITS, once; no unit is named here.
+let _pkuIds=null;
+function pkuUnitId(deck){
+  if(!_pkuIds){ _pkuIds={}; Object.keys(STARTER_UNITS).forEach(id=>{ try{ const u=STARTER_UNITS[id](); if(!u||u._shell||!u.stages) return;
+    _ustCards(u,1).forEach(c=>{ if(_pkuIds[c._dk]==null) _pkuIds[c._dk]=id; }); }catch(e){} }); }
+  return _pkuIds[deck]||null;
+}
+// What one tap would start for this child: [{key,name,id,stage,what,add}] — [] when there is nothing to start.
+function pkuPlan(kid){
+  try{
+    const i=nbPkStartInfo(kid); if(!i) return [];
+    const all=(typeof masteryFromApp==="function")?masteryFromApp():{}, items=(all&&Array.isArray(all[kid]))?all[kid]:[];
+    return i.units.filter(x=>x&&!x.on&&PKU_UNITS[x.key]).map(x=>{
+      const d=PKU_UNITS[x.key], id=pkuUnitId(d.deck); if(!id) return null;
+      const u=(unitStudies||{})[id]||null, mk=STARTER_UNITS[id]; if(!u&&!mk) return null;
+      const src=u||mk(); if(!src||src._shell) return null;
+      const cards=_ustCards(src,d.stage); if(!cards.length) return null;
+      if(u&&((u.enrolled||{})[kid]||(u.kidStage||{})[kid])) return null;   // already in it
+      if(u&&((typeof uaLocked==="function"&&uaLocked(u,kid))||(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid)))) return null;   // its own hook-up step
+      const decks=cards.map(c=>c._dk); if(items.some(it=>it&&decks.indexOf(it.subject)>=0)) return null;   // the child has cards in that deck: left alone
+      return {key:x.key,name:x.name,id:id,stage:d.stage,what:d.what,add:!u};
+    }).filter(Boolean);
+  }catch(e){ return []; }
+}
+function pkuRepaint(){ try{ if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); } }catch(e){} }
+// Start ONE unit for the child at its first stage — the Units tab's own Start, with nothing known and no book.
+function pkuEnroll(id,kid,stage){
+  const u=(unitStudies||{})[id]; if(!u||(u.enrolled||{})[kid]||(u.kidStage||{})[kid]) return false;
+  const w=_ustApply(u,kid,stage,"","",""); if(!w) return false;
+  const rec={stage:stage,knows:"",subject:"",map:"",ts:Date.now()};
+  _ustWrite(id,kid,w,rec);
+  if(!u.enrolled) u.enrolled={}; u.enrolled[kid]=true;
+  if(!u.kidStage) u.kidStage={}; u.kidStage[kid]=rec;
+  return true;
+}
+// The tap. Mom only; waits for the family's cards to be loaded (the Mastery write gate).
+function pkuGo(kid){
+  if(!momHere()) return false;
+  if(typeof _haMastReady!=="undefined"&&!_haMastReady&&typeof db!=="undefined"&&db){ pkuMsg[kid]="Still loading the cards. Try again in a moment."; pkuRepaint(); return false; }
+  const plan=pkuPlan(kid); if(!plan.length) return false;
+  const live=(typeof db!=="undefined"&&db)&&!_dryRun(), done=[]; let pending=0;
+  const say=()=>{ pkuMsg[kid]=done.length?("Started "+done.join(", ")+". The first new cards are in "+cap(kid)+"’s drills, and the daily page picks them up the next time the notebook is built."):"Nothing could be started. Try again in a moment."; pkuRepaint(); };
+  plan.forEach(p=>{
+    const id=p.id;
+    if(!p.add){ if(pkuEnroll(id,kid,p.stage)) done.push(p.name); return; }
+    const mk=STARTER_UNITS[id], u=mk&&mk(); if(!u||u._shell) return; u.addedTs=Date.now();
+    const after=()=>{ unitStudies[id]=u; if(pkuEnroll(id,kid,p.stage)) done.push(p.name); };
+    if(live){ pending++;
+      // Only ever creates the unit — if the family already has it (another device), theirs stands and this unit waits for the next tap.
+      db.ref("unitStudies/"+id).transaction(cur=>cur?undefined:(typeof haUnitOut==="function"?haUnitOut(u):u)).then(r=>{ pending--; if(r&&r.committed) after(); if(!pending) say(); }).catch(()=>{ pending--; if(!pending) say(); });
+    } else after();
+  });
+  if(pending){ pkuMsg[kid]="Starting…"; pkuRepaint(); } else say();
+  return true;
+}
+function pkuRowHtml(kid){
+  if(!momHere()) return "";
+  const plan=pkuPlan(kid), msg=pkuMsg[kid]?'<div id="pkunits-msg" style="font-size:11px;font-weight:700;color:#166534;line-height:1.45;margin-top:6px">'+esc(pkuMsg[kid])+'</div>':'';
+  if(!plan.length) return msg;
+  return '<div id="pkunits-row" style="margin-top:8px"><button onclick="pkuGo(\''+kid+'\')" style="min-height:40px;padding:8px 14px;border-radius:10px;border:none;background:#15803d;color:#fff;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">🌱 Start '+esc(cap(kid))+'’s first units</button>'+
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-top:5px">One tap starts '+plan.map(p=>esc(p.name)+' ('+esc(p.what)+')').join(", ")+' for '+esc(cap(kid))+', a few new cards at a time. Anything '+esc(cap(kid))+' already has is left alone, and you can change each one on the Units tab.</div></div>'+msg;
+}
+const nbPkStartNote0=nbPkStartNote;
+nbPkStartNote=function(kid){ const base=nbPkStartNote0(kid); return base?base+pkuRowHtml(kid):base; };
+// PKUNITS_END
 // NBAMPATH_START — 🙋 the About Me path card (phase 5 of the notebook master plan, 2026-12-11: notebook-only pathways, "first name,
 // full name, phone number, address, then writing them from memory"; Andrew's "go with all of it" 2026-12-15). Mom-only, in
 // Customize ▸ 📏 Level, for every child: switch it on, see the step, ➡ Next step when the child knows it (or tap a step). While it
@@ -93721,6 +93908,7 @@ function _renderMasteryInner(el){
     if(!bigVis&&cat==="Color Mixing"&&typeof colpMixVis==="function") bigVis=colpMixVis(it.prompt)||"";   // 🎨 COLORSPATH: the two colors, a plus between
     if(!bigVis&&(cat==="Coins"||cat==="Money")&&typeof monVis==="function") bigVis=monVis(it.prompt)||"";   // 🪙 MONEYPATH: the card's coins, drawn (never their total)
     if(!bigVis&&cat==="Counting") bigVis=mastCountVisBig(it);
+    if(!bigVis&&cat==="Clock"&&typeof clkVis==="function") bigVis=clkVis(it.prompt)||"";   // 🕐 CLOCKPATH: the clock face (never the time)
     if(!bigVis&&cat==="Number Sense"&&typeof mastPartnerVis==="function") bigVis=mastPartnerVis(it.prompt,240);  // Stage 5 frames
     if(!bigVis&&typeof mtoVis==="function") bigVis=mtoVis(it,240);   // 🔟 MFP_TENSONES: ten-sticks and dots (never the numeral); the number for "how many tens?"
     if(!bigVis&&(cat==="Lowercase"||cat==="Letter Sounds"||cat==="Letter Teams")&&typeof mastLetterVis==="function") bigVis=mastLetterVis(it.prompt,cat);   // LETTERS_PATH: HWT one-story a/g · LETTERTEAMS
@@ -93762,7 +93950,7 @@ function _renderMasteryInner(el){
     // (math facts: 8×6 flips to 48) — once it graduates it moves to the quiz list, where
     // the same answer is the grader's tap-to-reveal. Works for any quiz item with an
     // answer/definition, now and for future adds.
-    const _learnFlip=(isIntro&&_catMode==="quiz"&&!!_vocabDef)||((cat==="Calendar"||cat==="Money")&&_catMode==="flip"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, "tap to see the answer" · 🪙 MONEYPATH: a Money card's too
+    const _learnFlip=(isIntro&&_catMode==="quiz"&&!!_vocabDef)||((cat==="Calendar"||cat==="Money"||cat==="Clock")&&_catMode==="flip"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, "tap to see the answer" · 🪙 MONEYPATH: a Money card's too · 🕐 CLOCKPATH: a Clock card's too
     // 🔊 Spell: the front only SAYS the word (hear it, spell it out loud); flip to check.
     const _isSpell=_catMode==="spell";
     const _spBtn='<button onclick="event.stopPropagation();ttsFlipSay(this)" style="padding:18px 34px;border-radius:999px;border:2.5px solid #4f46e5;background:#eef2ff;color:#4f46e5;font-size:30px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;position:relative;z-index:3">\u{1F50A} Hear it</button>';
@@ -93804,6 +93992,7 @@ function _renderMasteryInner(el){
         c+='<div class="mast-flip-hint">\u{1F4A1} tap to see the word</div>';
       } else {
         c+='<div class="mast-slide-img">'+bigVis+'</div>';
+        if(cat==="Clock"&&typeof clkAsk==="function"&&clkAsk(it.prompt)) c+='<div class="mast-slide-name">'+clkAsk(it.prompt)+'</div>'; else   // 🕐 CLOCKPATH: a time card's name is its answer — the front asks "What time is it?" in its place
         if(_ruleQ) c+='<div style="font-size:14px;color:#7c3aed;font-weight:700;margin-bottom:2px">'+_ruleQ+'</div>';
         else if(!_ruleStyle&&!_faceName) c+='<div class="mast-slide-name">'+it.prompt+'</div>';  // rule/name-mode cards don't repeat the prompt on the front
         c+='<div class="mast-flip-hint">\u{1F4A1} tap to see '+(_faceName?'who this is':(_ruleStyle?'the rule':((_learnFlip||cat==="Number Sense"||cat==="Animal Homes"||cat==="Animal Groups"||cat==="Tens and Ones"||cat==="Color Mixing")?'the answer':'definition')))+'</div>';   // 🔟 MFP_TENSONES: "the answer", as Number Sense
