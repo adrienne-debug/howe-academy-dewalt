@@ -2293,6 +2293,962 @@
       (w.draw.length ? " To draw: the short hand points at the hour (a little past it as the minutes go by), the long hand at the minutes." : "")];
   }
   // NB_CLOCKPATH_END
+  // NB_ADDSUB_START — ➕ the Adding & Subtracting page prints the child's own Bigger Adding & Subtracting cards (Andrew 2026-12-22,
+  // the 1st–2nd grade readiness list: "go on all" — the new unit feeds both the drill and its notebook page; his rule 2026-12-18:
+  // everything in the notebook comes from a unit that is on and feeds the drill, and the notebook does not run ahead of it). The
+  // path is index.html ADDSUBPATH: an "Add and Subtract" flip deck whose cards are NAMED by their problem ("34 + 25") and a
+  // "Word Problems" flip deck. adsWeek = this week's page, only from cards the child is learning or has learned: (1) up to six of
+  // the child's own cards to work on paper (the ones being learned first; the learned ones take turns week by week), (2) new
+  // problems of the SAME KINDS as the cards the child holds — a kind is tens / ones / tens to a number / two-digit, each with or
+  // without a trade (adsKind) — so the paper never asks for a kind the drill has not reached, and (3) up to two of the child's
+  // word problems with room to write the number sentence. No answer is printed on the child's page. A child with no such cards
+  // gets null and no page — every notebook prints exactly as before. One page a week, in Lucy's notebook (before the paper dolls)
+  // and the 📚 library notebooks (before End of week; its answers are a line in the parent guide). Writes nothing.
+  var ADS_DECK = "Add and Subtract", ADS_WORDS = "Word Problems";
+  function adsParse(s) { var m = /^(\d{1,3}) ([+\u2212]) (\d{1,3})$/.exec(String(s == null ? "" : s).trim()); if (!m) return null; var a = +m[1], b = +m[3], add = m[2] === "+"; if (!add && b > a) return null; return { a: a, b: b, add: add, t: m[0], ans: add ? a + b : a - b }; }
+  // the kind of a problem, from its own numbers
+  function adsKind(p) {
+    var trade = p.add ? (p.a % 10 + p.b % 10 >= 10) : (p.a % 10 < p.b % 10), k;
+    if (p.a % 10 === 0 && p.b % 10 === 0) k = "tens"; else if (p.b < 10) k = trade ? "onesT" : "ones"; else if (p.b % 10 === 0) k = "addtens"; else k = trade ? "twoT" : "two";
+    return (p.add ? "+" : "-") + k;
+  }
+  var ADS_RANK = ["+tens", "-tens", "+ones", "-ones", "+addtens", "-addtens", "+two", "-two", "+onesT", "+twoT", "-onesT", "-twoT"];   // easiest first, in the path's own order
+  function adsEsc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function adsWeek(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], seen = {}, learn = [], known = [], wl = [], wk = [], kinds = {};
+    items.forEach(function (it) {
+      if (!it) return; var sub = String(it.subject || "").trim(), pr = String(it.prompt == null ? "" : it.prompt).trim();
+      if (sub === ADS_DECK) { var p = adsParse(pr); if (!p || seen[p.t]) return; seen[p.t] = 1; kinds[adsKind(p)] = 1; (it.status === "introduction" ? learn : known).push(p); }
+      else if (sub === ADS_WORDS && pr && !seen["w" + pr]) { seen["w" + pr] = 1; (it.status === "introduction" ? wl : wk).push(pr); }
+    });
+    if (!learn.length && !known.length && !wl.length && !wk.length) return null;
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1;
+    var turn = function (list, step) { var k = list.length ? (n * step) % list.length : 0; return list.slice(k).concat(list.slice(0, k)); };   // the learned cards, starting somewhere new each week
+    var mine = learn.slice(0, 4).concat(turn(known, 5)).slice(0, 6), words = wl.slice(0, 2).concat(turn(wk, 3)).slice(0, 2);
+    // new problems: the hardest kinds the child holds (up to four of them), taking turns; never a card the child has, never one twice
+    var held = ADS_RANK.filter(function (k) { return kinds[k]; }).slice(-4), fresh = [], want = held.length ? (words.length ? 6 : 12) : 0;
+    var seed = n * 7919 + 17; String((ctx && (ctx.kidName || ctx.nbKidName)) || "").split("").forEach(function (ch) { seed = (seed * 31 + ch.charCodeAt(0)) % 2147483647; });
+    var rnd = function (lo, hi) { seed = (seed * 48271) % 2147483647; return lo + seed % (hi - lo + 1); };
+    for (var i = 0, tries = 0; fresh.length < want && tries < 6000; tries++) {
+      var k = held[i % held.length], add = k.charAt(0) === "+", kk = k.slice(1), a = kk === "tens" ? rnd(2, 10) * 10 : rnd(11, 99), b = kk === "tens" || kk === "addtens" ? rnd(1, 9) * 10 : (kk === "two" || kk === "twoT" ? rnd(11, 89) : rnd(1, 9));
+      var p2 = { a: a, b: b, add: add, t: a + (add ? " + " : " \u2212 ") + b, ans: add ? a + b : a - b };
+      if (p2.ans > 100 || p2.ans < 1 || adsKind(p2) !== k || seen[p2.t]) continue;
+      seen[p2.t] = 1; fresh.push(p2); i++;
+    }
+    var defs = (ctx && ctx.letterSounds && typeof ctx.letterSounds === "object") ? ctx.letterSounds : {};   // the kid's card backs (the app's definitions list)
+    return { mine: mine, fresh: fresh, words: words.map(function (q) { return { q: q, ans: typeof defs[q] === "string" ? defs[q] : "" }; }) };
+  }
+  // one problem, written the tall way: the numbers lined up by tens and ones, a line, and room for the answer (never the answer)
+  function adsProb(p, c) {
+    return '<div class="ads-prob" data-p="' + adsEsc(p.t) + '" style="display:flex;flex-direction:column;align-items:flex-end;width:84px;font-variant-numeric:tabular-nums;font-size:31px;font-weight:700;line-height:1.15;color:' + c.ink + ';">' +
+      '<div>' + p.a + '</div><div style="display:flex;justify-content:space-between;width:100%;"><span>' + (p.add ? "+" : "\u2212") + '</span><span>' + p.b + '</span></div>' +
+      '<div style="width:100%;border-top:3px solid ' + c.ink + ';height:52px;margin-top:3px;"></div></div>';
+  }
+  // the page's boxes; c = { dark, mid, light, ink } colors
+  function adsBody(w, c) {
+    var box = function (cls, label, inner, grow) {
+      return '  <div class="' + cls + '" style="' + (grow ? "flex:" + grow + " 1 auto;min-height:0;" : "flex-shrink:0;") + 'display:flex;flex-direction:column;border:2px solid ' + c.light + ';border-radius:12px;padding:8px 12px 10px;background:#fff;">\n' +
+        '    <div style="font-size:14px;font-weight:800;color:' + c.mid + ';margin-bottom:8px;">' + label + '</div>\n' + inner + '  </div>\n';
+    };
+    var tall = !w.words.length;   // no word problems yet: the two boxes of sums share the whole page
+    var grid = function (list) { return '    <div style="' + (tall ? "flex:1 1 auto;align-content:space-evenly;" : "") + 'display:grid;grid-template-columns:repeat(6,1fr);justify-items:center;row-gap:18px;">\n      ' + list.map(function (p) { return adsProb(p, c); }).join("\n      ") + '\n    </div>\n'; };
+    var blank = function (wd) { return '<span style="display:inline-block;width:' + wd + 'px;border-bottom:2.5px solid ' + c.ink + ';"></span>'; };
+    var h = "";
+    if (w.mine.length) h += box("ads-mine", "➕ From my Adding and Subtracting drill — work each one. Line up the tens and the ones.", grid(w.mine), tall && w.mine.length > 3 ? 1 : 0);
+    if (w.fresh.length) h += box("ads-fresh", "⭐ New ones, the same kinds as my drill cards.", grid(w.fresh), tall ? 2 : 0);
+    if (w.words.length) h += box("ads-words", "📖 Word problems from my drill — write the number sentence, then the answer.", w.words.map(function (x, i) {
+      return '    <div class="ads-word" style="flex:1 1 0;min-height:96px;display:flex;flex-direction:column;gap:6px;' + (i ? 'border-top:1.5px dashed ' + c.light + ';padding-top:8px;margin-top:8px;' : '') + '">' +
+        '<div class="ads-q" style="font-size:16px;font-weight:700;line-height:1.4;color:' + c.ink + ';">' + (i + 1) + '. ' + adsEsc(x.q) + '</div>' +
+        '<div style="flex:1 1 auto;min-height:30px;"></div>' +
+        '<div style="display:flex;align-items:flex-end;flex-wrap:wrap;gap:8px;font-size:14px;font-weight:700;color:' + c.ink + ';">Number sentence: ' + blank(250) + '<span style="margin-left:14px;">Answer: </span>' + blank(150) + '</div></div>\n';
+    }).join(""), 1);
+    return h;
+  }
+  // the grown-up's lines: [[label, answers], …] — the sums are worked out here; a word problem's answer is its drill card's back
+  function adsKey(w) {
+    var row = function (list) { return list.map(function (p) { return p.t + " = " + p.ans; }).join(" · "); }, out = [];
+    if (w.mine.length) out.push(["From the drill", row(w.mine)]);
+    if (w.fresh.length) out.push(["New ones", row(w.fresh)]);
+    w.words.forEach(function (x, i) { out.push(["Word problem " + (i + 1), x.ans ? x.ans + "." : "The answer is on the back of its drill card."]); });
+    return out;
+  }
+  var ADS_HOW = "This page follows the Bigger Adding & Subtracting drill: the first box is your child’s own drill cards, the second is new problems of the same kinds, so the page grows as the drill does. Tens and ones blocks, or dimes and pennies, are welcome. If an answer is off, work it together and let your child fix it. For a word problem, any number sentence that fits the story is right.";
+  function adsKeyRows(w) { return adsKey(w).map(function (k) { return '<div style="display:flex;gap:10px;font-size:12px;line-height:1.5;"><span style="flex:0 0 110px;font-weight:800;">' + adsEsc(k[0]) + '</span><span>' + adsEsc(k[1]) + '</span></div>'; }).join("\n"); }
+  var ADS_BODY = '<div class="body" style="gap:10px;">\n';
+  // Lucy's notebook
+  function adsLuPage(wn, weekDates, w) {
+    return '<div class="page-label">Adding and Subtracting — Week ' + wn + '</div>\n<div class="page">\n' +
+      luStdHeader("Math · from the Adding and Subtracting drill", "Adding & Subtracting", "line up the tens and ones · work it out · check it", "Week " + wn, weekDates, "➕ Bigger numbers!") + '\n' + ADS_BODY +
+      adsBody(w, { dark: "var(--lu-dark)", mid: "var(--lu-mid)", light: "var(--lu-light)", ink: "var(--ink)" }) + '</div>\n' + luFooter("Adding & Subtracting", "Week " + wn) + '\n</div>';
+  }
+  function adsLuCompanion(wn, weekDates, w) {
+    return '<div class="page-label">Teaching Companion — Adding and Subtracting · answers</div>\n<div class="page">\n' +
+      '<div class="header companion-header">\n  <div>\n    <div class="header-eyebrow">Teaching Companion · Math</div>\n' +
+      '    <div class="header-name">Adding &amp; Subtracting <span class="parent-badge">answers · not for the child</span></div>\n' +
+      '    <div class="header-sub">this week’s answers</div>\n  </div>\n' +
+      '  <div class="header-right">\n    <div class="header-week">Week ' + wn + '</div>\n    <div class="header-date">' + weekDates + '</div>\n  </div>\n</div>\n<div class="accent-bar"></div>\n' +
+      '<div class="body" style="gap:8px;">\n  <div class="teach-banner" style="flex-shrink:0;">' + ADS_HOW + '</div>\n' +
+      '  <div class="key-section" style="flex-shrink:0;">\n    <div class="key-head">Adding &amp; Subtracting</div>\n    <div class="key-body">' + adsKeyRows(w) + '</div>\n  </div>\n' +
+      '</div>\n' + luFooter("Teaching Companion · Not for the child", "Week " + wn + " · " + weekDates) + '\n</div>';
+  }
+  // the 📚 library notebooks
+  function adsLbPage(o, w) {
+    return lbPage("Adding and Subtracting — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Adding & Subtracting", "Week " + o.wn, lbEsc(o.weekDates || ""),
+      '<div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;">\n' + adsBody(w, { dark: lbT().GD, mid: lbT().GM, light: lbT().GL, ink: LB_INK }) + '</div>\n', [lbEsc(o.name) + " · Adding & Subtracting", "Week " + o.wn]);
+  }
+  // the parent guide's line: where the page comes from, and the answers in the order they are printed
+  function adsLbGuide(w) {
+    var nums = function (list) { return list.map(function (p) { return p.ans; }).join(", "); };
+    return ["➕", "Adding and subtracting — from the ➕ Bigger Adding &amp; Subtracting drill cards (the Units tab); the new ones are the same kinds as those cards." +
+      (w.mine.length ? " Answers, left to right — from the drill: " + nums(w.mine) + "." : "") + (w.fresh.length ? " New ones: " + nums(w.fresh) + "." : "") +
+      (w.words.length ? " Word problems: " + w.words.map(function (x) { return x.ans ? adsEsc(x.ans) : "on the back of its drill card"; }).join("; ") + ". Any number sentence that fits the story is right." : "")];
+  }
+  // NB_ADDSUB_END
+  // NB_LAFIRST_START — 📝 the Sentences and Words page prints the child's own Language Arts: First Steps cards as written work
+  // (Andrew 2026-12-23, "go on all", to the 1st–2nd grade list: "Extend … Language Arts (young grammar)"; his rule 2026-12-18:
+  // "Everything that he's learning in his notebook should be tied to a unit, and the unit should be on … everything should be
+  // intertwined"). The path is index.html LAFIRST: one "Sentences and Words" flip deck. A card's NAME says what kind it is
+  // ("Fix it: the cat is on the bed", "Opposite of: hot"), and each kind has its paper job: fix and rewrite the sentence, circle
+  // the naming / doing / describing word, circle the kind of sentence, write the contraction, the compound word, the word for
+  // more than one, the new ending, the opposite, the words in ABC order. lafWeek = this week's jobs, only from cards the child
+  // is learning or has learned (the ones being learned first, the learned ones take turns week by week), so the page never runs
+  // ahead of the drill. The page never prints an answer: a card's back is only ever in the grown-up's guide. A card that is a
+  // plain question ("What is a naming word?") stays in the drill. A child with none of these cards gets null and no page — every
+  // notebook prints exactly as before. One page a week in Lucy's and the 📚 library notebooks (before End of week there).
+  var LAF_CAT = "Sentences and Words", LAF_OK = /^[A-Za-z' ,?!.\u2024]+$/;
+  var LAF_KINDS = [
+    { k: "fix", re: /^Fix it: (.+)$/, w: 2.2, label: "Fix the sentence. Write it with a capital letter and an end mark." },
+    { k: "noun", re: /^Find the naming word: (.+)$/, w: 1.1, label: "Circle the naming word." },
+    { k: "verb", re: /^Find the doing word: (.+)$/, w: 1.1, label: "Circle the doing word." },
+    { k: "adj", re: /^Find the describing word: (.+)$/, w: 1.1, label: "Circle the describing word." },
+    { k: "names", re: /^Person, place, animal or thing: (.+)$/, w: 1.1, label: "What does the word name? Circle one.", pick: ["person", "place", "animal", "thing"] },
+    { k: "isverb", re: /^Is it a doing word: (.+)$/, w: 1.1, label: "Is it a doing word? Circle yes or no.", pick: ["yes", "no"] },
+    { k: "isadj", re: /^Is it a describing word: (.+)$/, w: 1.1, label: "Is it a describing word? Circle yes or no.", pick: ["yes", "no"] },
+    { k: "kind", re: /^What kind of sentence: (.+)$/, w: 1.7, label: "What kind of sentence is it? Circle one.", pick: ["telling", "asking", "exclaiming", "command"] },
+    { k: "con", re: /^Contraction for: (.+)$/, w: 0.6, half: 1, label: "Write the two words as one short word." },
+    { k: "join", re: /^Put together: ([A-Za-z]+), ([A-Za-z]+)$/, w: 0.6, half: 1, label: "Put the two words together. Write the new word." },
+    { k: "split", re: /^What two words make: (.+)$/, w: 0.6, half: 1, label: "Take the word apart. Write the two small words." },
+    { k: "plural", re: /^More than one: (.+)$/, w: 0.6, half: 1, label: "Write the word for more than one." },
+    { k: "end", re: /^Add (ing|ed): (.+)$/, w: 0.6, half: 1, label: "Add the ending. Write the new word." },
+    { k: "opp", re: /^Opposite of: (.+)$/, w: 0.6, half: 1, label: "Write the opposite." },
+    { k: "abc", re: /^ABC order: (.+)$/, w: 1.7, label: "Write the words in ABC order." }
+  ];
+  // one card → its paper job {k, a, b, ans, learn}, or null for a card with no paper job (or words that are not plain words)
+  function lafJob(it) {
+    var p = String(it.prompt == null ? "" : it.prompt).trim();
+    for (var i = 0; i < LAF_KINDS.length; i++) {
+      var m = LAF_KINDS[i].re.exec(p); if (!m) continue;
+      var a = m[1], b = m[2] || "";
+      if (!LAF_OK.test(a) || (b && !LAF_OK.test(b))) return null;
+      var ans = (typeof it.answer === "string" && LAF_OK.test(it.answer)) ? it.answer : "";
+      return { k: LAF_KINDS[i].k, ki: i, a: a.replace(/\u2024/g, "."), b: b, ans: ans, learn: it.status === "introduction", key: p };
+    }
+    return null;
+  }
+  function lafWeek(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], seen = {}, learn = [], known = [];
+    items.forEach(function (it) {
+      if (!it || String(it.subject || "").trim() !== LAF_CAT) return;
+      var j = lafJob(it); if (!j || seen[j.key]) return; seen[j.key] = 1;
+      (j.learn ? learn : known).push(j);
+    });
+    if (!learn.length && !known.length) return null;
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, k = known.length ? (n * 5) % known.length : 0;
+    var step = [7, 5, 3, 11, 13].filter(function (x) { return known.length % x !== 0; })[0] || 1, mix = [];
+    for (var i = 0; i < known.length; i++) mix.push(known[(k + i * step) % known.length]);   // the learned ones: a new start each week, stepping through the whole list so the page mixes old and new kinds
+    var turn = learn.slice(0, 4).concat(mix);   // being learned first
+    var jobs = [], kinds = {}, room = 22;
+    turn.forEach(function (j) {
+      var cost = LAF_KINDS[j.ki].w + (kinds[j.k] ? 0 : 1.2);   // a new kind of job brings its own box and directions
+      if (jobs.length >= 16 || cost > room) return;
+      room -= cost; kinds[j.k] = 1; jobs.push(j);
+    });
+    jobs.sort(function (x, y) { return x.ki - y.ki; });   // stable in every engine this runs on: the same kind keeps its order
+    jobs.forEach(function (j, i) { j.n = i + 1; });
+    return { jobs: jobs };
+  }
+  // the page's boxes, one for each kind of job; col = [label color, box line color]
+  function lafBody(w, col) {
+    var INK = "#1e293b";
+    var blank = function (px) { return '<span style="display:inline-block;width:' + px + 'px;height:22px;border-bottom:2px solid ' + INK + ';vertical-align:bottom;"></span>'; };
+    var num = function (j) { return '<span style="font-size:12px;font-weight:800;color:' + col[0] + ';min-width:20px;">' + j.n + '.</span>'; };
+    var word = function (t) { return '<span class="laf-w" style="font-size:19px;font-weight:700;color:' + INK + ';">' + lbEsc(t) + '</span>'; };
+    var picks = function (list) { return list.map(function (c) { return '<span style="font-size:14px;font-weight:600;color:' + INK + ';border:1.5px dashed ' + col[1] + ';border-radius:999px;padding:1px 10px;">' + c + '</span>'; }).join(""); };
+    var row = function (j) {
+      var K = LAF_KINDS[j.ki], open = '<div class="laf-job" data-k="' + j.k + '" style="display:flex;align-items:flex-end;flex-wrap:wrap;gap:6px 9px;' + (K.half ? 'width:48%;' : 'width:100%;') + '">' + num(j);
+      if (j.k === "fix") return open + word(j.a) + '<div style="width:100%;height:30px;border-bottom:2px solid ' + INK + ';margin-left:26px;"></div></div>';
+      if (j.k === "noun" || j.k === "verb" || j.k === "adj") return open + word(j.a) + '</div>';
+      if (j.k === "kind") return open + word(j.a) + '<div style="width:100%;display:flex;gap:8px;margin-left:26px;">' + picks(K.pick) + '</div></div>';
+      if (K.pick) return open + word(j.a) + '<span style="display:flex;gap:8px;margin-left:8px;">' + picks(K.pick) + '</span></div>';
+      if (j.k === "con") return open + word(j.a) + '<span style="font-size:17px;color:' + INK + ';">=</span>' + blank(110) + '</div>';
+      if (j.k === "join") return open + word(j.a) + '<span style="font-size:17px;color:' + INK + ';">+</span>' + word(j.b) + '<span style="font-size:17px;color:' + INK + ';">=</span>' + blank(110) + '</div>';
+      if (j.k === "split") return open + word(j.a) + '<span style="font-size:17px;color:' + INK + ';">=</span>' + blank(70) + '<span style="font-size:17px;color:' + INK + ';">+</span>' + blank(70) + '</div>';
+      if (j.k === "plural") return open + '<span style="font-size:15px;color:' + INK + ';">one</span>' + word(j.a) + '<span style="font-size:15px;color:' + INK + ';">, two</span>' + blank(110) + '</div>';
+      if (j.k === "end") return open + word(j.b) + '<span style="font-size:17px;color:' + INK + ';">+</span>' + word(j.a) + '<span style="font-size:17px;color:' + INK + ';">=</span>' + blank(120) + '</div>';
+      if (j.k === "opp") return open + word(j.a) + '<span style="font-size:15px;color:' + INK + ';">is the opposite of</span>' + blank(110) + '</div>';
+      var ws = j.a.split(", ");   // abc
+      return open + word(ws.join("   ")) + '<div style="width:100%;display:flex;gap:14px;margin-left:26px;">' + ws.map(function (x, i) { return '<span style="font-size:13px;font-weight:700;color:' + col[0] + ';">' + (i + 1) + ' ' + blank(96) + '</span>'; }).join("") + '</div></div>';
+    };
+    var h = "", by = {};
+    w.jobs.forEach(function (j) { (by[j.k] = by[j.k] || []).push(j); });
+    LAF_KINDS.forEach(function (K) {
+      var js = by[K.k]; if (!js) return;
+      h += '  <div class="laf-box" style="flex-shrink:0;border:2px solid ' + col[1] + ';border-radius:12px;padding:7px 14px 10px;background:#fff;">\n' +
+        '    <div style="font-size:13.5px;font-weight:800;color:' + col[0] + ';margin-bottom:7px;">' + K.label + '</div>\n' +
+        '    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;row-gap:' + (K.half ? 14 : 11) + 'px;">\n      ' + js.map(row).join("\n      ") + '\n    </div>\n  </div>\n';
+    });
+    return h;
+  }
+  function lafLuPage(wn, weekDates, w) {
+    return '<div class="page-label">Sentences and Words — Week ' + wn + '</div>\n<div class="page">\n' +
+      luStdHeader("Howe Academy · Sentences and Words", "Sentences and Words", "from my drill cards · read · think · write", "Week " + wn, weekDates, "📝 My words!") + '\n<div class="body" style="gap:9px;justify-content:flex-start;">\n' +
+      lafBody(w, ["var(--lu-mid)", "var(--lu-mid)"]) + '</div>\n' + luFooter("Howe Academy · Lucy Howe · Sentences and Words", weekDates) + '\n</div>';
+  }
+  function lafLbPage(o, w) {
+    return lbPage("Sentences and Words — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Sentences and Words", "Week " + o.wn, lbEsc(o.weekDates || ""),
+      '<div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:9px;justify-content:flex-start;">\n' + lafBody(w, [lbT().GM, lbT().GL]) + '</div>\n', [lbEsc(o.name) + " · Sentences and Words", "Week " + o.wn]);
+  }
+  function lafLbGuide(w) {
+    var ans = w.jobs.filter(function (j) { return j.ans; }).map(function (j) { return j.n + " " + lbEsc(j.ans.replace(/\u2024/g, ".")); });
+    return ["📝", "Sentences and Words — written work from the drill cards (Units ▸ Language Arts: First Steps), " + w.jobs.length + " to do." + (ans.length ? " Answers: " + ans.join(" · ") : " The answers are on the backs of the drill cards.")];
+  }
+  // NB_LAFIRST_END
+
+  // NB_MEASUREPATH_START — 📏 the weekly "Measure and graphs" page, from the child's own Measure and Graphs Path cards (Andrew
+  // 2026-12-22, on the units a new 1st–2nd grade family is missing: "go on all"; his rule 2026-12-18: everything in the notebook
+  // comes from a unit that is on and feeds the drill, and the notebook should not run ahead of the drill). The path is index.html
+  // MEASUREPATH: a "Measuring" and a "Graphs" flip deck whose cards are questions about a drawn picture. The page does on paper
+  // what the drill cannot: the child writes a length off a ruler, DRAWS a line to a length, MAKES tally marks, and BUILDS a graph
+  // from a tally table. It prints only the kinds of question the child has a card for (meaNbKind reads the kind off the card),
+  // with its own numbers each week, so it never repeats the drill's cards and never runs ahead of them. Up to three boxes: the
+  // kinds being learned first, then the learned kinds in turn. No such card → null and no page: every notebook prints exactly as
+  // before. One page a week in three notebooks: Pre-K / K, Lucy's, and the 📚 library notebooks (whose parent guide lists the
+  // answers). The drawings are index.html MEASUREPATH's, kept the same by test_measure_path.js. Writes nothing.
+  // MEADRAW_START — the pictures (the same text in index.html MEASUREPATH and notebooks.js NB_MEASUREPATH; test_measure_path.js holds the two together)
+  function meaSvg(w, vw, vh, inner) { return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + vw + ' ' + vh + '" width="' + w + '" height="' + Math.round(w * vh / vw) + '" style="max-width:100%;max-height:100%;height:auto;display:block;flex-shrink:0">' + inner + '</svg>'; }
+  function meaTxt(x, y, s, size, anchor, weight) { return '<text x="' + x + '" y="' + y + '" text-anchor="' + (anchor || "middle") + '" font-family="\'DM Sans\',sans-serif" font-size="' + size + '" font-weight="' + (weight || 800) + '" fill="#1e293b">' + s + '</text>'; }
+  // bars to compare, each with its letter: rows = [[letter, how long (1–10), color]]; tall = standing up from one ground line
+  function meaBars(rows, w, tall) {
+    var s = "", i, r;
+    if (tall) {
+      for (i = 0; i < rows.length; i++) { r = rows[i]; s += '<rect x="' + (28 + i * 70) + '" y="' + (250 - r[1] * 24) + '" width="34" height="' + (r[1] * 24) + '" rx="5" fill="' + r[2] + '" stroke="#1e293b" stroke-width="2"/>' + meaTxt(45 + i * 70, 276, r[0], 20); }
+      return meaSvg(w, rows.length * 70 + 20, 284, s + '<line x1="6" y1="251" x2="' + (rows.length * 70 + 14) + '" y2="251" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>');
+    }
+    for (i = 0; i < rows.length; i++) { r = rows[i]; s += meaTxt(13, i * 40 + 27, r[0], 20) + '<rect x="32" y="' + (i * 40 + 10) + '" width="' + (r[1] * 27) + '" height="20" rx="10" fill="' + r[2] + '" stroke="#1e293b" stroke-width="2"/>'; }
+    return meaSvg(w, 310, rows.length * 40 + 8, s);
+  }
+  // a thing lying on a row of ten blocks (n = 0: the blocks alone, for the child's own line)
+  function meaBlocks(n, color, w) {
+    var s = n ? '<rect x="10" y="8" width="' + (n * 30) + '" height="22" rx="6" fill="' + color + '" stroke="#1e293b" stroke-width="2"/>' : "", i;
+    for (i = 0; i < 10; i++) s += '<rect x="' + (10 + i * 30) + '" y="44" width="30" height="30" fill="#fde68a" stroke="#1e293b" stroke-width="2"/>';
+    return meaSvg(w, 320, 84, s);
+  }
+  // a ruler from 0 to max ("in" has half marks, "cm" does not) with the things lying on it, each starting at the 0:
+  // rows = [[letter or "", how long, color]]; no rows = the ruler alone, with room above it to draw a line
+  function meaRuler(unit, max, rows, w) {
+    var U = unit === "cm" ? 24 : 36, vw = max * U + 36, top = rows.length ? rows.length * 30 + 8 : 40, s = "", i, x;
+    for (i = 0; i < rows.length; i++) s += '<rect x="18" y="' + (i * 30 + 6) + '" width="' + (rows[i][1] * U) + '" height="20" rx="3" fill="' + rows[i][2] + '" stroke="#1e293b" stroke-width="2"/>' + (rows[i][0] ? meaTxt(30, i * 30 + 22, rows[i][0], 15) : "");
+    s += '<rect x="2" y="' + top + '" width="' + (vw - 4) + '" height="48" rx="4" fill="#fef3c7" stroke="#1e293b" stroke-width="2"/>';
+    for (i = 0; i <= max; i++) { x = 18 + i * U; s += '<line x1="' + x + '" y1="' + top + '" x2="' + x + '" y2="' + (top + 14) + '" stroke="#1e293b" stroke-width="2"/>' + meaTxt(x, top + 29, i, 13);
+      if (unit !== "cm" && i < max) s += '<line x1="' + (x + U / 2) + '" y1="' + top + '" x2="' + (x + U / 2) + '" y2="' + (top + 8) + '" stroke="#1e293b" stroke-width="1"/>'; }
+    return meaSvg(w, vw, top + 50, s + meaTxt(vw / 2, top + 43, unit === "cm" ? "centimeters" : "inches", 10, "middle", 600));
+  }
+  // tally marks: bundles of five (four standing, the fifth across), five bundles to a row; rowPx = how tall one row prints
+  function meaTally(n, rowPx) {
+    var g = Math.ceil(n / 5), cols = Math.min(g, 5) || 1, rws = Math.ceil(g / 5) || 1, s = "", i, j, gx, gy, k;
+    for (i = 0; i < g; i++) { gx = 6 + (i % 5) * 52; gy = Math.floor(i / 5) * 50; k = Math.min(5, n - i * 5);
+      for (j = 0; j < Math.min(k, 4); j++) s += '<line x1="' + (gx + 6 + j * 10) + '" y1="' + (gy + 7) + '" x2="' + (gx + 6 + j * 10) + '" y2="' + (gy + 43) + '" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round"/>';
+      if (k === 5) s += '<line x1="' + gx + '" y1="' + (gy + 38) + '" x2="' + (gx + 42) + '" y2="' + (gy + 12) + '" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round"/>'; }
+    return meaSvg(Math.round((cols * 52 + 6) * rowPx / 50), cols * 52 + 6, rws * 50, s);
+  }
+  // a graph: kind "pic" (rows = [[name, how many (1–8), its picture]], one picture each) or "bar" (rows = [[name, how many (0–8),
+  // color]]); blank = the empty graph for the child to fill in. Never a total anywhere on it.
+  function meaGraph(kind, title, rows, w, blank) {
+    var s = meaTxt(160, 18, title, 15), i, j, n = rows.length, slot, bh;
+    if (kind === "pic") {
+      for (i = 0; i < n; i++) { s += meaTxt(84, 53 + i * 34, rows[i][0], 13, "end", 700);
+        for (j = 0; j < 8; j++) s += '<rect x="' + (90 + j * 28) + '" y="' + (32 + i * 34) + '" width="28" height="30" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>' + ((!blank && j < rows[i][1]) ? '<text x="' + (104 + j * 28) + '" y="' + (54 + i * 34) + '" text-anchor="middle" font-size="19">' + rows[i][2] + '</text>' : ""); }
+      return meaSvg(w, 320, 54 + n * 34, s + meaTxt(160, 47 + n * 34, blank ? "Draw 1 circle for each one." : "Each picture means 1.", 11, "middle", 600));
+    }
+    slot = 270 / n;
+    for (j = 0; j <= 8; j++) s += '<line x1="40" y1="' + (206 - j * 22) + '" x2="312" y2="' + (206 - j * 22) + '" stroke="' + (j ? "#cbd5e1" : "#1e293b") + '" stroke-width="' + (j ? 1.5 : 2.5) + '"/>' + meaTxt(32, 210 - j * 22, j, 12, "end", 700);
+    for (i = 0; i < n; i++) { bh = rows[i][1] * 22;
+      s += (blank ? '<rect x="' + (42 + i * slot + slot * 0.2).toFixed(1) + '" y="30" width="' + (slot * 0.6).toFixed(1) + '" height="176" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>' : (bh ? '<rect x="' + (42 + i * slot + slot * 0.2).toFixed(1) + '" y="' + (206 - bh) + '" width="' + (slot * 0.6).toFixed(1) + '" height="' + bh + '" fill="' + rows[i][2] + '" stroke="#1e293b" stroke-width="2"/>' : "")) + meaTxt((42 + i * slot + slot / 2).toFixed(1), 224, rows[i][0], 12, "middle", 700); }
+    return meaSvg(w, 320, 232, s + '<line x1="40" y1="30" x2="40" y2="206" stroke="#1e293b" stroke-width="2.5"/>');
+  }
+  // MEADRAW_END
+  // what a drill card practices, read from its deck and its question: cmp (longer / shorter) · blk (blocks) · in · cm ·
+  // dif (how much longer) · tal (tally marks) · pic (picture graph) · bar (bar graph); "" for any other card
+  var MEA_KINDS = ["cmp", "blk", "in", "cm", "dif", "tal", "pic", "bar"];
+  var MEA_NB_COL = ["#93c5fd", "#fca5a5", "#86efac", "#fcd34d", "#c4b5fd", "#fdba74"];
+  function meaNbKind(subject, prompt) {
+    var s = String(subject == null ? "" : subject).trim(), p = String(prompt == null ? "" : prompt);
+    if (s === "Measuring") {
+      if (/blocks long/.test(p)) return "blk";
+      if (/^How many inches long is /.test(p)) return "in";
+      if (/^How many centimeters long is /.test(p)) return "cm";
+      if (/^How many (inches|centimeters) (longer|shorter) is/.test(p)) return "dif";
+      if (/^Which .+ is (the )?(longer|shorter|taller|longest|shortest)\b/.test(p)) return "cmp";
+    } else if (s === "Graphs") {
+      if (/picture graph:/.test(p)) return "pic";
+      if (/bar graph:/.test(p)) return "bar";
+      if (/tally/i.test(p)) return "tal";
+    }
+    return "";
+  }
+  // the week's numbers: the same week always prints the same page
+  function meaRnd(seed) { var x = (seed * 1103515245 + 12345) % 2147483648; x = (x * 1103515245 + 12345) % 2147483648; return (x % 100003) / 100003; }
+  function meaMix(seed, arr) { var a = arr.slice(), i, j, t; for (i = a.length - 1; i > 0; i--) { j = Math.floor(meaRnd(seed + i * 31) * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function meaSeq(lo, hi) { var a = []; for (var i = lo; i <= hi; i++) a.push(i); return a; }
+  var MEA_PIC_THEMES = [["Favorite fruit", [["Apples", "🍎"], ["Bananas", "🍌"], ["Grapes", "🍇"]]], ["Our pets", [["Dogs", "🐶"], ["Cats", "🐱"], ["Fish", "🐟"]]], ["Toys in the box", [["Balls", "⚽"], ["Cars", "🚗"], ["Bears", "🧸"]]]];
+  var MEA_BAR_THEMES = [["Weather this month (days)", ["Sunny", "Cloudy", "Rainy", "Snowy"], "days"], ["Favorite color (votes)", ["Red", "Blue", "Green", "Yellow"], "votes"], ["Favorite lunch (votes)", ["Pizza", "Soup", "Tacos", "Salad"], "votes"]];
+  var MEA_BLANK = function (w) { return '<span style="display:inline-block;width:' + w + 'px;height:22px;border-bottom:2.5px solid #1e293b;vertical-align:bottom;"></span>'; };
+  function meaNbCell(inner, w) { return '      <div class="mea-cell" style="width:' + w + ';display:flex;flex-direction:column;align-items:center;gap:6px;font-size:15px;font-weight:700;color:#1e293b;">' + inner + '</div>'; }
+  // one box of the page: kind + which of its pages ("a" reads a picture, "b" has the child draw or make one, "c" is the same
+  // kind with real things at home — only when there is room left)
+  // → { kind, v, label, cells (html), ans (the grown-up's line) }
+  function meaNbBox(kind, v, seed, has) {
+    var col = MEA_NB_COL[seed % MEA_NB_COL.length], col2 = MEA_NB_COL[(seed + 2) % MEA_NB_COL.length], cells = [], ans = [], label = "", i, ns, a, b, unit, max, word, th, rows, by, noun, qs, tbl;
+    var from = (kind === "tal" || kind === "pic" || kind === "bar") ? "📊 From my Graphs drill — " : "📏 From my Measuring drill — ";
+    var dash = function (h, cap) { return '<div style="align-self:stretch;height:' + h + 'px;border:2px dashed #94a3b8;border-radius:8px;display:flex;align-items:flex-end;justify-content:center;font-size:11px;font-weight:600;color:#64748b;padding-bottom:3px;">' + cap + '</div>'; };
+    if (v === "c") {   // with real things: the child measures, a grown-up looks
+      word = (kind === "cm" || (kind === "dif" && seed % 2)) ? "centimeters" : "inches";
+      if (kind === "cmp") { label = "find two real things. Draw the LONGER one in the first box and the SHORTER one in the next.";
+        cells.push(meaNbCell(dash(96, "the longer one"), "47%"), meaNbCell(dash(96, "the shorter one"), "47%")); }
+      else if (kind === "blk") { label = "measure a real thing with blocks, paper clips or pennies laid end to end.";
+        cells.push(meaNbCell(dash(96, "draw your thing here"), "47%"), meaNbCell('<div>I measured my ' + MEA_BLANK(150) + '</div><div style="margin-top:14px;">It is ' + MEA_BLANK(46) + ' ' + MEA_BLANK(110) + ' long.</div>', "47%")); }
+      else if (kind === "tal") { label = "count real things at home. Make a tally mark for each one.";
+        ns = meaMix(seed, ["Shoes by the door", "Spoons in a drawer", "Windows", "Chairs", "Pillows", "Doors"]).slice(0, 3);
+        cells.push('      <div class="mea-cell" style="width:92%;"><table style="width:100%;border-collapse:collapse;font-size:15px;font-weight:700;color:#1e293b;">' + ns.map(function (t) {
+          return '<tr><td style="border:1.5px solid #94a3b8;padding:9px 10px;width:32%;">' + t + '</td><td style="border:1.5px solid #94a3b8;"></td><td style="border:1.5px solid #94a3b8;padding:9px 10px;width:24%;">How many? ' + MEA_BLANK(40) + '</td></tr>'; }).join("") + '</table></div>'); }
+      else { label = kind === "dif" ? "measure two real things with a ruler. How much longer is the longer one?" : "measure two real things with a ruler. Start at the 0.";
+        for (i = 0; i < 2; i++) cells.push(meaNbCell('<div style="margin:8px 0;">My ' + MEA_BLANK(130) + ' is ' + MEA_BLANK(46) + ' ' + word + ' long.</div>', "47%"));
+        if (kind === "dif") cells.push(meaNbCell('<div style="margin:8px 0;">The longer one is ' + MEA_BLANK(46) + ' ' + word + ' longer.</div>', "92%")); }
+      return { kind: kind, v: v, label: from + label, cells: cells, ans: "the child's own measuring — look at it together" };
+    }
+    if (kind === "cmp" && v === "a") {
+      word = seed % 2 ? "longer" : "shorter"; label = "circle the " + word.toUpperCase() + " one in each pair.";
+      for (i = 0; i < 3; i++) { ns = meaMix(seed + i * 101, meaSeq(2, 9)); a = ns[0]; b = ns[1];
+        cells.push(meaNbCell(meaBars([["A", a, col], ["B", b, col]], 190), "31%")); ans.push(((a > b) === (word === "longer")) ? "A" : "B"); }
+    } else if (kind === "cmp") {
+      word = seed % 2 ? "longest" : "shortest"; label = "circle the " + word.toUpperCase() + " one in each group. Then draw a line that is longer than the last one.";
+      for (i = 0; i < 2; i++) { ns = meaMix(seed + i * 101, meaSeq(2, 9)).slice(0, 3); a = word === "longest" ? Math.max.apply(null, ns) : Math.min.apply(null, ns);
+        cells.push(meaNbCell(meaBars([["A", ns[0], col], ["B", ns[1], col], ["C", ns[2], col]], 190), "31%")); ans.push("ABC".charAt(ns.indexOf(a))); }
+      cells.push(meaNbCell(meaBars([["", 3, col2]], 190) + '<div style="align-self:stretch;height:44px;border:2px dashed #94a3b8;border-radius:8px;"></div>', "31%")); ans.push("any line longer than the short one");
+    } else if (kind === "blk" && v === "a") {
+      label = "how many blocks long is each one?"; ns = meaMix(seed, meaSeq(2, 9));
+      for (i = 0; i < 2; i++) { cells.push(meaNbCell(meaBlocks(ns[i], i ? col2 : col, 280) + '<div>' + MEA_BLANK(54) + ' blocks</div>', "47%")); ans.push(ns[i] + " blocks"); }
+    } else if (kind === "blk") {
+      label = "draw a line as long as it says. Start at the first block."; ns = meaMix(seed, meaSeq(2, 9));
+      for (i = 0; i < 2; i++) { cells.push(meaNbCell('<div>Draw a line <b style="font-size:19px;">' + ns[i] + ' blocks</b> long.</div>' + meaBlocks(0, "", 280), "47%")); ans.push("a line " + ns[i] + " blocks long"); }
+    } else if (kind === "in" || kind === "cm") {
+      unit = kind; max = kind === "cm" ? 12 : 8; word = kind === "cm" ? "centimeters" : "inches"; ns = meaMix(seed, meaSeq(kind === "cm" ? 2 : 1, max));
+      label = v === "a" ? "how long is each one? Read the ruler." : "draw a line as long as it says. Start at the 0.";
+      for (i = 0; i < 2; i++) {
+        if (v === "a") { cells.push(meaNbCell(meaRuler(unit, max, [["", ns[i], i ? col2 : col]], 290) + '<div>' + MEA_BLANK(54) + ' ' + word + '</div>', "47%")); ans.push(ns[i] + " " + (ns[i] === 1 ? word.slice(0, kind === "cm" ? -1 : -2) : word)); }
+        else { cells.push(meaNbCell('<div>Draw a line <b style="font-size:19px;">' + ns[i] + ' ' + (ns[i] === 1 ? word.slice(0, kind === "cm" ? -1 : -2) : word) + '</b> long.</div>' + meaRuler(unit, max, [], 290), "47%")); ans.push("a line to the " + ns[i]); }
+      }
+    } else if (kind === "dif") {
+      unit = v === "a" ? "in" : "cm"; max = unit === "cm" ? 12 : 8; word = unit === "cm" ? "centimeters" : "inches"; label = "how much longer is the longer one? Read both, then find the difference.";
+      for (i = 0; i < 2; i++) { ns = meaMix(seed + i * 101, meaSeq(unit === "cm" ? 2 : 1, max)); a = ns[0]; b = ns[1];
+        cells.push(meaNbCell(meaRuler(unit, max, [["A", a, col], ["B", b, col2]], 290) + '<div>' + MEA_BLANK(46) + ' ' + word + ' longer</div>', "47%")); ans.push(Math.abs(a - b) + " (" + (a > b ? "A" : "B") + " is longer)"); }
+    } else if (kind === "tal" && v === "a") {
+      label = "count the tally marks. Write the number."; ns = meaMix(seed, meaSeq(3, 20));
+      for (i = 0; i < 4; i++) { cells.push(meaNbCell('<div style="height:44px;display:flex;align-items:center;">' + meaTally(ns[i], 40) + '</div><div>' + MEA_BLANK(54) + '</div>', "24%")); ans.push(ns[i]); }
+    } else if (kind === "tal") {
+      label = "make tally marks for each number."; ns = meaMix(seed, meaSeq(3, 15));
+      for (i = 0; i < 3; i++) { cells.push(meaNbCell('<div style="font-size:30px;font-weight:800;line-height:1;">' + ns[i] + '</div><div style="align-self:stretch;height:50px;border:2px dashed #94a3b8;border-radius:8px;"></div>', "31%")); ans.push(ns[i] + " = " + Math.floor(ns[i] / 5) + " bundle" + (Math.floor(ns[i] / 5) === 1 ? "" : "s") + " of 5 and " + (ns[i] % 5) + " more"); }
+    } else {   // pic · bar
+      if (kind === "pic") { th = MEA_PIC_THEMES[seed % MEA_PIC_THEMES.length]; ns = meaMix(seed, meaSeq(1, 8)); rows = th[1].map(function (r, j) { return [r[0], ns[j], r[1]]; }); noun = ""; }
+      else { th = MEA_BAR_THEMES[seed % MEA_BAR_THEMES.length]; ns = meaMix(seed, meaSeq(1, 8)); rows = th[1].map(function (r, j) { return [r, ns[j], MEA_NB_COL[(seed + j) % MEA_NB_COL.length]]; }); noun = " " + th[2]; }
+      by = rows.slice().sort(function (x, y) { return x[1] - y[1]; }); a = by[by.length - 1]; b = by[0];
+      var nm = function (r) { return (kind === "pic" ? r[0].toLowerCase() : r[0]) + noun; };
+      var q = function (t, w) { return '<div style="margin:9px 0;">' + t + ' ' + MEA_BLANK(w) + '</div>'; };
+      if (v === "a") {
+        label = "read the " + (kind === "pic" ? "picture" : "bar") + " graph. Write each answer.";
+        qs = q("How many " + nm(rows[1]) + "?", 44) + q("Which has the most?", 90) + q("Which has the fewest?", 90) + q("How many more " + nm(a) + " than " + nm(b) + "?", 44);
+        cells.push(meaNbCell(meaGraph(kind, th[0], rows, kind === "pic" ? 300 : 260), "46%"));
+        cells.push('      <div class="mea-cell" style="width:50%;font-size:15px;font-weight:700;color:#1e293b;">' + qs + '</div>');
+        ans.push(rows[1][1], a[0], b[0], a[1] - b[1]);
+      } else {
+        label = (kind === "pic" ? "make the picture graph: draw 1 circle for each one counted." : "make the bar graph: color each bar up to its number.") + " Then answer.";
+        tbl = '<table style="border-collapse:collapse;font-size:15px;font-weight:700;color:#1e293b;">' + rows.map(function (r) {
+          return '<tr><td style="border:1.5px solid #94a3b8;padding:4px 10px;">' + r[0] + '</td><td style="border:1.5px solid #94a3b8;padding:4px 10px;min-width:96px;">' + (has && has.tal ? meaTally(r[1], 24) : r[1]) + '</td></tr>'; }).join("") + '</table>';
+        cells.push('      <div class="mea-cell" style="width:44%;display:flex;flex-direction:column;align-items:center;font-size:15px;font-weight:700;color:#1e293b;">' + tbl + q(kind === "pic" ? "Which has the most?" : "Which has the fewest?", 80) + '</div>');
+        cells.push(meaNbCell(meaGraph(kind, th[0], rows, kind === "pic" ? 300 : 260, true), "50%"));
+        ans.push(rows.map(function (r) { return r[0] + " " + r[1]; }).join(", "), kind === "pic" ? a[0] : b[0]);
+      }
+    }
+    return { kind: kind, v: v, label: from + label, cells: cells, ans: ans.join(" · ") };
+  }
+  // this week's boxes — up to three, only from the kinds of card the child has: the kinds being learned first (a kind alone
+  // gets both of its pages), then the learned kinds in turn by week. No Measuring / Graphs card with a picture → null, no page.
+  function meaWeek(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], st = {};
+    items.forEach(function (it) { if (!it) return; var k = meaNbKind(it.subject, it.prompt); if (!k) return; if (it.status === "introduction") st[k] = "learn"; else if (!st[k]) st[k] = "known"; });
+    var learn = MEA_KINDS.filter(function (k) { return st[k] === "learn"; }), known = MEA_KINDS.filter(function (k) { return st[k] === "known"; });
+    if (!learn.length && !known.length) return null;
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, r = known.length ? n % known.length : 0;
+    var turn = known.slice(r).concat(known.slice(0, r)), picks = [], seen = {};
+    var add = function (k, v) { if (picks.length < 3 && !seen[k + v]) { seen[k + v] = 1; picks.push([k, v]); } };
+    learn.forEach(function (k) { add(k, "a"); });
+    if (learn.length === 1) add(learn[0], "b");
+    turn.forEach(function (k, i) { add(k, (n + i) % 2 ? "a" : "b"); });
+    learn.concat(turn).forEach(function (k) { add(k, "b"); add(k, "a"); });
+    learn.concat(turn).forEach(function (k) { if (k !== "pic" && k !== "bar") add(k, "c"); });   // room left: the same kind with real things
+    return { learn: learn, known: known, boxes: picks.map(function (p, i) { return meaNbBox(p[0], p[1], n * 97 + i * 13 + MEA_KINDS.indexOf(p[0]), st); }) };
+  }
+  // the page's boxes; col = [label color, box line color]
+  function meaNbBody(w, col) {
+    return w.boxes.map(function (bx) {
+      return '  <div class="mea-box" style="flex-shrink:0;border:2px solid ' + col[1] + ';border-radius:12px;padding:8px 12px 10px;background:#fff;">\n' +
+        '    <div style="font-size:14px;font-weight:800;color:' + col[0] + ';margin-bottom:8px;">' + bx.label + '</div>\n' +
+        '    <div style="display:flex;flex-wrap:wrap;justify-content:space-evenly;align-items:center;row-gap:10px;">\n' + bx.cells.join("\n") + '\n    </div>\n  </div>\n';
+    }).join("");
+  }
+  var MEA_BODY = '<div class="body" style="gap:12px;justify-content:space-evenly;">\n';
+  function meaJuPage(weekNum, weekDates, w, P) {
+    return '<div class="page-label">Measure and Graphs — Week ' + weekNum + '</div>\n<div class="page">\n' +
+      juHeader(P.eyebrow, "Measure and Graphs", "look · measure · count · draw", "Week " + weekNum, weekDates, "📏 How long? How many?") + '\n' + MEA_BODY +
+      meaNbBody(w, ["var(--ju-deep)", "var(--ju-light)"]) + '</div>\n' + juFooter(P.footer, weekDates, P.emoji) + '\n</div>';
+  }
+  function meaLuPage(wn, weekDates, w) {
+    return '<div class="page-label">Measure and Graphs — Week ' + wn + '</div>\n<div class="page">\n' +
+      luStdHeader("Howe Academy · Measure and Graphs", "Measure and Graphs", "look · measure · count · draw", "Week " + wn, weekDates, "📏 How long? How many?") + '\n' + MEA_BODY +
+      meaNbBody(w, ["var(--lu-mid)", "var(--lu-mid)"]) + '</div>\n' + luFooter("Howe Academy · Lucy Howe · Measure and Graphs", weekDates) + '\n</div>';
+  }
+  function meaLbPage(o, w) {
+    return lbPage("Measure and Graphs — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Measure and Graphs", "Week " + o.wn, lbEsc(o.weekDates || ""),
+      '<div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;justify-content:space-evenly;">\n' + meaNbBody(w, [lbT().GM, lbT().GL]) + '</div>\n', [lbEsc(o.name) + " · Measure and Graphs", "Week " + o.wn]);
+  }
+  function meaLbGuide(w) {
+    return ["📏", "Measure and graphs — only the kinds of question on the Measuring and Graphs drill cards (Units ▸ Measure and Graphs Path), with new numbers each week. Answers, box by box: " +
+      w.boxes.map(function (bx, i) { return "(" + (i + 1) + ") " + bx.ans; }).join("; ") + "."];
+  }
+  // NB_MEASUREPATH_END
+
+  // NB_STORYWORDS_START — 📖 the weekly "Story words" page, from the child's own 📖 Story Words Path cards (Andrew 2026-12-23,
+  // "go on all", to the 1st–2nd grade build list: "Build four new units: … and Story Words"; his rule 2026-12-18: everything in
+  // the notebook comes from a unit that is on and feeds the drill). The path is index.html STORYWORDS: one "Story Words" flip
+  // deck, four stages — characters, setting, real or made up, main idea. The page follows the drill and never runs ahead of it:
+  //   · it asks only about the story words the drill has reached (a child on Setting is asked who, where and when; real or
+  //     made up and the main idea come when their cards do; a child who joined further along is asked the earlier ones too);
+  //   · a little story — one of the unit's own ten texts the child has a card for (one being learned first; the learned ones
+  //     take turns by week), with a line to write each answer on. Two texts in a week with no Read and answer pages;
+  //   · this week's reading — when the 📖 Read and answer pages print this week: the same asks about each of those passages, by
+  //     its kind (a made-up story: who, real or made up, mostly about · true facts / steps: real or made up, mostly about ·
+  //     a poem or a letter: mostly about). So Read and answer has a unit to stand on;
+  //   · a box to draw a character in a setting.
+  // The page prints the asks only; the answers are on the grown-up's page. A child with no Story Words cards gets null and
+  // every notebook prints exactly as before. Two notebooks take it: Lucy's and the 📚 library notebooks (where 1st–2nd grade
+  // lives). SW_TEXTS is index.html STW_TEXTS, kept the same by test_story_words.js. Writes nothing.
+  var SW_TEXTS = [
+    { t: "Pip Digs", e: "\uD83D\uDC36", made: true, x: "Pip the puppy can talk. After lunch he digs in the yard. He tells his mom that he found his ball.", who: "Pip the puppy", where: "In the yard", when: "After lunch", main: "A puppy finds his ball" },
+    { t: "The Flying Boat", e: "\u26F5", made: true, x: "Mia has a boat that can fly. At night she flies it high in the sky. She waves to the stars.", who: "Mia", where: "In the sky", when: "At night", main: "A girl flies her boat" },
+    { t: "Bear Bakes", e: "\uD83D\uDC3B", made: true, x: "Bear is in his kitchen. In the morning he bakes a big cake. He shares it with his friends.", who: "Bear", where: "In his kitchen", when: "In the morning", main: "A bear bakes a cake to share" },
+    { t: "Sam the Snowman", e: "\u26C4", made: true, x: "It is winter. Sam the snowman stands in the park. He wants a hat, so he asks a bird to find one.", who: "Sam the snowman", where: "In the park", when: "In winter", main: "A snowman wants a hat" },
+    { t: "The Shy Dragon", e: "\uD83D\uDC09", made: true, x: "Dot is a small dragon. She hides in her cave when others come by. Then a bird says hello, and Dot makes a friend.", who: "Dot the dragon", where: "In a cave", main: "A shy dragon makes a friend" },
+    { t: "Fox Reads", e: "\uD83E\uDD8A", made: true, x: "Fox goes to a school in the woods. He reads a book to the class. The class claps for Fox.", who: "Fox", where: "At school", main: "Fox reads to his class" },
+    { t: "Bees at Work", e: "\uD83D\uDC1D", made: false, x: "Bees fly from flower to flower. They take sweet nectar back to the hive. There they make it into honey.", main: "How bees make honey" },
+    { t: "Leaves in Fall", e: "\uD83C\uDF42", made: false, x: "In fall, the leaves on many trees turn red and yellow. Then the leaves drop to the ground. New leaves grow in spring.", main: "How leaves change in fall" },
+    { t: "Our Sun", e: "\u2600\uFE0F", made: false, x: "The sun is a star. It gives us light and heat. Plants need the sun to grow.", main: "What the sun gives us" },
+    { t: "Fire Trucks", e: "\uD83D\uDE92", made: false, x: "A fire truck carries water and long hoses. It has a tall ladder too. Firefighters use them to put out fires.", main: "What a fire truck carries" }];
+  var SW_KINDS = ["who", "where", "real", "main"];   // the four stages, in the drill's order ("when" rides with "where": the setting)
+  var SW_WORD = { who: "Character", where: "Setting", real: "Real or made up", main: "Main idea" };
+  var SW_RE = { who: /character/i, where: /setting|^Where does |^When does /i, real: /made[- ]up|real writing|writing that is true/i, main: /main idea|mostly about/i };
+  function swEsc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  // what a text can be asked, out of the kinds the drill has reached: a made-up story has a character and a setting, true facts do not
+  function swAsks(s, got) {
+    var out = [];
+    if (s.made && got.who) out.push("who");
+    if (s.made && got.where) { out.push("where"); if (s.when) out.push("when"); }
+    if (got.real) out.push("real");
+    if (got.main) out.push("main");
+    return out;
+  }
+  // a Read and answer passage's asks, by its kind (where and when are not asked: a short passage often does not say)
+  function swReadAsks(kind, got) {
+    var out = [];
+    if (kind === "story" && got.who) out.push("who");
+    if ((kind === "story" || kind === "facts" || kind === "howto") && got.real) out.push("real");
+    if (got.main) out.push("main");
+    return out;
+  }
+  // This week's page: { got:{who,where,real,main}, texts:[{ s, asks }], reads:[{ day, title, kind, asks }] } or null.
+  // read = the week's Read and answer pages ({ pages:[{ day, x:{ item } }] }) or null.
+  function swWeek(ctx, wn, read) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], mine = [], seen = {};
+    items.forEach(function (it) {
+      var p = it ? String(it.prompt || "").trim() : "";
+      if (!p || String(it.subject || "").trim() !== "Story Words" || seen[p]) return; seen[p] = 1;
+      mine.push({ p: p, learn: it.status === "introduction" });
+    });
+    if (!mine.length) return null;
+    var top = -1; mine.forEach(function (c) { SW_KINDS.forEach(function (k, i) { if (i > top && SW_RE[k].test(c.p)) top = i; }); });
+    if (top < 0) return null;   // cards of some other kind in a deck with this name: not this unit's
+    var got = {}; SW_KINDS.forEach(function (k, i) { got[k] = i <= top; });
+    var learn = [], known = [];
+    SW_TEXTS.forEach(function (s) {
+      var cs = mine.filter(function (c) { return c.p.indexOf("\u201C" + s.t + "\u201D") >= 0; });
+      if (!cs.length || !swAsks(s, got).length) return;
+      (cs.some(function (c) { return c.learn; }) ? learn : known).push(s);
+    });
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, k = known.length ? (n * 3) % known.length : 0;
+    var turn = learn.concat(known.slice(k)).concat(known.slice(0, k));   // being learned first; the learned ones start somewhere new each week
+    if (!turn.length) turn = [SW_TEXTS[0]];   // only word cards so far: the first story the drill will open
+    if (turn.length > 2 && turn[0].made === turn[1].made) {   // two texts on the page: one made-up story and one with true facts when the child has both
+      var alt = -1; turn.forEach(function (s, i) { if (alt < 0 && i > 1 && s.made !== turn[0].made) alt = i; });
+      if (alt > 0) turn.splice(1, 0, turn.splice(alt, 1)[0]);
+    }
+    var reads = [];
+    ((read && Array.isArray(read.pages)) ? read.pages : []).forEach(function (pg) {
+      var p = pg && pg.x && pg.x.item, title = p ? String(p.title || "").trim() : "";
+      if (!title || reads.length >= 2 || reads.some(function (r) { return r.title === title; })) return;
+      var asks = swReadAsks(String(p.kind || ""), got);
+      if (asks.length) reads.push({ day: pg.day, title: title, kind: String(p.kind || ""), asks: asks });
+    });
+    return { got: got, texts: turn.slice(0, reads.length ? 1 : 2).map(function (s) { return { s: s, asks: swAsks(s, got) }; }), reads: reads };
+  }
+  var SW_SEC = 'flex-shrink:0;background:#fff;border:2px solid var(--sw-light);border-radius:12px;padding:9px 14px 12px;display:flex;flex-direction:column;gap:10px;';
+  var SW_Q = 'font-size:16.5px;font-weight:800;color:var(--ink);white-space:nowrap;';
+  function swLine(grow) { return '<span class="sw-line" style="flex:' + (grow || 1) + ' 1 0;min-width:60px;height:32px;border-bottom:2px solid var(--sw-dark);"></span>'; }
+  var SW_ASK = { who: "Who is the main character?", where: "Where does it happen?", when: "When does it happen?", real: "Is it real or made up? Circle one.", main: "What is it mostly about?" };
+  // the ask rows for one text or passage (the same markup whatever the answer is — nothing on the page tells it)
+  function swAskRows(asks) {
+    var has = function (k) { return asks.indexOf(k) >= 0; }, row = function (inner) { return '    <div class="sw-ask" style="display:flex;align-items:flex-end;gap:10px;">' + inner + '</div>\n'; }, h = "";
+    if (has("who")) h += row('<span style="' + SW_Q + '">' + SW_ASK.who + '</span>' + swLine());
+    if (has("where")) h += row('<span style="' + SW_Q + '">' + SW_ASK.where + '</span>' + swLine() + (has("when") ? '<span style="' + SW_Q + '">' + SW_ASK.when + '</span>' + swLine() : ''));
+    if (has("real")) h += row('<span style="' + SW_Q + '">' + SW_ASK.real + '</span>' + ["real", "made up"].map(function (w) {
+      return '<span class="sw-pick" style="font-size:16.5px;font-weight:700;color:var(--ink);border:2px solid var(--sw-light);border-radius:999px;padding:2px 18px;">' + w + '</span>'; }).join(""));
+    if (has("main")) h += row('<span style="' + SW_Q + '">' + SW_ASK.main + '</span>' + swLine()) + row(swLine());
+    return h;
+  }
+  function swBody(w, vars) {
+    var words = SW_KINDS.filter(function (k) { return w.got[k]; }).map(function (k) { return SW_WORD[k]; });
+    var h = '<div class="sw-b" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;' + (vars || "") + '">\n' +
+      '  <div class="sw-words" style="flex-shrink:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span style="font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);">My story words</span>' +
+      words.map(function (x) { return '<span style="font-size:13px;font-weight:800;color:var(--sw-dark);background:var(--sw-pale);border-radius:999px;padding:2px 12px;">' + x + '</span>'; }).join("") + '</div>\n';
+    w.texts.forEach(function (tx) {
+      h += '  <div class="sw-text" style="' + SW_SEC + '">\n' +
+        '    <div style="display:flex;align-items:center;gap:9px;font-size:17px;font-weight:800;color:var(--sw-dark);"><span style="font-size:26px;line-height:1;">' + tx.s.e + '</span>' + swEsc(tx.s.t) + '</div>\n' +
+        '    <div class="sw-x" style="font-size:19px;line-height:1.5;font-weight:600;color:var(--ink);background:var(--sw-pale);border-radius:9px;padding:7px 12px;">' + swEsc(tx.s.x) + '</div>\n' + swAskRows(tx.asks) + '  </div>\n';
+    });
+    if (w.reads.length) {
+      h += '  <div class="sw-reads" style="' + SW_SEC + '">\n    <div style="font-size:15px;font-weight:800;color:var(--sw-dark);">📖 This week’s reading — think back to your Read and answer pages</div>\n' +
+        w.reads.map(function (r) {
+          return '    <div class="sw-read" style="display:flex;flex-direction:column;gap:10px;"><div style="font-size:16px;font-weight:800;color:var(--sw-mid);">' + swEsc(cap(r.day)) + ' — “' + swEsc(r.title) + '”</div>\n' + swAskRows(r.asks) + '    </div>\n';
+        }).join("") + '  </div>\n';
+    }
+    h += '  <div class="sw-draw" style="flex:1 1 auto;min-height:0;background:#fff;border:2px solid var(--sw-light);border-radius:12px;padding:8px 14px 10px;display:flex;flex-direction:column;gap:6px;">\n' +
+      '    <div style="font-size:15px;font-weight:800;color:var(--sw-dark);">✏️ ' + (w.got.where ? 'Draw a character in a setting. Then tell someone who it is and where.' : 'Draw a character from a story you like. Then tell someone who it is.') + '</div>\n' +
+      '    <div style="flex:1 1 auto;min-height:0;border:2px dashed var(--sw-light);border-radius:10px;"></div>\n  </div>\n';
+    return h + '</div>\n';
+  }
+  // the grown-up's lines: [[label, answer], …]
+  var SW_KEYWORD = { who: "Main character", where: "Where", when: "When", real: "Real or made up", main: "Mostly about" };
+  function swKey(w) {
+    var out = [];
+    w.texts.forEach(function (tx) { tx.asks.forEach(function (k) { out.push(["“" + tx.s.t + "” · " + SW_KEYWORD[k], k === "real" ? (tx.s.made ? "Made up." : "Real — it gives true facts.") : tx.s[k] + (k === "main" ? " (any words that mean the same)." : ".")]); }); });
+    w.reads.forEach(function (r) { r.asks.forEach(function (k) {
+      out.push([cap(r.day) + " · “" + r.title + "” · " + SW_KEYWORD[k], k === "real" ? (r.kind === "story" ? "Made up — the writer invented it, even if it could happen." : "Real — it gives true facts.") : "Look back at the passage together. Any answer its words support is right."]); }); });
+    return out;
+  }
+  var SW_HOW = "The page asks only about the story words your child’s Story Words drill has reached, so it grows as the drill does. Your child reads the little story (help with a word if asked) and writes a few words for each answer; spelling does not count here. " +
+    "If an answer is off, read the story again together and let your child find it, rather than giving it. Ask the same things about any book you read together.";
+  function swKeyRows(w) { return swKey(w).map(function (k) { return '<div style="display:flex;gap:10px;font-size:12px;line-height:1.5;color:var(--ink);"><span style="flex:0 0 250px;font-weight:800;">' + swEsc(k[0]) + '</span><span>' + swEsc(k[1]) + '</span></div>'; }).join("\n"); }
+  // Lucy's notebook
+  var SW_LU_VARS = "--sw-dark:var(--lu-dark);--sw-mid:var(--lu-mid);--sw-light:var(--lu-light);--sw-pale:var(--lu-pale);";
+  function swLuPage(wn, weekDates, w) {
+    return '<div class="page-label">Story Words — Week ' + wn + '</div>\n<div class="page">\n' +
+      luStdHeader("Reading · from the Story Words drill", "Story Words", "read · think · write a few words", "Week " + wn, weekDates, "📖 Story words!") +
+      '\n<div class="body" style="gap:8px;">\n' + swBody(w, SW_LU_VARS) + '</div>\n' + luFooter("Story Words", "Week " + wn) + '\n</div>';
+  }
+  function swLuCompanion(wn, weekDates, w) {
+    return '<div class="page-label">Teaching Companion — Story Words · answers</div>\n<div class="page">\n' +
+      '<div class="header companion-header">\n  <div>\n    <div class="header-eyebrow">Teaching Companion · Reading</div>\n' +
+      '    <div class="header-name">Story Words <span class="parent-badge">answers · not for the child</span></div>\n' +
+      '    <div class="header-sub">one good answer for each</div>\n  </div>\n' +
+      '  <div class="header-right">\n    <div class="header-week">Week ' + wn + '</div>\n    <div class="header-date">' + weekDates + '</div>\n  </div>\n</div>\n<div class="accent-bar"></div>\n' +
+      '<div class="body" style="gap:8px;">\n  <div class="teach-banner" style="flex-shrink:0;">' + SW_HOW + '</div>\n' +
+      '  <div class="key-section" style="flex-shrink:0;">\n    <div class="key-head">Story Words</div>\n    <div class="key-body">' + swKeyRows(w) + '</div>\n  </div>\n' +
+      '</div>\n' + luFooter("Teaching Companion · Not for the child", "Week " + wn + " · " + weekDates) + '\n</div>';
+  }
+  // the 📚 library notebooks (the page's color names are set from the library look)
+  function swLbVars() { var T = lbT(); return "--sw-dark:" + T.GD + ";--sw-mid:" + T.GM + ";--sw-light:" + T.GL + ";--sw-pale:" + T.GP + ";--ink:" + LB_INK + ";--muted:" + LB_MUTED + ";"; }
+  function swLbPage(o, w) {
+    return lbPage("Story Words — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Story Words", "Week " + o.wn, lbEsc(o.weekDates || ""), swBody(w, swLbVars()), [lbEsc(o.name) + " · Story Words", "Week " + o.wn]);
+  }
+  function swLbAnswers(o, w) {
+    var body = '<div style="display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;' + swLbVars() + '">\n' +
+      lbCard('<div style="font-size:11.5px;line-height:1.5;color:' + LB_INK + ';">' + SW_HOW + '</div>') + '\n' + lbCard(lbLabel("One good answer for each") + swKeyRows(w)) + '\n<div style="flex:1;min-height:0;"></div>\n</div>\n';
+    return lbPage("Parent guide — Story Words", "Parent guide · for the grown-up", "Story Words — answers", "Week " + o.wn, lbEsc(o.weekDates || ""), body, ["Parent guide · Not for the child", "Week " + o.wn]);
+  }
+  // NB_STORYWORDS_END
+
+  // WORDPLAY_START — 🔤 "Word Play": a page that USES the week's sight words and spelling words instead of copying them again
+  // (Andrew 2026-12-23: "are there pages that are different than the drills that help incorporate into the unit like we did on pre-K
+  // kindergarten?" … his go on the list item "Sight word and spelling activities, like word hunts, building sentences and sorting by
+  // pattern", and "make sure they are age skill appropriate … research where needed"). The My Words page is copy work: each word three
+  // times. This page comes right after it, in the same weeks (My Words off, no words, or a real Spelling page that week → nothing), in
+  // Lucy's notebook and the 📚 1st–2nd grade notebook. His rule 2026-12-18 holds: every word on it is one of the week's Sight Words /
+  // Spelling drill cards (luWordsWeek's own picks); nothing new is taught here. Four boxes, each a thing reading research backs for
+  // 1st–2nd grade and none of them a drill:
+  //  • 🔎 Word hunt: find the week's sight words in a real book, a tally for each (seeing the word in real reading).
+  //  • ❤️ Look closely: two of the sight words. A word with a part that doesn't follow the sounds (said, was, they …, WP_TRICKY) asks
+  //    for a heart over the part to know by heart, the "heart word" way; a word that plays fair asks for a new word made by changing
+  //    one letter.
+  //  • 🗂 Sort it: the spelling words (and sight words) sorted by their ending, with room for one more word of her own under each;
+  //    a week whose words share no ending puts them in ABC order instead (2nd grade dictionary skill).
+  //  • ✏️ Build a sentence: one ask, turning by week (two words in one sentence / a question / as many as she can), with a
+  //    capital-and-end-mark check.
+  // The child's page shows only the words (as My Words does) and blanks; what a right page looks like is on the grown-up's page
+  // (Lucy's Companion gets a page of its own; the 📚 parent guide gets one too). Worked out fresh each time from the week's words and
+  // the week number: nothing stored, nothing saved, the same week printed twice is the same page. Writes nothing.
+  // The block sits with the other shared weekly pages (after NB_STORYWORDS), outside Lucy's own page code: it serves both notebooks.
+  // Hook-up: four whole lines that name wpk (two in generateLucy, two in generateLibrary). Cut this block and those lines and every
+  // notebook is as before, byte for byte (test_fixtures/word_play_out.js).
+  // the part a child has to know by heart, said to the grown-up only (plain words; some families say a few of these another way)
+  var WP_TRICKY = { the: "e sounds like “uh”", of: "o sounds like “uh” and f sounds like v", to: "o says “oo”", you: "ou says “oo”",
+    was: "a sounds like “uh” and s sounds like z", are: "the whole word just says “ar”; the e is silent", as: "s sounds like z", is: "s sounds like z",
+    his: "s sounds like z", has: "s sounds like z", they: "ey says “ay”", one: "it starts with a w sound that has no letter",
+    have: "the e is silent and does not make the a say its name", from: "o sounds like “uh”", were: "ere says “er”",
+    there: "ere says “air”", where: "ere says “air”", their: "eir says “air”", said: "ai sounds like short e", "do": "o says “oo”",
+    what: "a sounds like “uh”", would: "oul says the sound in “book”", could: "oul says the sound in “book”", should: "oul says the sound in “book”",
+    some: "o sounds like “uh”; the e is silent", come: "o sounds like “uh”; the e is silent", two: "the w is silent", been: "ee sounds like short i",
+    who: "wh says h and o says “oo”", people: "eo says “ee”", water: "a says “aw”", your: "our says “or”", many: "a sounds like short e",
+    any: "a sounds like short e", other: "o sounds like “uh”", does: "oe sounds like “uh” and s sounds like z", want: "a sounds like short o",
+    put: "u says the sound in “book”", give: "the e is silent and the i stays short", live: "the e is silent and the i stays short",
+    done: "o sounds like “uh”; the e is silent", goes: "s sounds like z", know: "the k is silent", once: "it starts with a w sound that has no letter",
+    pretty: "e sounds like short i", four: "our says “or”", buy: "uy says long i", laugh: "au sounds like short a and gh says f",
+    because: "au sounds like “uh” and s sounds like z", friend: "ie sounds like short e", again: "ai sounds like short e", only: "o says its name",
+    word: "or says “er”", into: "the last o says “oo”", today: "the o says “oo”", walk: "the l is silent", saw: "aw is one sound",
+    says: "ay sounds like short e", very: "y says “ee”", away: "the first a sounds like “uh”", about: "the a sounds like “uh”" };
+  var WP_SENT = [
+    ["Pick two of your words. Write one sentence that uses both.", "Any sentence that makes sense and uses two of the words."],
+    ["Write a question that uses one of your words.", "A question that uses one of the words and ends with a question mark."],
+    ["Write a silly sentence. Use as many of your words as you can.", "Any sentence, the sillier the better. Count the words together."]
+  ];
+  function wpSeed(s) { var h = 7; s = String(s); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 104729; return h; }
+  // the ending a word is sorted by: "cat" → at, "best" → est, "make" → ake; "" = no sortable ending (a tricky word, one letter…)
+  function wpEnding(w) {
+    w = String(w).toLowerCase();
+    if (!/^[a-z]{3,}$/.test(w) || WP_TRICKY[w]) return "";
+    var m = /[aeiou][^aeiou]e$/.exec(w) || /[aeiou]+[^aeiou]+$/.exec(w) || /[aeiou]{2,}$/.exec(w);
+    return m && m[0].length >= 2 && m[0].length < w.length ? m[0] : "";
+  }
+  // The week's Word Play, or null → nothing prints. words = luWordsWeek's result in a week its My Words page prints.
+  function wpWeek(words, wn) {
+    if (!words || !words.days || !words.days.length) return null;
+    var wk = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1;
+    var sight = [], rev = {}, seen = {};
+    words.days.forEach(function (d) { var w = String(d.word || "").trim(), k = w.toLowerCase(); if (w && !seen[k]) { seen[k] = 1; sight.push(w); if (d.review) rev[k] = 1; } });
+    if (!sight.length) return null;
+    var spell = (words.practice || []).map(function (w) { return String(w).trim(); }).filter(function (w) { var k = w.toLowerCase(); if (!w || seen[k]) return false; seen[k] = 1; return true; });
+    // ❤️ two words to look at closely: one being missed first, then a tricky one, then the week's order
+    var rank = function (w) { var k = w.toLowerCase(); return (rev[k] ? 0 : 2) + (WP_TRICKY[k] ? 0 : 1); };
+    var look = sight.filter(function (w) { return /^[A-Za-z]{2,}$/.test(w); }).map(function (w, i) { return { w: w, i: i }; })
+      .sort(function (a, b) { return rank(a.w) - rank(b.w) || a.i - b.i; }).slice(0, 2)
+      .map(function (o) { return { word: o.w, tricky: WP_TRICKY[o.w.toLowerCase()] || null }; });
+    // 🗂 the sort: spelling words first (they come by family), then the sight words; 9 at most
+    var pool = spell.concat(sight).filter(function (w) { return /^[A-Za-z]{2,}$/.test(w); }).slice(0, 9);
+    var by = {}, ends = [];
+    pool.forEach(function (w) { var e = wpEnding(w); if (e) { if (!by[e]) { by[e] = []; ends.push(e); } by[e].push(w); } });
+    var groups = ends.filter(function (e) { return by[e].length >= 2; }).sort(function (a, b) { return by[b].length - by[a].length || ends.indexOf(a) - ends.indexOf(b); }).slice(0, 3)
+      .map(function (e) { return { end: e, words: by[e].slice(0, 4) }; });
+    var mix = function (list) { return list.map(function (w) { return { w: w, s: wpSeed(w + "|" + wk) }; }).sort(function (a, b) { return a.s - b.s || (a.w < b.w ? -1 : 1); }).map(function (o) { return o.w; }); };
+    var sort = null;
+    if (groups.length >= 2) {
+      sort = { kind: "ending", cols: groups.map(function (g) { return { head: "-" + g.end, words: g.words }; }) };
+    } else if (groups.length === 1) {
+      var inG = {}; groups[0].words.forEach(function (w) { inG[w] = 1; });
+      var rest = pool.filter(function (w) { return !inG[w] && wpEnding(w) !== groups[0].end; }).slice(0, 4);
+      if (rest.length >= 2) sort = { kind: "ending", cols: [{ head: "-" + groups[0].end, words: groups[0].words }, { head: "a different ending", other: true, words: rest }] };
+    }
+    if (!sort && pool.length >= 3) {
+      var abc = pool.slice(0, 6);
+      sort = { kind: "abc", words: abc, answer: abc.slice().sort(function (a, b) { var x = a.toLowerCase(), y = b.toLowerCase(); return x < y ? -1 : x > y ? 1 : 0; }) };
+    }
+    if (sort) sort.bank = mix(sort.kind === "abc" ? sort.words : [].concat.apply([], sort.cols.map(function (c) { return c.words; })));
+    if (sort && sort.kind === "abc" && sort.bank.join("|") === sort.answer.join("|")) sort.bank.reverse();   // never hand the answer over
+    return { wk: wk, sight: sight, spell: spell, look: look, sort: sort, sent: WP_SENT[wk % WP_SENT.length] };
+  }
+  var WP_SEC = "flex-shrink:0;background:#fff;border:2px solid var(--wp-light);border-radius:12px;padding:8px 14px 10px;display:flex;flex-direction:column;gap:7px;";
+  var WP_HEAD = "font-size:15px;font-weight:800;color:var(--wp-dark);";
+  var WP_SAY = "font-size:12.5px;font-weight:600;color:var(--muted);line-height:1.35;";
+  function wpChip(w) { return '<span style="font-size:15px;font-weight:800;color:var(--wp-dark);background:var(--wp-pale);border-radius:999px;padding:2px 13px;">' + ucEsc(w) + '</span>'; }
+  function wpLine(h) { return '<div style="border-bottom:2px solid var(--wp-light);height:' + (h || 30) + 'px;"></div>'; }
+  function wpBody(w, vars) {
+    var h = '<div class="wp-b" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;' + (vars || "") + '">\n';
+    // 🔎 word hunt
+    h += '  <div class="wp-hunt" style="' + WP_SEC + '">\n    <div style="' + WP_HEAD + '">🔎 Word hunt</div>\n' +
+      '    <div style="' + WP_SAY + '">Open a book you are reading. Each time you spot one of these words, make a tally mark in its box.</div>\n' +
+      '    <div style="display:grid;grid-template-columns:repeat(' + w.sight.length + ',1fr);gap:8px;">' + w.sight.map(function (x) {
+        return '<div class="wp-tally" style="border:1.5px solid var(--wp-light);border-radius:9px;padding:4px 8px;height:66px;"><div style="font-size:' + (x.length > 8 ? 14 : 18) + 'px;font-weight:800;color:var(--ink);">' + ucEsc(x) + '</div></div>';
+      }).join("") + '</div>\n' +
+      '    <div style="display:flex;align-items:flex-end;gap:8px;font-size:13px;font-weight:700;color:var(--ink);"><span>The word I found the most:</span><span style="flex:0 0 200px;border-bottom:2px solid var(--wp-light);height:22px;"></span></div>\n  </div>\n';
+    // ❤️ look closely
+    if (w.look.length) {
+      h += '  <div class="wp-look" style="' + WP_SEC + '">\n    <div style="' + WP_HEAD + '">❤️ Look closely</div>\n    <div style="display:grid;grid-template-columns:repeat(' + w.look.length + ',1fr);gap:14px;">' +
+        w.look.map(function (o) {
+          return '<div class="wp-lk" style="display:flex;flex-direction:column;gap:4px;"><div style="font-family:\'Fraunces\',serif;font-size:36px;font-weight:700;letter-spacing:.22em;color:var(--wp-dark);line-height:1.5;">' + ucEsc(o.word) + '</div>' +
+            '<div style="' + WP_SAY + '">' + (o.tricky ? 'Say the word slowly. One part does not sound the way it looks. Draw a heart over that part.'
+              : 'Every letter here plays fair. Change one letter to make a new word. Write your new word.') + '</div>' +
+            (o.tricky ? '' : wpLine(30)) + '</div>';
+        }).join("") + '</div>\n  </div>\n';
+    }
+    // 🗂 sort it / ABC order
+    var s = w.sort;
+    if (s) {
+      var bank = '<div style="display:flex;flex-wrap:wrap;gap:6px 8px;">' + s.bank.map(wpChip).join("") + '</div>';
+      if (s.kind === "ending") {
+        var rows = Math.max.apply(null, s.cols.map(function (c) { return c.words.length; }));
+        h += '  <div class="wp-sort" style="' + WP_SEC + '">\n    <div style="' + WP_HEAD + '">🗂 Sort it</div>\n' +
+          '    <div style="' + WP_SAY + '">Look at how each word ends. Write it under the ending that matches.' + (s.cols.some(function (c) { return !c.other; }) ? ' Then think of one more word for the ★ line.' : '') + '</div>\n    ' + bank + '\n' +
+          '    <div style="display:grid;grid-template-columns:repeat(' + s.cols.length + ',1fr);gap:16px;">' + s.cols.map(function (c) {
+            var ls = ""; for (var i = 0; i < rows; i++) ls += wpLine(30);
+            return '<div class="wp-col"><div style="text-align:center;font-size:' + (c.other ? 13 : 19) + 'px;font-weight:800;color:var(--wp-mid);background:var(--wp-pale);border-radius:8px;padding:' + (c.other ? '6px' : '2px') + ' 0;">' + ucEsc(c.head) + '</div>' + ls +
+              (c.other ? '' : '<div style="display:flex;align-items:flex-end;gap:5px;"><span style="font-size:14px;color:var(--wp-mid);">★</span><div style="flex:1;border-bottom:2px dashed var(--wp-light);height:30px;"></div></div>') + '</div>';
+          }).join("") + '</div>\n  </div>\n';
+      } else {
+        h += '  <div class="wp-sort wp-abc" style="' + WP_SEC + '">\n    <div style="' + WP_HEAD + '">🔡 ABC order</div>\n' +
+          '    <div style="' + WP_SAY + '">Write these words in ABC order. If two words start with the same letter, look at the next letter.</div>\n    ' + bank + '\n' +
+          '    <div style="display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(' + Math.ceil(s.words.length / 2) + ',auto);gap:0 26px;">' + s.words.map(function (x, i) {
+            return '<div style="display:flex;align-items:flex-end;gap:7px;"><span style="font-size:13px;font-weight:800;color:var(--wp-mid);width:14px;">' + (i + 1) + '</span><div style="flex:1;border-bottom:2px solid var(--wp-light);height:30px;"></div></div>';
+          }).join("") + '</div>\n  </div>\n';
+      }
+    }
+    // ✏️ build a sentence (the one box that stretches)
+    h += '  <div class="wp-sent" style="' + WP_SEC.replace("flex-shrink:0;", "flex:1 1 auto;min-height:96px;overflow:hidden;") + '">\n    <div style="' + WP_HEAD + '">✏️ Build a sentence</div>\n' +
+      '    <div style="' + WP_SAY + '">' + w.sent[0] + '</div>\n' +
+      '    <div class="wp-lines" style="flex:0 1 102px;min-height:0;background:repeating-linear-gradient(to bottom, transparent 0 32px, var(--wp-light) 32px 34px);"></div>\n' +
+      '    <div style="flex-shrink:0;font-size:12px;font-weight:700;color:var(--ink);">☐ It starts with a capital letter &nbsp;&nbsp; ☐ It ends with an end mark &nbsp;&nbsp; ☐ I read it out loud</div>\n' +
+      '    <div class="wp-draw" style="flex:1 1 0;min-height:0;border:2px dashed var(--wp-light);border-radius:10px;padding:5px 10px;font-size:11px;font-weight:700;color:var(--muted);">Draw your sentence.</div>\n  </div>\n';
+    return h + '</div>\n';
+  }
+  // the grown-up's lines: [[label, text], …]
+  var WP_HOW = "Word Play uses the same words as the drills and the My Words page, in a different way: spotting them in a real book, looking hard at how they are spelled, sorting them by pattern and writing them in a sentence of her own. About ten minutes, and it can be split over two days. Several boxes have more than one right answer.";
+  function wpKeyList(w) {
+    var rows = [["🔎 Word hunt", "Any book at their level works. The tallies only need to be honest, not complete. Words to find: " + w.sight.join(", ") + "."]];
+    w.look.forEach(function (o) {
+      rows.push(["❤️ " + o.word, o.tricky ? "The part to know by heart: " + o.tricky + ". The other letters make their usual sounds." : "Any real word one letter away is right (for example, change the first letter)."]);
+    });
+    if (w.sort && w.sort.kind === "ending") {
+      rows.push(["🗂 Sort it", w.sort.cols.map(function (c) { return c.head + ": " + c.words.join(", "); }).join(" · ") + ". The ★ line takes any word with that ending."]);
+    } else if (w.sort) rows.push(["🔡 ABC order", w.sort.answer.join(", ") + "."]);
+    rows.push(["✏️ Sentence", w.sent[1] + " Look for a capital letter at the start and an end mark; the week's words should be spelled right, other words can be their best try."]);
+    return rows;
+  }
+  function wpKeyRows(w) {
+    return wpKeyList(w).map(function (r) { return '<div class="key-row" style="display:flex;gap:10px;padding:4px 0;font-size:12px;line-height:1.45;"><span class="key-label" style="flex:0 0 120px;font-weight:800;">' + ucEsc(r[0]) + '</span><span class="key-ans" style="flex:1;">' + ucEsc(r[1]) + '</span></div>'; }).join("");
+  }
+  // Lucy's notebook
+  var WP_LU_VARS = "--wp-dark:var(--lu-dark);--wp-mid:var(--lu-mid);--wp-light:var(--lu-light);--wp-pale:var(--lu-pale);";
+  function wpLuPage(wn, weekDates, w) {
+    return '<div class="page-label">Word Play — Week ' + wn + '</div>\n<div class="page">\n' +
+      luStdHeader("Words · from the Sight Words and Spelling drills", "Word Play", "find · look closely · sort · write", "Week " + wn, weekDates, "🔤 Word play!") +
+      '\n<div class="body" style="gap:8px;">\n' + wpBody(w, WP_LU_VARS) + '</div>\n' + luFooter("Word Play", "Week " + wn) + '\n</div>';
+  }
+  function wpLuCompanion(wn, weekDates, w) {
+    return '<div class="page-label">Teaching Companion — Word Play · what to look for</div>\n<div class="page">\n' +
+      '<div class="header companion-header">\n  <div>\n    <div class="header-eyebrow">Teaching Companion · Words</div>\n' +
+      '    <div class="header-name">Word Play <span class="parent-badge">answers · not for the child</span></div>\n' +
+      '    <div class="header-sub">what a right page looks like</div>\n  </div>\n' +
+      '  <div class="header-right">\n    <div class="header-week">Week ' + wn + '</div>\n    <div class="header-date">' + weekDates + '</div>\n  </div>\n</div>\n<div class="accent-bar"></div>\n' +
+      '<div class="body" style="gap:8px;">\n  <div class="teach-banner" style="flex-shrink:0;">' + WP_HOW + '</div>\n' +
+      '  <div class="key-section" style="flex-shrink:0;">\n    <div class="key-head">Word Play</div>\n    <div class="key-body">' + wpKeyRows(w) + '</div>\n  </div>\n' +
+      '</div>\n' + luFooter("Teaching Companion · Not for the child", "Week " + wn + " · " + weekDates) + '\n</div>';
+  }
+  // the 📚 1st–2nd grade notebook
+  function wpLbVars() { var T = lbT(); return "--wp-dark:" + T.GD + ";--wp-mid:" + T.GM + ";--wp-light:" + T.GL + ";--wp-pale:" + T.GP + ";--ink:" + LB_INK + ";--muted:" + LB_MUTED + ";"; }
+  function wpLbPage(o, w) {
+    return lbPage("Word Play — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Word Play", "Week " + o.wn, lbEsc(o.weekDates || ""), wpBody(w, wpLbVars()), [lbEsc(o.name) + " · Word Play", "Week " + o.wn]);
+  }
+  function wpLbAnswers(o, w) {
+    var body = '<div style="display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;' + wpLbVars() + '">\n' +
+      lbCard('<div style="font-size:11.5px;line-height:1.5;color:' + LB_INK + ';">' + WP_HOW.replace("of her own", "of their own") + '</div>') + '\n' + lbCard(lbLabel("What a right page looks like") + wpKeyRows(w)) + '\n<div style="flex:1;min-height:0;"></div>\n</div>\n';
+    return lbPage("Parent guide — Word Play", "Parent guide · for the grown-up", "Word Play — what to look for", "Week " + o.wn, lbEsc(o.weekDates || ""), body, ["Parent guide · Not for the child", "Week " + o.wn]);
+  }
+  // WORDPLAY_END
+
+  // NB_VOCABPAGE_START — 📚 the weekly "Word meanings" page: the child's own Vocabulary drill words, used a different way than
+  // the drill uses them (Andrew 2026-12-23: "are there pages that are different than the drills that help incorporate into the
+  // unit like we did on pre-K kindergarten?" … "make sure they are age skill appropriate, go, and research where needed"; his rule
+  // 2026-12-18: everything in the notebook comes from a unit that is on and feeds the drill). Until now the Vocabulary deck (the
+  // 📚 First Vocabulary unit, index.html LOOSEDECKS: Lucy's 30 words) reached no paper at all. The drill shows the word and asks
+  // what it means. The page never does that again; it has the child USE the word, the way vocabulary is best taught at this
+  // age (Beck, McKeown & Kucan, "Bringing Words to Life": a meaning in the child's own language, then many meetings with the
+  // word in new settings: examples and non-examples, sentences to finish, acting it out; the 2nd grade standard L.2.5a,
+  // "real-life connections between words and their use"; a drawing of the word, Marzano's step 3):
+  //   · Match: a line from each word to what it means (the meanings mixed up);
+  //   · Which one? an example and a non-example to choose between ("Which one is fragile?  an egg · a rock");
+  //   · Finish the sentence: a starter with the word in it, the child's own ending (no one right answer);
+  //   · Draw it, and Act it out for a grown-up to guess.
+  // It follows the drill and never runs ahead of it: only words the child is learning or has learned (a parked card is not
+  // started, so it is not used). Up to five words a week: the ones being learned first, then learned ones taking turns by
+  // week. Sentences are short and plainly worded for a new reader. The child's page never marks the right choice; the
+  // grown-up's page has them. A word not in VC_WORDS (one Mom added to the deck) still gets a sentence to write and a
+  // picture to draw. A child with no Vocabulary cards gets null and every notebook prints exactly as before. Two notebooks
+  // take it: Lucy's, and the 1st–2nd grade 📚 library notebook. VC_WORDS' meanings are index.html MAST_VOCAB_DEFS' own, kept the
+  // same by test_vocab_page.js. Writes nothing.
+  // word: [meaning, which-one ask, the example, the non-example, sentence starter, what to draw ("" = none), act it out 1/0]
+  var VC_WORDS = {
+    brave: ["not afraid, ready to face danger", "Who is brave?", "a kid who tries a thing that feels scary", "a kid who eats a snack", "I was brave when I", "Draw a time you were brave.", 1],
+    calm: ["quiet and peaceful, not upset", "Which one is calm?", "a still pond", "a big storm", "I feel calm when", "Draw a place where you feel calm.", 1],
+    curious: ["wanting to learn or know more", "Who is curious?", "a kid who asks why the sky is blue", "a kid who is asleep", "I am curious about", "Draw a thing you are curious about.", 1],
+    eager: ["excited and wanting to do something", "Who is eager?", "a pup that can not wait to go out", "a pup that hides under the bed", "I am eager to", "Draw a thing you are eager to do.", 1],
+    fierce: ["very strong or intense", "Which one is fierce?", "a lion that roars", "a lamb that naps", "A fierce storm can", "Draw a fierce animal.", 1],
+    gentle: ["soft and kind, not rough", "Who is gentle?", "a girl who pets a kitten softly", "a girl who slams the door", "I am gentle when I hold", "Draw a time to be gentle.", 1],
+    honest: ["always telling the truth", "Sam broke a cup. What does an honest Sam say?", "I broke it", "The cat did it", "It is good to be honest because", "Draw an honest kid telling the truth.", 0],
+    kind: ["friendly and caring toward others", "Who is kind?", "a girl who shares her snack", "a girl who grabs a toy", "I can be kind by", "Draw one kind thing you can do today.", 0],
+    loyal: ["always faithful and true to someone", "Who is loyal?", "a friend who stays by you when you are sad", "a friend who runs off when you are sad", "A loyal friend will", "Draw you and a loyal friend.", 0],
+    proud: ["feeling good about something you did", "Who feels proud?", "a kid who just learned to ride a bike", "a kid who lost a mitten", "I felt proud when I", "Draw a thing you made that you are proud of.", 1],
+    shy: ["nervous or quiet around other people", "Who is shy?", "a boy who hides behind his mom to say hi", "a boy who sings for the whole room", "Someone may feel shy when", "Draw a shy animal peeking out.", 1],
+    wise: ["knowing a lot and making good choices", "Who is wise?", "a grandpa who knows a lot and gives good help", "a pup that chews a shoe", "A wise person can help you", "Draw a wise old owl.", 0],
+    above: ["higher than something else", "You are outside. Which one is above you?", "the sky", "the grass", "Above my bed there is", "Draw a bird above a tree.", 0],
+    below: ["lower than something else", "Which one is below your knees?", "your feet", "your head", "Below my window I can see", "Draw a fish below a boat.", 0],
+    between: ["in the middle of two things", "Which number is between 4 and 6?", "5", "7", "At the table I sit between", "Draw a cat between two trees.", 0],
+    beside: ["right next to something", "Which one sits beside a fork at dinner?", "a spoon", "the moon", "I like to sit beside", "Draw a dog beside a house.", 0],
+    through: ["going in one side and out the other", "Which one can you walk through?", "a door", "a wall", "The train went through", "Draw a ball going through a hoop.", 0],
+    toward: ["moving closer to something", "You want a hug from Mom. Which way do you go?", "toward Mom", "away from Mom", "The dog ran toward", "Draw a bug walking toward a leaf.", 0],
+    against: ["touching or pushing on something", "Which one can lean against a wall?", "a ladder", "a cloud", "I like to lean against", "Draw a bike leaning against a tree.", 0],
+    beyond: ["farther away, past something", "Which one is far beyond the clouds?", "the moon", "your shoe", "Beyond the hill there is", "Draw a fence. Then draw a tree far beyond the fence.", 0],
+    ancient: ["very, very old", "Which one is ancient?", "a castle from long, long ago", "a new toy", "If I found an ancient coin, I would", "Draw an ancient castle.", 0],
+    brief: ["lasting only a short time", "Which one is brief?", "a quick hug", "a long car trip", "I took a brief rest after", "", 0],
+    enormous: ["really, really big", "Which one is enormous?", "a whale", "an ant", "The most enormous thing I ever saw was", "Draw an enormous thing next to a tiny thing.", 1],
+    fragile: ["easy to break, delicate", "Which one is fragile?", "an egg", "a rock", "Be careful with a fragile glass because", "Draw a thing that is fragile.", 0],
+    hollow: ["empty on the inside", "Which one is hollow?", "a straw", "a rock", "An animal that could live in a hollow log is", "Draw an animal in a hollow tree.", 0],
+    narrow: ["not very wide, thin", "Which one is narrow?", "a thin path", "a wide road", "It is hard to walk on a narrow", "Draw a narrow bridge over a river.", 0],
+    rapid: ["very fast", "Which one is rapid?", "a race car", "a snail", "I can be rapid when I", "Draw a rapid animal.", 1],
+    smooth: ["not bumpy, even and flat", "Which one is smooth?", "a glass window", "the bark of a tree", "A smooth thing I like to touch is", "Draw a thing that is smooth and a thing that is bumpy.", 0],
+    steep: ["going up or down sharply", "Which one is steep?", "a tall slide", "a flat floor", "It is hard to climb a steep", "Draw a steep hill with a sled on top.", 0],
+    vast: ["very, very large or wide", "Which one is vast?", "the sea", "a puddle", "If I looked out at the vast sea, I would see", "Draw a tiny boat on a vast sea.", 0]
+  };
+  var VC_CAT = "Vocabulary", VC_OK = /^[A-Za-z][A-Za-z' -]{0,15}$/;
+  function vcEsc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function vcSeed(s) { var h = 7; s = String(s); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 100003; return h; }
+  // This week's page, or null: { words:[{w}], match:[{n, w, at}], defs:[{L, t}], which:[{n, w, q, a, b, right}],
+  //   stems:[{n, w, s}], draw:{w, t}|null, act:w|"" }. Numbers run down the page; nothing here says which choice is right
+  //   except `right` and `at`, which only the grown-up's page reads.
+  function vcWeek(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], seen = {}, learn = [], known = [];
+    items.forEach(function (it) {
+      if (!it || String(it.subject || "").trim() !== VC_CAT || it.status === "parked") return;
+      var w = String(it.prompt == null ? "" : it.prompt).trim(), key = w.toLowerCase();
+      if (!VC_OK.test(w) || seen[key]) return; seen[key] = 1;
+      var row = Object.prototype.hasOwnProperty.call(VC_WORDS, key) ? VC_WORDS[key] : null;
+      (it.status === "introduction" ? learn : known).push({ w: w, row: row });
+    });
+    if (!learn.length && !known.length) return null;
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, k = known.length ? (n * 3) % known.length : 0;
+    var turn = learn.slice(0, 3).concat(known.slice(k)).concat(known.slice(0, k)).slice(0, 5);   // being learned first; the learned ones start somewhere new each week
+    var seed = vcSeed(String((ctx && (ctx.nbKid || ctx.nbKidName)) || "") + "|" + n), num = 0;
+    var from = function (start) { return turn.map(function (x, i) { return turn[(start + i) % turn.length]; }); };
+    // match: up to four words that have a meaning here, the meanings in another order
+    var mw = turn.filter(function (x) { return x.row; }).slice(0, 4), match = [], defs = [];
+    if (mw.length >= 2) {
+      var ord = mw.map(function (x, i) { return i; }), sh = seed;
+      for (var i = ord.length - 1; i > 0; i--) { sh = (sh * 73 + 11) % 100003; var j = sh % (i + 1), t = ord[i]; ord[i] = ord[j]; ord[j] = t; }
+      if (ord.every(function (v, i) { return v === i; })) ord.push(ord.shift());   // never straight across
+      defs = ord.map(function (wi, i) { return { L: "ABCD".charAt(i), t: mw[wi].row[0] }; });
+      match = mw.map(function (x, wi) { return { n: ++num, w: x.w, at: "ABCD".charAt(ord.indexOf(wi)) }; });
+    }
+    // which one: up to three, starting past the newest words (they get the sentence), so every word of the week has a job
+    var which = from(2 % turn.length).filter(function (x) { return x.row; }).slice(0, 3).map(function (x) {
+      var flip = vcSeed(x.w + "|" + seed) % 2 === 1;
+      return { n: ++num, w: x.w, q: x.row[1], a: flip ? x.row[3] : x.row[2], b: flip ? x.row[2] : x.row[3], right: x.row[2] };
+    });
+    var stems = turn.slice(0, 2).map(function (x) { return { n: ++num, w: x.w, s: x.row ? x.row[4] : "" }; });
+    var dturn = from(n % turn.length), dw = dturn.filter(function (x) { return !x.row || x.row[5]; })[0] || null;
+    var draw = dw ? { w: dw.w, t: dw.row ? dw.row[5] : "Draw a picture that shows the word." } : null;
+    var aw = dturn.filter(function (x) { return x.row && x.row[6] && (!dw || x.w !== dw.w); })[0];
+    return { words: turn.map(function (x) { return { w: x.w }; }), match: match, defs: defs, which: which, stems: stems, draw: draw, act: aw ? aw.w : "" };
+  }
+  var VC_SEC = 'flex-shrink:0;background:#fff;border:2px solid var(--vc-light);border-radius:12px;padding:8px 14px 11px;display:flex;flex-direction:column;gap:8px;';
+  var VC_HEAD = 'font-size:14px;font-weight:800;color:var(--vc-dark);';
+  var VC_TXT = 'font-size:17px;font-weight:700;color:var(--vc-ink);';
+  function vcNum(n) { return '<span style="flex:0 0 22px;font-size:12.5px;font-weight:800;color:var(--vc-mid);">' + n + '.</span>'; }
+  function vcWordIn(text, w) {   // the week's word stands out inside a sentence starter
+    var e = vcEsc(text), we = vcEsc(w), at = e.toLowerCase().indexOf(we.toLowerCase());
+    return at < 0 ? e : e.slice(0, at) + '<b style="color:var(--vc-dark);">' + e.slice(at, at + we.length) + '</b>' + e.slice(at + we.length);
+  }
+  function vcBody(w, vars) {
+    var line = '<span class="vc-line" style="flex:1 1 0;min-width:60px;height:30px;border-bottom:2px solid var(--vc-dark);"></span>';
+    var h = '<div class="vc-b" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;' + (vars || "") + '">\n' +
+      '  <div class="vc-words" style="flex-shrink:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span style="font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--vc-muted);">My words this week</span>' +
+      w.words.map(function (x) { return '<span class="vc-chip" style="font-size:14px;font-weight:800;color:var(--vc-dark);background:var(--vc-pale);border-radius:999px;padding:2px 13px;">' + vcEsc(x.w) + '</span>'; }).join("") + '</div>\n';
+    if (w.match.length) {
+      h += '  <div class="vc-match" style="' + VC_SEC + '">\n    <div style="' + VC_HEAD + '">✏️ Match. Draw a line from each word to what it means.</div>\n' +
+        w.match.map(function (m, i) {
+          return '    <div class="vc-mrow" style="display:flex;align-items:center;gap:8px;">' + vcNum(m.n) + '<span class="vc-mw" style="flex:0 0 130px;' + VC_TXT + 'font-size:19px;">' + vcEsc(m.w) + '</span>' +
+            '<span style="flex:0 0 9px;height:9px;border-radius:50%;background:var(--vc-dark);"></span><span style="flex:1 1 0;min-width:40px;"></span><span style="flex:0 0 9px;height:9px;border-radius:50%;background:var(--vc-dark);"></span>' +
+            '<span class="vc-def" style="flex:0 0 330px;font-size:15.5px;font-weight:600;color:var(--vc-ink);">' + vcEsc(w.defs[i].t) + '</span></div>\n';
+        }).join("") + '  </div>\n';
+    }
+    if (w.which.length) {
+      h += '  <div class="vc-which" style="' + VC_SEC + '">\n    <div style="' + VC_HEAD + '">⭕ Which one? Circle it.</div>\n' +
+        w.which.map(function (q) {
+          return '    <div class="vc-q" style="display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px;">' + vcNum(q.n) + '<span style="' + VC_TXT + '">' + vcWordIn(q.q, q.w) + '</span>' +
+            '<span class="vc-picks" style="display:flex;flex-wrap:wrap;gap:5px 10px;' + ((q.q + q.a + q.b).length > 58 ? 'width:100%;margin-left:30px;' : '') + '">' +   // long choices take their own line, side by side
+            [q.a, q.b].map(function (c) { return '<span class="vc-pick" style="font-size:15.5px;font-weight:600;color:var(--vc-ink);border:2px solid var(--vc-light);border-radius:999px;padding:1px 14px;">' + vcEsc(c) + '</span>'; }).join("") + '</span></div>\n';
+        }).join("") + '  </div>\n';
+    }
+    if (w.stems.length) {
+      h += '  <div class="vc-stems" style="' + VC_SEC + 'gap:10px;">\n    <div style="' + VC_HEAD + '">📝 ' + (w.stems.every(function (s) { return s.s; }) ? 'Finish the sentence your own way.' : 'Write a sentence with the word.') + '</div>\n' +
+        w.stems.map(function (s) {
+          return '    <div class="vc-stem" style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;align-items:flex-end;gap:8px;">' + vcNum(s.n) +
+            '<span style="' + VC_TXT + 'white-space:nowrap;">' + (s.s ? vcWordIn(s.s, s.w) : '<b style="color:var(--vc-dark);">' + vcEsc(s.w) + '</b>') + '</span>' + line + '</div>' +
+            '<div style="display:flex;margin-left:30px;">' + line + '</div></div>\n';
+        }).join("") + '  </div>\n';
+    }
+    if (w.draw) {
+      h += '  <div class="vc-draw" style="flex:1 1 auto;min-height:0;background:#fff;border:2px solid var(--vc-light);border-radius:12px;padding:8px 14px 10px;display:flex;flex-direction:column;gap:6px;">\n' +
+        '    <div style="' + VC_HEAD + '">🖍️ ' + vcWordIn(w.draw.t, w.draw.w) + ' Then tell someone about it. Use the word.</div>\n' +
+        '    <div style="flex:1 1 auto;min-height:0;border:2px dashed var(--vc-light);border-radius:10px;"></div>\n  </div>\n';
+    }
+    if (w.act) h += '  <div class="vc-act" style="flex-shrink:0;background:var(--vc-pale);border-radius:10px;padding:6px 14px;font-size:14.5px;font-weight:700;color:var(--vc-ink);">🎭 Act it out. Show <b style="color:var(--vc-dark);">' + vcEsc(w.act) + '</b> with your face and body. Can a grown-up guess the word?</div>\n';
+    return h + '</div>\n';
+  }
+  // the grown-up's lines: [[label, answer], …]
+  function vcKey(w) {
+    var out = [];
+    if (w.match.length) out.push(["Match", w.match.map(function (m) { return m.n + " " + m.w + " \u2192 " + w.defs["ABCD".indexOf(m.at)].t; }).join(" \u00b7 ")]);
+    w.which.forEach(function (q) { out.push([q.n + ". " + q.q, q.right + "."]); });
+    if (w.stems.length) out.push(["Sentences (" + w.stems.map(function (s) { return s.n; }).join(", ") + ")", "No one right answer. It is right when the ending shows what the word means."]);
+    if (w.draw) out.push(["Drawing", "Ask your child to tell you about it, and listen for the word (" + w.draw.w + ")."]);
+    if (w.act) out.push(["Act it out", "Guess the word (" + w.act + "), then swap: you act one of the week\u2019s words and your child guesses."]);
+    return out;
+  }
+  var VC_HOW = "These are your child\u2019s own Vocabulary drill words: the ones being learned now, then words already learned taking turns. The drill asks what a word means. This page has your child use the word instead: match it, pick the example, finish a sentence, draw it and act it out. " +
+    "A child keeps a new word after meeting it many times in many ways, so use the week\u2019s words out loud too (\u201CThat hill is steep!\u201D). Spelling does not count on this page. If a choice is off, talk about why rather than giving the answer.";
+  function vcKeyRows(w) { return vcKey(w).map(function (k) { return '<div style="display:flex;gap:10px;font-size:12px;line-height:1.5;color:var(--vc-ink);"><span style="flex:0 0 250px;font-weight:800;">' + vcEsc(k[0]) + '</span><span>' + vcEsc(k[1]) + '</span></div>'; }).join("\n"); }
+  // Lucy's notebook
+  var VC_LU_VARS = "--vc-dark:var(--lu-dark);--vc-mid:var(--lu-mid);--vc-light:var(--lu-light);--vc-pale:var(--lu-pale);--vc-ink:var(--ink);--vc-muted:var(--muted);";
+  function vcLuPage(wn, weekDates, w) {
+    return '<div class="page-label">Word Meanings — Week ' + wn + '</div>\n<div class="page">\n' +
+      luStdHeader("Vocabulary · from my drill words", "Word Meanings", "match · choose · write · draw · act", "Week " + wn, weekDates, "📚 Word power!") +
+      '\n<div class="body" style="gap:8px;">\n' + vcBody(w, VC_LU_VARS) + '</div>\n' + luFooter("Word Meanings", "Week " + wn) + '\n</div>';
+  }
+  function vcLuCompanion(wn, weekDates, w) {
+    return '<div class="page-label">Teaching Companion — Word Meanings · answers</div>\n<div class="page">\n' +
+      '<div class="header companion-header">\n  <div>\n    <div class="header-eyebrow">Teaching Companion · Vocabulary</div>\n' +
+      '    <div class="header-name">Word Meanings <span class="parent-badge">answers · not for the child</span></div>\n' +
+      '    <div class="header-sub">what a right one looks like</div>\n  </div>\n' +
+      '  <div class="header-right">\n    <div class="header-week">Week ' + wn + '</div>\n    <div class="header-date">' + weekDates + '</div>\n  </div>\n</div>\n<div class="accent-bar"></div>\n' +
+      '<div class="body" style="gap:8px;' + VC_LU_VARS + '">\n  <div class="teach-banner" style="flex-shrink:0;">' + VC_HOW + '</div>\n' +
+      '  <div class="key-section" style="flex-shrink:0;">\n    <div class="key-head">Word Meanings</div>\n    <div class="key-body">' + vcKeyRows(w) + '</div>\n  </div>\n' +
+      '</div>\n' + luFooter("Teaching Companion · Not for the child", "Week " + wn + " · " + weekDates) + '\n</div>';
+  }
+  // the 📚 library notebook, 1st–2nd grade (the page's color names are set from the library look)
+  function vcLbVars() { var T = lbT(); return "--vc-dark:" + T.GD + ";--vc-mid:" + T.GM + ";--vc-light:" + T.GL + ";--vc-pale:" + T.GP + ";--vc-ink:" + LB_INK + ";--vc-muted:" + LB_MUTED + ";"; }
+  function vcLbPage(o, w) {
+    return lbPage("Word Meanings — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Word Meanings", "Week " + o.wn, lbEsc(o.weekDates || ""), vcBody(w, vcLbVars()), [lbEsc(o.name) + " · Word Meanings", "Week " + o.wn]);
+  }
+  function vcLbAnswers(o, w) {
+    var body = '<div style="display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;' + vcLbVars() + '">\n' +
+      lbCard('<div style="font-size:11.5px;line-height:1.5;color:' + LB_INK + ';">' + VC_HOW + '</div>') + '\n' + lbCard(lbLabel("What a right one looks like") + vcKeyRows(w)) + '\n<div style="flex:1;min-height:0;"></div>\n</div>\n';
+    return lbPage("Parent guide — Word Meanings", "Parent guide · for the grown-up", "Word Meanings — answers", "Week " + o.wn, lbEsc(o.weekDates || ""), body, ["Parent guide · Not for the child", "Week " + o.wn]);
+  }
+  // NB_VOCABPAGE_END
 
   function juPageDaysSeasons(weekNum, weekDates, cur, P, calAsks) {   // NB_CALPATH: calAsks = the child's Calendar drill questions ([] / none → the page as before)
     P = P || JU_P;
@@ -2806,6 +3762,7 @@
     if (wwork) parts.push(nbTag(ctx, wwPage(weekNum, weekDates, wwork, P), "week", "Word work"));   // NB_WORDWORK: after Reading play, so no page moves
     var clkw = clkWeek(ctx, weekNum); if (clkw) parts.push(nbTag(ctx, clkJuPage(weekNum, weekDates, clkw, P), "week", "Telling time"));   // NB_CLOCKPATH: last, so no page moves (a kid with Clock time cards, else nothing)
     if (mcoin) parts.push(nbTag(ctx, mnPkPage(weekNum, weekDates, mcoin, P), "week", "Date in coins"));   // NB_MONEYPATH: after Word work (the Animal study page stays last)
+    var meaw = meaWeek(ctx, weekNum); if (meaw) parts.push(nbTag(ctx, meaJuPage(weekNum, weekDates, meaw, P), "week", "Measure and graphs"));   // NB_MEASUREPATH: after Date in coins (Measuring / Graphs cards, else nothing; the Animal study page stays last)
     if (astudy) parts.push(nbTag(ctx, asPage(weekNum, weekDates, astudy, P), "week", "Animal study"));   // NB_ANIMALSTUDY: after Word work, so no page moves
     parts.push("</body>\n</html>");
     var student = parts.join("\n");
@@ -4880,7 +5837,10 @@
       return got;
     };
     var r = revL.length ? Math.round(k * 2 / 5) : 0;
-    var cur = take(curL, k - r), rev = take(revL, k - cur.length);
+    // NB_MP_PV (2026-12-22): a kind marked `own` (the Numbers to 1,000 pack's) gets up to two of this stage's asks before the rest
+    // are drawn, so a pack of 34 cards isn't lost among a few hundred fact asks. No such card held → this line does nothing.
+    var ownL = curL.filter(function (e) { return e.K.own === true; }), own = ownL.length ? take(ownL, Math.min(2, k - r)) : [];
+    var cur = own.concat(take(curL, k - r - own.length)), rev = take(revL, k - cur.length);
     if (cur.length + rev.length < k) cur = cur.concat(take(curL, k - cur.length - rev.length));
     if (!cur.length && !rev.length) return null;
     var seq = [], ci = 0, ri = 0;
@@ -5504,6 +6464,145 @@
       } });
   })();
   // NB_MP_BEYOND_END
+  // NB_MP_PV_START — 🔢 the Numbers to 1,000 pack on the weekly Math play page (the notebook half of index.html MFP_PV1000; ready-check
+  // for a new 1st / 2nd grade family, list item 6; Dad's words 2026-12-22: "go on all"). Eight ask kinds through mpAddKind, each read
+  // from the kid's own Place Value card: count by 2s / 5s, 10 less and 10 more, even or odd, bigger or smaller, and hundreds (build
+  // it, what number, in parts, count by tens / hundreds). The kinds are `own`: when the kid holds such a card, up to two of the week's
+  // asks come from them (the engine's one new rule). Nothing the child writes is printed. More: NOTES_notebook_hub_blocks.md § NB_MP_PV.
+  if (typeof mpAddKind === "function") (function () {
+    var ST = ["bignum"], SG = [4, 99];
+    function nm(c) { return String((c && c.name) || "").trim(); }
+    function svg(w, h, body) { return '<svg class="mp-svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + body + '</svg>'; }
+    function txt(x, y, s, size, C, anchor) { return '<text x="' + x + '" y="' + y + '" text-anchor="' + (anchor || "middle") + '" style="font:800 ' + size + 'px sans-serif;fill:' + C.dark + '">' + s + '</text>'; }
+    function box(x, y, w, h, C, dash) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="8" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2.2' + (dash ? ';stroke-dasharray:7 5' : '') + '"/>'; }
+    function dot(x, y, r, C) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" style="fill:' + C.deep + ';stroke:' + C.dark + ';stroke-width:1.5"/>'; }
+    // a ten-stick (ten boxes in a column) and a hundred-square (ten by ten), the look's pale fill, dark outline
+    function stick(x, y, w, h, C) {
+      var s = '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="2" style="fill:' + C.pale + ';stroke:' + C.dark + ';stroke-width:1.8"/>';
+      for (var i = 1; i < 10; i++) s += '<line x1="' + x + '" y1="' + (y + i * h / 10) + '" x2="' + (x + w) + '" y2="' + (y + i * h / 10) + '" style="stroke:' + C.dark + ';stroke-width:.8"/>';
+      return s;
+    }
+    function flat(x, y, a, C) {
+      var s = '<rect x="' + x + '" y="' + y + '" width="' + a + '" height="' + a + '" rx="2" style="fill:' + C.pale + ';stroke:' + C.dark + ';stroke-width:1.8"/>', d = "";
+      for (var i = 1; i < 10; i++) d += 'M' + (x + i * a / 10) + ' ' + y + 'v' + a + 'M' + x + ' ' + (y + i * a / 10) + 'h' + a;
+      return s + '<path d="' + d + '" style="fill:none;stroke:' + C.dark + ';stroke-width:.6"/>';
+    }
+    function pill(x, y, w, s, C) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="30" rx="15" style="fill:#fff;stroke:' + C.mid + ';stroke-width:1.6"/>' + txt(x + w / 2, y + 21, s, 16, C); }
+    function B(v) { return '<b class="mp-num">' + v + '</b>'; }
+    function W(v) { return '<b class="mp-word">' + v + '</b>'; }
+    // the card's hundreds number (100–999): "3 hundreds, 4 tens and 5 ones" or "345: how many hundreds?"; anything else → null
+    function hnum(c) {
+      var s = nm(c), m = /^(\d) hundreds?, (\d) tens? and (\d) ones?$/.exec(s), n = m ? +m[1] * 100 + +m[2] * 10 + +m[3] : NaN;
+      if (!m) { m = /^(\d{3}): how many hundreds\?$/.exec(s); n = m ? +m[1] : NaN; }
+      return (String(c && c.family) === "Hundreds" && n >= 100 && n <= 999) ? n : null;
+    }
+    function parts(n) { return { h: Math.floor(n / 100), t: Math.floor(n / 10) % 10, o: n % 10 }; }
+    function pw(k, w) { return k + " " + w + (k === 1 ? "" : "s"); }
+    // 1 · Count by 2s / 5s: the card's three numbers printed, the child writes the next three
+    mpAddKind({ id: "skipn", tag: "🦘 Count by", form: "place", strands: ST, stages: SG, own: true,
+      value: function (c) { var m = /^(\d+), (\d+), (\d+), __$/.exec(nm(c)), f = /^Count by (2|5)s$/.exec(String((c && c.family) || "")), d = m ? +m[2] - +m[1] : 0;
+        return (m && f && d === +f[1] && +m[3] - +m[2] === d) ? { s: +m[1], d: d } : null; },
+      build: function (v, info, rnd, C) {
+        var s = "", all = [];
+        for (var i = 0; i < 6; i++) { all.push(v.s + i * v.d); s += box(3 + i * 92, 3, 80, 48, C) + (i < 3 ? txt(43 + i * 92, 37, v.s + i * v.d, 24, C) : ""); }
+        return { ask: 'Count by ' + B(v.d) + 's. Write the next three numbers.', say: "Count by " + v.d + "s. Write the next three numbers.",
+          work: '<div class="mp-art">' + svg(546, 54, s) + '</div>',
+          guide: all.join(", ") + ": each one is " + v.d + " more. Saying them out loud while writing helps.",
+          size: "s", shows: [] };
+      } });
+    // 2 · 10 less and 10 more: the number in the middle box, an empty box on each side
+    mpAddKind({ id: "tenboth", tag: "💯 10 less · 10 more", form: "place", strands: ST, stages: SG, own: true,
+      value: function (c) { var m = /^10 (more|less) than (\d+)$/.exec(nm(c)), n = m ? +m[2] : NaN; return (m && String(c.family) === "10 more, 10 less" && n >= 10 && n <= 990) ? n : null; },
+      build: function (n, info, rnd, C) {
+        var s = box(60, 3, 110, 48, C) + box(250, 3, 110, 48, C) + box(440, 3, 110, 48, C) + txt(305, 38, n, 26, C) +
+          txt(210, 24, "←", 20, C) + txt(210, 44, "10 less", 11, C) + txt(400, 24, "→", 20, C) + txt(400, 44, "10 more", 11, C);
+        return { ask: 'Write ' + W("10 less") + ' and ' + W("10 more") + ' than ' + B(n) + '.', say: "Write 10 less and 10 more than " + n + ".",
+          work: '<div class="mp-art">' + svg(610, 54, s) + '</div>',
+          guide: (n - 10) + " and " + (n + 10) + ": the ones stay " + (n % 10) + ", only the tens change. Did they do it without counting by ones?",
+          size: "s", shows: [] };
+      } });
+    // 3 · Even or odd: up to 20, the dots in a row for the child to ring two by two; past 20, the number and its ones digit
+    mpAddKind({ id: "evod", tag: "👫 Even or odd", form: "explain", strands: ST, stages: SG, own: true,
+      value: function (c) { var m = /^(\d+): even or odd\?$/.exec(nm(c)), n = m ? +m[1] : NaN; return (m && String(c.family) === "Even or odd" && n >= 2 && n <= 999) ? n : null; },
+      build: function (n, info, rnd, C) {
+        var even = n % 2 === 0, s = "", w;
+        if (n <= 20) {
+          for (var i = 0; i < n; i++) s += dot(14 + i * 22, 28, 8, C);
+          w = 14 + n * 22 + 10; s += pill(w, 13, 70, "even", C) + pill(w + 82, 13, 60, "odd", C);
+          return { ask: 'Ring the dots two by two. Is ' + B(n) + ' even or odd? Circle the word.', say: "Ring the dots two by two. Is " + n + " even or odd? Circle the word.",
+            work: '<div class="mp-art">' + svg(w + 146, 56, s) + '</div>',
+            guide: n + " is " + (even ? "even: every dot has a partner" : "odd: one dot is left with no partner") + " (" + Math.floor(n / 2) + " pairs" + (even ? "" : " and 1 left") + ").",
+            size: "s", shows: [] };
+        }
+        s = txt(70, 44, n, 40, C) + pill(170, 13, 70, "even", C) + pill(252, 13, 60, "odd", C);
+        return { ask: 'Underline the ones digit of ' + B(n) + '. Even or odd? Circle the word.', say: "Underline the ones digit of " + n + ". Is " + n + " even or odd? Circle the word.",
+          work: '<div class="mp-art">' + svg(320, 56, s) + '</div>',
+          guide: n + " is " + (even ? "even" : "odd") + ": its ones digit is " + (n % 10) + ", and " + (n % 10) + " is " + (even ? "even" : "odd") + ". Only the ones digit decides.",
+          size: "s", shows: [] };
+      } });
+    // 4 · Bigger or smaller: the card's two numbers with an empty ring between them
+    mpAddKind({ id: "cmp2", tag: "🐊 Compare", form: "explain", strands: ST, stages: SG, own: true,
+      value: function (c) { var m = /^(\d+) or (\d+): which is (bigger|smaller)\?$/.exec(nm(c));
+        return (m && String(c.family) === "Bigger or smaller" && +m[1] !== +m[2] && +m[1] <= 999 && +m[2] <= 999) ? { a: +m[1], b: +m[2] } : null; },
+      build: function (v, info, rnd, C) {
+        var lt = v.a < v.b, big = Math.max(v.a, v.b), s = txt(90, 46, v.a, 40, C) + '<circle cx="190" cy="31" r="24" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2.2"/>' + txt(290, 46, v.b, 40, C);
+        var ta = Math.floor(v.a / 10), tb = Math.floor(v.b / 10);
+        return { ask: 'Circle the bigger number. Then write ' + W("&lt;") + ' or ' + W("&gt;") + ' in the ring.', say: v.a + " and " + v.b + ". Circle the bigger number. Then write the less than sign or the greater than sign in the ring.",
+          work: '<div class="mp-art">' + svg(380, 62, s) + '</div>',
+          guide: big + " is bigger, so " + v.a + (lt ? " < " : " > ") + v.b + " (the open side faces the bigger number). " +
+            (ta !== tb ? "Look at the tens first: " + pw(Math.max(ta, tb), "ten") + " is more than " + pw(Math.min(ta, tb), "ten") + "." : "The tens are the same, so the ones decide."),
+          size: "s", shows: [] };
+      } });
+    // 5 · Build it: the number given; the child draws hundred-squares, ten-sticks and dots in an empty hundreds | tens | ones area
+    mpAddKind({ id: "hbuild", tag: "🔢 Build it", form: "make", strands: ST, stages: SG, own: true, value: hnum,
+      build: function (n, info, rnd, C) {
+        var p = parts(n), key = flat(2, 4, 26, C) + txt(34, 23, "= 100", 13, C, "start") + stick(4, 40, 8, 40, C) + txt(18, 56, "= 10", 13, C, "start") + dot(62, 70, 5, C) + txt(72, 75, "= 1", 13, C, "start");
+        var area = box(110, 2, 500, 84, C, true) + '<line x1="330" y1="8" x2="330" y2="80" style="stroke:' + C.mid + ';stroke-width:1.6;stroke-dasharray:4 4"/><line x1="480" y1="8" x2="480" y2="80" style="stroke:' + C.mid + ';stroke-width:1.6;stroke-dasharray:4 4"/>' +
+          txt(220, 20, "hundreds", 12, C) + txt(405, 20, "tens", 12, C) + txt(545, 20, "ones", 12, C);
+        return { ask: 'Build ' + B(n) + ' with hundred-squares, ten-sticks and dots.', say: "Build " + n + " with hundred-squares, ten-sticks and dots.",
+          work: '<div class="mp-art">' + svg(612, 88, key + area) + '</div>',
+          guide: n + " is " + pw(p.h, "hundred-square") + ", " + pw(p.t, "ten-stick") + " and " + pw(p.o, "dot") + " (a plain square for 100 and a line for 10 are fine). Then ask “show me what the " + p.h + " means”.",
+          size: "m", shows: [] };
+      } });
+    // 6 · What number?: the blocks are drawn; the child writes the number in the empty box
+    mpAddKind({ id: "hread", tag: "🔢 What number?", form: "show", strands: ST, stages: SG, own: true, value: hnum,
+      build: function (n, info, rnd, C) {
+        var p = parts(n), s = "", a = 38, per = Math.min(p.h, 5), x = 4;
+        for (var i = 0; i < p.h; i++) s += flat(4 + (i % 5) * (a + 4), 4 + Math.floor(i / 5) * (a + 4), a, C);
+        x += per * (a + 4) + 6;
+        for (var j = 0; j < p.t; j++) { s += stick(x, 4, 9, 76, C); x += 14; }
+        if (p.t) x += 6;
+        for (var k = 0; k < p.o; k++) s += dot(x + 7 + (k % 2) * 16, 12 + Math.floor(k / 2) * 16, 6, C);
+        if (p.o) x += 36;
+        s += txt(x + 18, 54, "=", 30, C) + box(x + 40, 12, 100, 66, C);
+        return { ask: "What number is this? Write it in the box.", say: "What number is this? Write it in the box.",
+          work: '<div class="mp-art">' + svg(x + 144, 88, s) + '</div>',
+          guide: "It is " + n + ": " + pw(p.h, "hundred") + ", " + pw(p.t, "ten") + " and " + pw(p.o, "one") + ". Did they count the squares by hundreds first, then the sticks by tens?",
+          size: "m", shows: [] };
+      } });
+    // 7 · In parts: 345 = ___ + ___ + ___ (hundreds, tens, ones)
+    mpAddKind({ id: "hexp", tag: "🔢 In parts", form: "explain", strands: ST, stages: SG, own: true, value: hnum,
+      build: function (n, info, rnd, C) {
+        var p = parts(n), s = txt(60, 38, n, 28, C) + txt(120, 38, "=", 26, C) + box(145, 3, 110, 48, C) + txt(275, 38, "+", 26, C) + box(295, 3, 110, 48, C) + txt(425, 38, "+", 26, C) + box(445, 3, 110, 48, C) +
+          txt(200, 68, "hundreds", 11, C) + txt(350, 68, "tens", 11, C) + txt(500, 68, "ones", 11, C);
+        return { ask: 'Write ' + B(n) + ' in parts: hundreds + tens + ones.', say: "Write " + n + " in parts: what its hundreds, its tens and its ones are worth.",
+          work: '<div class="mp-art">' + svg(560, 74, s) + '</div>',
+          guide: n + " = " + (p.h * 100) + " + " + (p.t * 10) + " + " + p.o + ". The " + p.h + " is worth " + (p.h * 100) + ", not " + p.h + (p.t ? "" : "; no tens, so a 0 holds the tens place") + ".",
+          size: "m", shows: [] };
+      } });
+    // 8 · Count by tens / hundreds: ten sticks (or ten squares) in a row, an empty box under each ("10 tens", "10 hundreds")
+    mpAddKind({ id: "hcount", tag: "🔢 Count them", form: "place", strands: ST, stages: SG, own: true,
+      value: function (c) { var s = nm(c); return String(c && c.family) !== "Hundreds" ? null : s === "10 tens" ? 10 : s === "10 hundreds" ? 100 : null; },
+      build: function (u, info, rnd, C) {
+        var s = "", all = [], word = u === 10 ? "tens" : "hundreds", what = u === 10 ? "ten-stick" : "hundred-square";
+        for (var i = 0; i < 10; i++) { all.push(u * (i + 1)); s += (u === 10 ? stick(3 + i * 60 + 22, 3, 10, 46, C) : flat(3 + i * 60 + 4, 3, 46, C)) + box(3 + i * 60, 54, 54, 32, C); }
+        return { ask: 'Count by ' + W(word) + '. Write each number as you go.', say: "Count by " + word + ". Write the number under each " + what + " as you go.",
+          work: '<div class="mp-art">' + svg(606, 90, s) + '</div>',
+          guide: all.map(function (v) { return v === 1000 ? "1,000" : v; }).join(", ") + ". So 10 " + word + " make " + (u === 10 ? "100" : "1,000") + ".",
+          size: "m", shows: [] };
+      } });
+  })();
+  // NB_MP_PV_END
   // NB_READPLAY_START — 📖 the weekly "Reading play" page (Pre-K / K): this week's letter teams and word families, from the kid's own
   // drill cards. Andrew's ask 2026-12-13 (the letters path past letter sounds: "combo letters that make sounds" in Logic of English's
   // order, and word families in Beyond the Page's order, "a separate one that could run at the same time or separately"). A kid with
@@ -5802,6 +6901,105 @@
     "  .as-clue { font-size:13px; font-weight:700; color:var(--ju-dark); border:1.5px solid var(--ju-light); border-radius:999px; padding:2px 9px; background:var(--ju-pale); }\n" +
     "  .as-line { flex:1 1 auto; min-height:34px; max-height:60px; border-bottom:2.5px solid var(--ju-dark); }\n";
   // NB_ANIMALSTUDY_END
+  // LIBREAD_START — 📖 🧩 the reading units reach paper in the 📚 1st–2nd grade notebook (Andrew 2026-12-22, "go on all" to the
+  // 12/21 readiness list, item 3: "Give letter teams, word families, blends and syllables their own notebook pages" — those units
+  // could be on and drilling and print nothing; his rule 2026-12-18: the notebook comes from the units that are on and follows
+  // the drill). A child in the 1st–2nd notebook with Letter Teams / Word Families / Blends / Syllables cards gets the Pre-K
+  // engine's own parts (NB_READPLAY rpWeek, NB_WORDWORK wwWeek: the cards being learned first, else the newest known) in the
+  // library look, two parts to a page, before End of week. Sight words are left out here: this notebook already prints them
+  // (word of the day, My Words). No such cards, or another band = null: every notebook byte for byte. Writes nothing.
+  // Test: test_libread.js. More: NOTES_notebook_hub_blocks.md § LIBREAD.
+  var LBR_PARTS = { t: ["Letter teams", "Reading Play", "Reading play"], f: ["Word families", "Reading Play", "Reading play"], b: ["Blends", "Word Work", "Word work"], s: ["Syllables", "Word Work", "Word work"] };
+  // the engine page's own parts ('  <div class="rp-sec…' each), cut out of the page it builds (so its trace row has already been fitted)
+  function lbrSecs(fn, o, w) {
+    var h = fn(o.wn, o.weekDates || "", w, { eyebrow: "", footer: "", emoji: "" }), a = '<div class="body rp-body">\n', i = h.indexOf(a), j = h.lastIndexOf('</div>\n<div class="footer">');
+    if (i < 0 || j < i) return [];
+    return h.slice(i + a.length, j).split(/\n(?=  <div class="rp-sec)/).map(function (s) { return s.replace(/\n$/, ""); }).filter(function (s) { return s.indexOf('  <div class="rp-sec') === 0; });
+  }
+  // this week's parts for a 1st–2nd notebook, or null: { parts:[{k, html}], teams, fams, blends, syl }
+  function lbReadWeek(ctx, band, o) {
+    if (band !== "1-2" || typeof rpWeek !== "function" || typeof wwWeek !== "function") return null;
+    var r = rpWeek(ctx), w = wwWeek(ctx), parts = [];
+    if (w) w = { blends: w.blends, syl: w.syl, sylKind: w.sylKind, sight: [] };
+    if (r) { var rs = lbrSecs(rpPage, o, r), rk = []; if (r.teams.length) rk.push("t"); if (r.families.length) rk.push("f"); if (rs.length === rk.length) rs.forEach(function (s, i) { parts.push({ k: rk[i], html: s }); }); }
+    if (w && (w.blends.length || w.syl.length)) { var ws = lbrSecs(wwPage, o, w), wk = []; if (w.blends.length) wk.push("b"); if (w.syl.length) wk.push("s"); if (ws.length === wk.length) ws.forEach(function (s, i) { parts.push({ k: wk[i], html: s }); }); }
+    if (!parts.length) return null;
+    return { parts: parts, teams: r ? r.teams : [], fams: r ? r.families : [], blends: w ? w.blends : [], syl: w ? w.syl : [] };
+  }
+  // the pages: two parts each, in the order letter teams, word families, blends, syllables → [{ html, name }]
+  function lbReadPages(o, rd) {
+    var T = lbT(), vars = "--ju-dark:" + T.GD + ";--ju-deep:" + T.GM + ";--ju-mid:" + T.GM + ";--ju-light:" + T.GL + ";--ju-pale:" + T.GP + ";--nt-trace:" + LB_MUTED + ";--ink:" + LB_INK + ";--muted:" + LB_MUTED + ";", out = [];
+    for (var i = 0; i < rd.parts.length; i += 2) {
+      var two = rd.parts.slice(i, i + 2), a = LBR_PARTS[two[0].k], b = LBR_PARTS[two[two.length - 1].k];
+      var title = a[1] === b[1] ? a[1] : "Reading and Word Work", name = a[2] === b[2] ? a[2] : "Reading and word work";
+      var body = '<div class="rp-body lbr-body" style="flex:1;min-height:0;display:flex;flex-direction:column;margin:0 -4px;padding-top:0;' + vars + '">\n' + two.map(function (p) { return p.html; }).join("\n") + '\n' + lbrUse(two.length === 1) + '</div>\n';
+      out.push({ name: name, html: lbPage(title + " — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), title, "Week " + o.wn, lbEsc(o.weekDates || ""), body, [lbEsc(o.name) + " · " + title, "Week " + o.wn]) });
+    }
+    return out;
+  }
+  // the parent guide's line: what is on the pages and where it comes from (the family's words are for the grown-up's eyes only)
+  function lbReadGuide(rd) {
+    var bits = [];
+    if (rd.teams.length) bits.push("letter teams " + rd.teams.map(function (x) { return RP_ESC(x.t); }).join(", "));
+    if (rd.fams.length) bits.push("word families " + rd.fams.map(function (x) { return "-" + RP_ESC(x.r) + " (" + x.onsets.map(function (on) { return RP_ESC(on + x.r); }).join(", ") + ")"; }).join(", "));
+    if (rd.blends.length) bits.push("blends " + rd.blends.map(function (x) { return RP_ESC(x.b) + " (" + x.words.map(RP_ESC).join(", ") + ")"; }).join(", "));
+    if (rd.syl.length) bits.push("syllable words " + rd.syl.map(RP_ESC).join(", "));
+    return ["📖", "Reading and word work — " + bits.join("; ") + ". From the drill cards your child is learning now, else the newest ones they know (the Units tab)."];
+  }
+  // the 1st–2nd step past the Pre-K page: the child uses one of the page's words in a sentence of their own (it takes the room left)
+  // (a part alone on its page keeps its own height and the child writes two sentences, with a bigger box to draw in)
+  function lbrUse(solo) {
+    return '  <div class="lbr-use' + (solo ? " lbr-solo" : "") + '"><div class="rp-h">✍️ ' + (solo ? "Pick two words from this page. Write a sentence with each, then draw one." : "Pick a word from this page. Write a sentence with it, then draw it.") +
+      '</div><div class="lbr-use-row"><div class="lbr-lines"></div><div class="lbr-draw"></div></div></div>\n';
+  }
+  var LBR_CSS = "  /* LIBREAD */\n  .lbr-body .nt-disp { font-family:'NoTears','DM Sans',sans-serif; font-weight:700; line-height:1; }\n" +
+    "  .lbr-body .nt-trace { font-family:'NoTears','DM Sans',sans-serif; line-height:1.35; white-space:nowrap; overflow:hidden; flex-shrink:0; font-feature-settings:\"liga\" 1,\"dlig\" 1,\"calt\" 1; margin-top:2px; }\n" +
+    "  .lbr-body .trace-line { border-bottom:2.5px solid var(--ju-light); height:62px; }\n  .lbr-body .ghost-name { font-size:44px; font-weight:800; letter-spacing:0.14em; color:#cbd5e1; }\n" +
+    "  .lbr-use { flex:1 1 150px; min-height:112px; max-height:300px; display:flex; flex-direction:column; gap:6px; background:#fff; border:2px solid var(--ju-light); border-radius:12px; padding:8px 14px 12px; overflow:hidden; }\n" +
+    "  .lbr-use-row { flex:1 1 auto; min-height:0; display:flex; gap:14px; }\n" +
+    "  .lbr-lines { flex:1 1 0; min-width:0; background:repeating-linear-gradient(to bottom, transparent 0, transparent 34px, var(--ju-dark) 34px, var(--ju-dark) 36px); }\n" +
+    "  .lbr-draw { flex:0 0 34%; border:2px dashed var(--ju-light); border-radius:10px; }\n" +
+    "  .lbr-body:has(.lbr-solo) .rp-sec, .lbr-body:has(.lbr-solo) .rp-teams, .lbr-body:has(.lbr-solo) .rp-houses { flex:0 0 auto; }\n" +
+    "  .lbr-body:has(.lbr-solo) .rp-walls { gap:6px; }\n  .lbr-body:has(.lbr-solo) .rp-write { flex:0 0 44px; }\n" +
+    "  .lbr-use.lbr-solo { max-height:none; }\n  .lbr-solo .lbr-use-row { flex-direction:column; }\n  .lbr-solo .lbr-lines { flex:0 0 182px; }\n  .lbr-solo .lbr-draw { flex:1 1 auto; }\n";
+  function lbReadCss() { return RP_CSS + WW_CSS + LBR_CSS; }
+  // LIBREAD_END
+  // SPELLIT_START — 📝 a weekly "Spell it" page in the 📚 1st–2nd grade notebook, from the Spelling drill cards (Andrew's go
+  // 2026-12-23, "go on all": the Word Families Path's spell-it side, index.html WFSPELL; his rule 2026-12-18: what is drilled
+  // comes from a unit that is on and reaches the notebook). The My Words page already carries the Spelling words, but only for
+  // a child who also has sight words; a child with Word Families alone drilled spelling and none of it reached paper. Now, when
+  // My Words does not print them, the words being learned (then the ones giving trouble), six at most, get a page: a grown-up
+  // says each word, the child writes it, covers it and writes it again, then uses one in a sentence. The child's page shows
+  // numbered blank lines only — never the words (the app never supplies what a child must spell); the words are on the parent
+  // guide line. No Spelling cards being learned or missed, another band, or My Words printing them = null: every notebook byte
+  // for byte. Writes nothing. Test: test_spell_it.js. More: NOTES_notebook_hub_blocks.md § SPELLIT.
+  function spItWeek(ctx, band, myWords) {
+    if (band !== "1-2" || (myWords && myWords.practice && myWords.practice.length)) return null;
+    var sp = luWordsFromMastery((ctx || {}).masteryItems, "spelling"); if (!sp) return null;
+    var learn = sp.list.filter(function (w) { return sp.status[w] === "introduction"; });
+    var missed = sp.list.filter(function (w) { return sp.flag[w]; }).sort(function (a, b) { return (sp.flagScore[b] || 0) - (sp.flagScore[a] || 0); });
+    var pick = [], seen = {};
+    learn.concat(missed).forEach(function (w) { var k = String(w).toLowerCase(); if (!seen[k] && pick.length < 6) { seen[k] = 1; pick.push(w); } });
+    return pick.length ? { words: pick, again: pick.filter(function (w) { return sp.status[w] !== "introduction"; }) } : null;
+  }
+  function spItPage(o, sw) {
+    var T = lbT(), line = '<span style="flex:1;border-bottom:2px solid ' + T.GM + ';height:34px;"></span>';
+    var rows = sw.words.map(function (w, i) {
+      return '<div style="flex:0 0 62px;display:flex;align-items:flex-end;gap:12px;padding-bottom:6px;">' +
+        '<span style="flex:0 0 30px;height:30px;border-radius:50%;background:' + T.GP + ';border:2px solid ' + T.GL + ';display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:' + T.GD + ';">' + (i + 1) + '</span>' +
+        line + '<span style="flex:0 0 auto;font-size:10px;font-weight:700;color:' + LB_MUTED + ';">cover it, then again</span>' + line + '</div>';
+    }).join("\n");
+    var body = lbCard('<div style="font-size:14px;font-weight:700;color:' + LB_INK + ';">👂 A grown-up says each word. Write it on the first line. Then cover it and write it again.</div>') + '\n' +
+      lbCard(lbLabel("My spelling words — listen, then write") + rows) + '\n' +
+      lbCard(lbLabel("Pick one of your words. Write a sentence with it, then draw it") + lbLines(3, 34) +
+        '<div style="flex:1;min-height:60px;margin-top:10px;border:2px dashed ' + T.GL + ';border-radius:10px;"></div>', true) + '\n';
+    return lbPage("Spell It — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Spell It", "Week " + o.wn, lbEsc(o.weekDates || ""), body, [lbEsc(o.name) + " · Spell It", "Week " + o.wn]);
+  }
+  function spItGuide(sw) {
+    return ["📝", "Spell it — say these words one at a time for your child to write (the page shows only blank lines): " + sw.words.map(lbEsc).join(", ") +
+      ". From the Spelling drill cards they are learning now" + (sw.again.length ? "; giving trouble: " + sw.again.map(lbEsc).join(", ") : "") + " (the Units tab)."];
+  }
+  // SPELLIT_END
 
   /* ============================================================================
    *  LINCOLN  (5th grade — snakes 🐍)
@@ -11533,6 +12731,190 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   function luPhonoTip(pg) { var e = LU_PHONO[pg]; return e ? e.tip : ""; }
   // LU_PHONO_END
 
+  // LU_TEAMPLAY_START — 🔤 the weekly "Letter Team Play" page: paper work that is NOT the drill, for the phonograms the book
+  // has taught (Andrew 2026-12-23: "are there pages that are different than the drills that help incorporate into the unit
+  // like we did on pre-K kindergarten?" … "make sure they are age skill appropriate … research where needed"). Her phonograms
+  // stay tied to Logic of English Foundations B in the book's order (index.html LOELINK): this page reads the same ctx.loe the
+  // phonogram of the day reads, so it never runs ahead of the book or the Phonogram Ladder. The daily card is say · trace ·
+  // read; this page asks her to USE the teams, with the paper jobs reading research names for this age (UFLI's decoding
+  // and encoding activities: word sort, word building, reading in sentences; Logic of English marks a multi-letter phonogram
+  // by underlining it):
+  //   • Team hunt — three short sentences (the newest team's + two review teams', taking turns week by week); she underlines
+  //     every letter team and writes how many. A team's sentence uses only that team and the ones the book taught before it.
+  //   • Sort the words — the newest team against its twin (oi · oy, ai · ay, ch · tch …) or the teams just before it: each
+  //     word is written under its team.
+  //   • Finish the word — a clue and a word with a gap; she picks the team from her own list at the top and writes it in.
+  //   • Yes or no? — three silly questions to read for meaning (a third set of teams, so the page reaches further back).
+  //   • My own sentence — she writes a sentence with a word of the newest team and draws it.
+  // The page never prints an answer: the found teams, the sort and the finished words are only on the grown-up's page.
+  // No LOE link (ctx.loe missing or empty) = no page, every notebook byte for byte as before.
+  var LTP_SENT = {
+    sh: "A fish can dash and splash in a pond.", th: "This moth sat on a thin shelf.", ck: "The duck sat on a thick rock with a sock.",
+    igh: "At night the bright light lit the ship.", ch: "Chad got fish and chips at lunch.", ee: "Three green frogs sleep in the deep shed.",
+    er: "Her sister fed the green fern.", wh: "Which path did the sheep pick when it left?", oi: "Join us and point to the coin in the soil.",
+    oy: "The boy got a toy ship with joy.", ai: "Rain fell on the snail and the wet trail.", ay: "I can stay and play in the hay.",
+    ng: "The king sang a long song to the boy.", ar: "A dark barn sits on the farm at night.", or: "The horn fell in the corn in the storm.",
+    tch: "Fetch the patch and catch the witch.", ou: "A loud shout rang out in the south.", ough: "I thought the dough felt tough.",
+    ea: "I eat bread and meat at the beach.", oa: "The goat sat in a boat on the road."
+  };
+  // [word, clue] — the gap is the team; the clue is what tells fork from fort. A clue word is in no sentence or question of the page
+  var LTP_CLUE = {
+    sh: [["shell", "A snail has one on its back."], ["brush", "You use it on your hair."]], th: [["math", "You add and subtract in it."], ["cloth", "You wipe up a spill with it."]],
+    ck: [["neck", "It holds up your head."], ["clock", "It tells the time."]], igh: [["high", "Not low."], ["right", "Not left."]],
+    ch: [["bench", "You sit on it at a park."], ["chick", "A baby hen."]], ee: [["bee", "It buzzes and makes honey."], ["feet", "You stand on them."]],
+    er: [["herd", "A big group of cows."], ["letter", "You mail it."]], wh: [["whisk", "A cook mixes eggs with it."], ["whisper", "To talk very softly."]],
+    oi: [["boil", "Very hot water does this."], ["foil", "Shiny wrap for food."]], oy: [["enjoy", "To like something a lot."], ["annoy", "To bug someone."]],
+    ai: [["tail", "A dog wags it."], ["paint", "You brush it on a wall."]], ay: [["day", "It comes after night."], ["clay", "You can shape it with your hands."]],
+    ng: [["ring", "It goes on a finger."], ["wing", "A bird has two."]], ar: [["star", "It shines at night."], ["arm", "Your hand is at the end of it."]],
+    or: [["fork", "You eat with it."], ["fort", "Kids make one from pillows."]], tch: [["itch", "It makes you want to scratch."], ["hatch", "A chick does this to get out of its egg."]],
+    ou: [["cloud", "It floats in the sky."], ["mouth", "You eat with it."]], ough: [["rough", "Not smooth."], ["bought", "Paid for at a store."]],
+    ea: [["leaf", "It grows on a tree."], ["team", "A group that plays a game together."]], oa: [["soap", "You wash with it."], ["toad", "It looks like a frog."]]
+  };
+  // [question, answer] — a team's question uses only that team and the ones the book taught before it
+  var LTP_YN = {
+    sh: ["Can a ship fit in a dish?", "no"], th: ["Is a bath wet?", "yes"], ck: ["Can a sock quack?", "no"], igh: ["Is the sun bright?", "yes"],
+    ch: ["Can a chin chop a log?", "no"], ee: ["Can a sheep sleep in a tree?", "no"], er: ["Can a fern run fast?", "no"], wh: ["Can a wheel spin?", "yes"],
+    oi: ["Can a coin spin?", "yes"], oy: ["Is a boy a toy?", "no"], ai: ["Can a snail mail a box?", "no"], ay: ["Can a tray play tag?", "no"],
+    ng: ["Can a king sing a song?", "yes"], ar: ["Can a car bark?", "no"], or: ["Can corn honk a horn?", "no"], tch: ["Can a patch fetch a stick?", "no"],
+    ou: ["Is a shout loud?", "yes"], ough: ["Can dough cough?", "no"], ea: ["Can a seal eat a fish?", "yes"], oa: ["Can a coat croak?", "no"]
+  };
+  var LTP_TWIN = { oy: "oi", oi: "oy", ay: "ai", ai: "ay", tch: "ch", ch: "sh", ck: "th", ee: "igh", ea: "ee", oa: "ou", or: "ar", ar: "er", ough: "ou" };
+  var LTP_KEYS = Object.keys(LTP_SENT).sort(function (a, b) { return b.length - a.length; });   // longest first: tch before ch, ough before ou
+  // the letter teams in a text, left to right: [{i, pg}] (i = where it starts)
+  function ltpTeams(text) {
+    var s = String(text || "").toLowerCase(), out = [];
+    for (var i = 0; i < s.length;) {
+      var hit = null;
+      for (var k = 0; k < LTP_KEYS.length; k++) if (s.substr(i, LTP_KEYS[k].length) === LTP_KEYS[k]) { hit = LTP_KEYS[k]; break; }
+      if (hit) { out.push({ i: i, pg: hit }); i += hit.length; } else i++;
+    }
+    return out;
+  }
+  // "At n[igh]t …" — the grown-up's copy of a sentence, each team in brackets
+  function ltpMarked(text) {
+    var t = String(text), out = "", at = 0;
+    ltpTeams(t).forEach(function (m) { out += t.slice(at, m.i) + "[" + t.substr(m.i, m.pg.length) + "]"; at = m.i + m.pg.length; });
+    return out + t.slice(at);
+  }
+  // Pure. loe = what the book has taught ([{pg, sounds, lesson}], any order); wn = the week number. null = nothing to plan from.
+  function ltpWeek(loe, wn) {
+    var taught = (Array.isArray(loe) ? loe : []).filter(function (p) { return p && LU_PHONO[p.pg] && LTP_SENT[p.pg]; })
+      .sort(function (a, b) { return ((a.lesson || 0) - (b.lesson || 0)) || (a.pg < b.pg ? -1 : a.pg > b.pg ? 1 : 0); }).map(function (p) { return p.pg; });   // one lesson, two teams (oi · oy): ABC order, as the book lists them
+    taught = taught.filter(function (pg, i) { return taught.indexOf(pg) === i; });
+    var n = taught.length; if (!n) return null;
+    var w = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, newest = taught[n - 1], older = taught.slice(0, n - 1), m = older.length;
+    // two review teams a week, taking turns: one of the four just before the newest (the freshest need the most practice), one from the whole list
+    var near = older.slice(-4), rev = [];
+    if (m) rev.push(near[w % near.length]);
+    for (var k = 0; k < m && rev.length < 2; k++) { var t = older[(w + k) % m]; if (rev.indexOf(t) < 0) rev.push(t); }
+    var hunt = [newest].concat(rev).map(function (pg) { return { pg: pg, text: LTP_SENT[pg], count: ltpTeams(LTP_SENT[pg]).length }; });
+    // finish the word: both of the newest team's, one from each review team
+    var r2 = lnRng(((w * 7919) >>> 0) + n * 31), fill = [];
+    var add = function (pg, j) { var c = LTP_CLUE[pg][j], i = c[0].indexOf(pg); fill.push({ pg: pg, word: c[0], clue: c[1], pre: c[0].slice(0, i), post: c[0].slice(i + pg.length) }); };
+    add(newest, 0); add(newest, 1); rev.forEach(function (pg) { add(pg, w % 2); });
+    lnRngShuffle(r2, fill); fill.forEach(function (f, i) { f.n = i + 1; });
+    // the sort: the newest, its twin when the book has taught it (else the team just before), and one review team more
+    var sortTeams = [newest];
+    if (m) { var tw = LTP_TWIN[newest]; sortTeams.push(older.indexOf(tw) >= 0 ? tw : older[m - 1]); }
+    for (var q = 0; q < rev.length && sortTeams.length < 3; q++) if (sortTeams.indexOf(rev[q]) < 0) sortTeams.push(rev[q]);
+    var sort = null;
+    if (sortTeams.length > 1) {
+      var r = lnRng(((w * 104729) >>> 0) + n), bank = [];
+      var cols = sortTeams.map(function (pg) {
+        var own = [LU_PHONO[pg].word].concat(LU_PHONO[pg].words).filter(function (x) {   // a word with only ONE of the sort's teams in it
+          return !fill.some(function (f) { return f.word === x; }) && ltpTeams(x).filter(function (t) { return sortTeams.indexOf(t.pg) >= 0; }).length === 1 && ltpTeams(x).some(function (t) { return t.pg === pg; });
+        });
+        own = lnRngShuffle(r, own.slice()).slice(0, 3);
+        own.forEach(function (x) { bank.push(x); });
+        return { pg: pg, words: own };
+      }).filter(function (c) { return c.words.length; });
+      if (cols.length > 1) sort = { cols: cols, bank: lnRngShuffle(r, bank) };
+    }
+    // yes or no: the newest team's question, then two teams the hunt did not use this week (when there are that many)
+    var ynT = [newest], rest = older.filter(function (pg) { return rev.indexOf(pg) < 0; });
+    for (var y = 0; y < rest.length && ynT.length < 3; y++) ynT.push(rest[(w * 3 + y) % rest.length]);
+    for (var z = 0; z < rev.length && ynT.length < 3; z++) ynT.push(rev[z]);
+    var yn = ynT.filter(function (pg, i) { return ynT.indexOf(pg) === i; }).map(function (pg) { return { pg: pg, q: LTP_YN[pg][0], ans: LTP_YN[pg][1] }; });
+    return { newest: newest, taught: taught, hunt: hunt, sort: sort, fill: fill, yn: yn };
+  }
+  var LTP_CSS = "\n  /* LU_TEAMPLAY — Letter Team Play */\n" +
+    "  .ltp-body { gap:8px; }\n" +
+    "  .ltp-mine { flex-shrink:0; display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:12px; font-weight:800; color:var(--lu-dark); }\n" +
+    "  .ltp-chip { font-size:15px; font-weight:800; color:var(--lu-dark); background:var(--white); border:1.5px solid var(--lu-light); border-radius:8px; padding:0 8px; }\n" +
+    "  .ltp-chip.new { background:var(--lu-pale); border-color:var(--lu-mid); }\n" +
+    "  .ltp-box { flex-shrink:0; background:var(--white); border:2px solid var(--lu-light); border-radius:12px; padding:7px 14px 9px; }\n" +
+    "  .ltp-box.own { flex:1 1 auto; min-height:96px; display:flex; flex-direction:column; }\n" +
+    "  .ltp-h { font-size:13.5px; font-weight:800; color:var(--lu-dark); margin-bottom:5px; }\n" +
+    "  .ltp-h span { font-weight:600; color:var(--ink); }\n" +
+    "  .ltp-sent { display:flex; align-items:flex-end; gap:10px; margin-top:7px; }\n" +
+    "  .ltp-text { flex:1 1 auto; font-family:'Nunito',sans-serif; font-size:21px; font-weight:700; color:var(--ink); letter-spacing:.03em; line-height:1.35; }\n" +
+    "  .ltp-count { flex-shrink:0; font-size:11px; font-weight:700; color:var(--muted); white-space:nowrap; }\n" +
+    "  .ltp-blank { display:inline-block; width:34px; height:22px; border-bottom:2px solid var(--ink); vertical-align:bottom; }\n" +
+    "  .ltp-bank { display:flex; flex-wrap:wrap; gap:5px 9px; margin-bottom:7px; }\n" +
+    "  .ltp-bw { font-family:'Nunito',sans-serif; font-size:17px; font-weight:700; color:var(--ink); border:1.5px dashed var(--lu-light); border-radius:999px; padding:0 11px; }\n" +
+    "  .ltp-cols { display:flex; gap:14px; }\n" +
+    "  .ltp-col { flex:1 1 0; min-width:0; }\n" +
+    "  .ltp-colh { text-align:center; font-size:20px; font-weight:800; color:var(--lu-dark); background:var(--lu-pale); border-radius:8px; }\n" +
+    "  .ltp-line { height:27px; border-bottom:2px solid var(--ink); }\n" +
+    "  .ltp-fills { display:flex; flex-wrap:wrap; justify-content:space-between; row-gap:8px; }\n" +
+    "  .ltp-fill { width:48.5%; display:flex; align-items:flex-end; gap:7px; }\n" +
+    "  .ltp-num { font-size:12px; font-weight:800; color:var(--lu-mid); min-width:16px; }\n" +
+    "  .ltp-clue { flex:1 1 auto; font-size:12.5px; font-weight:600; color:var(--ink); line-height:1.25; }\n" +
+    "  .ltp-gapw { flex-shrink:0; font-family:'Nunito',sans-serif; font-size:22px; font-weight:800; color:var(--ink); letter-spacing:.05em; white-space:nowrap; }\n" +
+    "  .ltp-gap { display:inline-block; height:24px; border-bottom:2.5px solid var(--lu-mid); vertical-align:bottom; margin:0 2px; }\n" +
+    "  .ltp-yn { display:flex; align-items:center; gap:10px; margin-top:6px; }\n" +
+    "  .ltp-pick { flex-shrink:0; font-size:14px; font-weight:700; color:var(--ink); border:1.5px dashed var(--lu-light); border-radius:999px; padding:1px 13px; }\n" +
+    "  .ltp-ownrow { flex:1 1 auto; min-height:0; display:flex; gap:12px; }\n" +
+    "  .ltp-lines { flex:1 1 auto; display:flex; flex-direction:column; justify-content:space-around; }\n" +
+    "  .ltp-lines div { border-bottom:2px solid var(--ink); height:30px; }\n" +
+    "  .ltp-draw { flex:0 0 34%; border:2px dashed var(--lu-light); border-radius:10px; }\n";
+  function ltpLuPage(wn, weekDates, w) {
+    var chips = w.taught.map(function (pg) { return '<span class="ltp-chip' + (pg === w.newest ? ' new' : '') + '">' + pg + '</span>'; }).join("");
+    var h = '<div class="page-label">Letter Team Play — Week ' + wn + '</div>\n<div class="page">\n' +
+      luStdHeader("Reading · from my Logic of English phonograms", "Letter Team Play", "hunt · sort · build · write", "Week " + wn, weekDates, "🔤 Teams!") +
+      '\n<div class="body ltp-body">\n' +
+      '  <div class="ltp-mine">My letter teams:' + chips + '</div>\n' +
+      '  <div class="ltp-box ltp-hunt"><div class="ltp-h">🔍 Team hunt <span>— Read each sentence. Underline every letter team. Write how many you found.</span></div>\n' +
+      w.hunt.map(function (s) { return '    <div class="ltp-sent"><span class="ltp-text">' + s.text + '</span><span class="ltp-count">I found <span class="ltp-blank"></span></span></div>'; }).join("\n") + '\n  </div>\n';
+    if (w.sort) {
+      h += '  <div class="ltp-box ltp-sort"><div class="ltp-h">🗂️ Sort the words <span>— Read each word. Write it under its letter team.</span></div>\n' +
+        '    <div class="ltp-bank">' + w.sort.bank.map(function (x) { return '<span class="ltp-bw">' + x + '</span>'; }).join("") + '</div>\n' +
+        '    <div class="ltp-cols">' + w.sort.cols.map(function (c) {
+          return '<div class="ltp-col"><div class="ltp-colh">' + c.pg + '</div>' + c.words.map(function () { return '<div class="ltp-line"></div>'; }).join("") + '</div>';
+        }).join("") + '</div>\n  </div>\n';
+    }
+    h += '  <div class="ltp-box ltp-build"><div class="ltp-h">🧩 Finish the word <span>— Read the clue. Write the letter team that finishes the word.</span></div>\n    <div class="ltp-fills">\n' +
+      w.fill.map(function (f) {
+        return '      <div class="ltp-fill"><span class="ltp-num">' + f.n + '.</span><span class="ltp-clue">' + f.clue + '</span><span class="ltp-gapw">' + f.pre +
+          '<span class="ltp-gap" style="width:' + (22 + f.pg.length * 12) + 'px;"></span>' + f.post + '</span></div>';
+      }).join("\n") + '\n    </div>\n  </div>\n' +
+      '  <div class="ltp-box ltp-yesno"><div class="ltp-h">🤔 Yes or no? <span>— Read the question. Circle yes or no.</span></div>\n' +
+      w.yn.map(function (q) { return '    <div class="ltp-yn"><span class="ltp-text">' + q.q + '</span><span class="ltp-pick">yes</span><span class="ltp-pick">no</span></div>'; }).join("\n") + '\n  </div>\n' +
+      '  <div class="ltp-box own"><div class="ltp-h">✍️ My own sentence <span>— Think of a word with <strong>' + w.newest + '</strong>. Write a sentence with it, then draw it.</span></div>\n' +
+      '    <div class="ltp-ownrow"><div class="ltp-lines"><div></div><div></div><div></div></div><div class="ltp-draw"></div></div>\n  </div>\n';
+    return h + '</div>\n' + luFooter("Letter Team Play", "Week " + wn) + '\n</div>';
+  }
+  var LTP_HOW = "This page uses only the letter teams (phonograms) the Logic of English book has taught so far, so it grows as the book does. It is practice in using the teams, not a test: " +
+    "your child reads each sentence aloud and underlines the teams, sorts the words by team, reads each clue (read it aloud if asked) to finish the word, and reads each silly question to circle yes or no. " +
+    "If one is off, say the team’s sound together and let your child find it again, rather than giving the answer. Off the page: write a few teams on paper spots on the floor and have your child hop to each one and say its sounds.";
+  function ltpLuCompanion(wn, weekDates, w) {
+    var row = function (a, b) { return '<div style="display:flex;gap:10px;font-size:12px;line-height:1.55;color:var(--ink);"><span style="flex:0 0 150px;font-weight:800;">' + a + '</span><span>' + b + '</span></div>'; };
+    var rows = w.hunt.map(function (s, i) { return row("Team hunt " + (i + 1) + " · " + s.count + " teams", ltpMarked(s.text)); });
+    if (w.sort) w.sort.cols.forEach(function (c) { rows.push(row("Sort · " + c.pg, c.words.join(" · "))); });
+    w.fill.forEach(function (f) { rows.push(row("Finish the word " + f.n, f.word + " (" + f.pg + ")")); });
+    w.yn.forEach(function (q, i) { rows.push(row("Yes or no " + (i + 1), q.q + " " + q.ans)); });
+    rows.push(row("My own sentence", "Any sentence with a word that has " + w.newest + " in it. Spelling of the other words does not count here."));
+    return '<div class="page-label">Teaching Companion — Letter Team Play · answers</div>\n<div class="page">\n' +
+      '<div class="header companion-header">\n  <div>\n    <div class="header-eyebrow">Teaching Companion · Reading</div>\n' +
+      '    <div class="header-name">Letter Team Play <span class="parent-badge">answers · not for the child</span></div>\n' +
+      '    <div class="header-sub">newest team: ' + w.newest + '</div>\n  </div>\n' +
+      '  <div class="header-right">\n    <div class="header-week">Week ' + wn + '</div>\n    <div class="header-date">' + weekDates + '</div>\n  </div>\n</div>\n<div class="accent-bar"></div>\n' +
+      '<div class="body" style="gap:8px;">\n  <div class="teach-banner" style="flex-shrink:0;">' + LTP_HOW + '</div>\n' +
+      '  <div class="key-section" style="flex-shrink:0;">\n    <div class="key-head">Letter Team Play</div>\n    <div class="key-body">' + rows.join("\n") + '</div>\n  </div>\n' +
+      '</div>\n' + luFooter("Teaching Companion · Not for the child", "Week " + wn + " · " + weekDates) + '\n</div>';
+  }
+  // LU_TEAMPLAY_END
+
   // LU_WORDS_START — 🔤 Sight Word of the Day + a "My Words" page, from Lucy's own decks (her ask 2026-11-10: "keep her
   // activity pages but really feel her notebook is lacking a bit"; her go-ahead to build 2026-11-21 — slice 1 of
   // PLAN_notebook_lucy_2026-11-10.md, every §6 default). Her Sight Words deck is drilled in the app and never reached paper.
@@ -12325,12 +13707,19 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     });
     parts.push(nbTag(ctx, luPageEndOfWeek(wn, weekDates, blends, subtraction, days, tasks, math), "last", "End of week"));   // LU_MATH
     luMyWordsPages(ctx, words, wn).forEach(function (p) { parts.push(nbTagXp(ctx, p, "myWords", "My Words")); });   // LU_WORDS: after End of Week, so the day/back pairs don't move
+    var wpk = luMyWordsPages(ctx, words, wn).length ? wpWeek(words, wn) : null; if (wpk) parts.push(nbTagXp(ctx, wpLuPage(wn, weekDates, wpk), "myWords", "Word play"));   // WORDPLAY: right after My Words, in the weeks My Words prints (else nothing)
     // NBLADREAD3: a write-first day's page (pg.wf — only NBLADREAD3 sets it) goes through lr3Push: its choices on the back, a Notes pad first if needed
     if (lread) lread.pages.forEach(function (pg) { if (pg.wf) lr3Push(ctx, parts, { pages: [pg], look: lread.look }, pg.day); else parts.push(nbTag(ctx, lrPage(wn, pg.day, dates[pg.day] || "", pg.x), pg.day, "Read and answer")); });   // NBLADREAD: after End of Week + My Words, so every pair stays put
     if (lnum) parts.push(nbTag(ctx, nbSayTag(ctx, lntLuPage(wn, weekDates, lnum), lnum), "week", "Number thinking"));   // NBLADNUM: after Read and answer, before the paper dolls · 🔊 NBLADTAB_SAY: the tablet copy's spoken words
     var clkw = clkWeek(ctx, wn); if (clkw) parts.push(nbTag(ctx, clkLuPage(wn, weekDates, clkw), "week", "Telling time"));   // NB_CLOCKPATH: after Number thinking, before the paper dolls (Clock time cards, else nothing)
     var mcoin = mnWeek(ctx, days, dates, weekDates, "lucy", wn);   // NB_MONEYPATH: the weekly Date in coins page (Coins / Money cards), else null → nothing new
     if (mcoin) parts.push(nbTag(ctx, mnLuPage(wn, weekDates, mcoin), "week", "Date in coins"));   // NB_MONEYPATH: after Number thinking, before the paper dolls
+    var adsw = adsWeek(ctx, wn); if (adsw) parts.push(nbTag(ctx, adsLuPage(wn, weekDates, adsw), "week", "Adding and subtracting"));   // NB_ADDSUB: before the paper dolls (Add and Subtract / Word Problems cards, else nothing)
+    var meaw = meaWeek(ctx, wn); if (meaw) parts.push(nbTag(ctx, meaLuPage(wn, weekDates, meaw), "week", "Measure and graphs"));   // NB_MEASUREPATH: after Date in coins, before the paper dolls (Measuring / Graphs cards, else nothing)
+    var lafw = lafWeek(ctx, wn); if (lafw) parts.push(nbTag(ctx, lafLuPage(wn, weekDates, lafw), "week", "Sentences and Words"));   // NB_LAFIRST: after Date in coins, before the paper dolls (Sentences and Words cards, else nothing)
+    var swk = swWeek(ctx, wn, lread); if (swk) parts.push(nbTag(ctx, swLuPage(wn, weekDates, swk), "week", "Story words"));   // NB_STORYWORDS: the weekly Story words page (Story Words cards), else null → nothing new; before the paper dolls
+    var ltpw = ltpWeek(ctx.loe, wn); if (ltpw) parts.push(nbTag(ctx, ltpLuPage(wn, weekDates, ltpw), "week", "Letter team play"));   // LU_TEAMPLAY: the weekly Letter Team Play page (the book's phonograms), else null → nothing new; before the paper dolls
+    var vcw = vcWeek(ctx, wn); if (vcw) parts.push(nbTag(ctx, vcLuPage(wn, weekDates, vcw), "week", "Word meanings"));   // NB_VOCABPAGE: the weekly Word meanings page (Vocabulary cards), else null → nothing new; before the paper dolls
 
     // Paper dolls — doll figure (always) + this week's outfit, each on its OWN sheet with a blank
     // back so Lucy can cut them out without losing anything on the reverse. Goes last in the book.
@@ -12342,6 +13731,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     }
 
     var luCss = (phono ? LU_PHONO_CSS : "") + (words ? LU_WORDS_CSS : "") + (math ? LU_MATH_CSS : "");   // LU_WORDS · LU_MATH
+    if (ltpw) luCss += LTP_CSS;   // LU_TEAMPLAY
     if (lread) luCss += LR_CSS;   // NBLADREAD
     if (lr3AnyWf(lread)) luCss += lr3Css("lu");   // NBLADREAD3: the writing lines + the back page
     if (lnum) luCss += LNT_CSS_LU;   // NBLADNUM
@@ -12350,6 +13740,11 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (lread) companion += "\n" + lrCompanion(wn, weekDates, lread);   // NBLADREAD: the answers + why lines, on a Companion page of their own
     if (lnum) companion += "\n" + lntLuCompanion(wn, weekDates, lnum);   // NBLADNUM: the answers + rules, on a Companion page of their own
     if (mcoin) companion += "\n" + mnLuCompanion(wn, weekDates, mcoin);   // NB_MONEYPATH: one right way for each day, on a Companion page of its own
+    if (adsw) companion += "\n" + adsLuCompanion(wn, weekDates, adsw);   // NB_ADDSUB: the week's answers, on a Companion page of their own
+    if (swk) companion += "\n" + swLuCompanion(wn, weekDates, swk);   // NB_STORYWORDS: one good answer for each, on a Companion page of its own
+    if (vcw) companion += "\n" + vcLuCompanion(wn, weekDates, vcw);   // NB_VOCABPAGE: what a right one looks like, on a Companion page of its own
+    if (wpk) companion += "\n" + wpLuCompanion(wn, weekDates, wpk);   // WORDPLAY: what a right page looks like, on a Companion page of its own
+    if (ltpw) companion += "\n" + ltpLuCompanion(wn, weekDates, ltpw);   // LU_TEAMPLAY: the found teams, the sort and the finished words, on a Companion page of their own
     if (words && words.followNotes && words.followNotes.length) companion = fdGuideNote(companion, words.followNotes);   // NB_FOLLOWDRILL: the Companion's plain line
     var parent = luShell(companion, "Lucy's Parent Companion — Week " + wn, luCss);
     var out = { student: student, parent: parent };
@@ -13059,11 +14454,21 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (read) guide.push(["📖", "Read and answer — " + read.pages.map(function (pg) { return cap(pg.day); }).join(", ") + " (" + lrEsc(read.pages[0].x.label) + "), answers at the back (the Ladders card)."]);
     if (num) { parts.push(nbTag(ctx, nbSayTag(ctx, slNumPage(wn, weekDates, num), num), "week", "Number thinking")); guide.push(["🔢", "Number thinking — " + num.items.length + " question" + (num.items.length === 1 ? "" : "s") + " (" + ladEsc(num.items[0].label) + "), answers at the back (the Ladders card)."]); }
     var mw = lbMyWordsPages(ctx, words, wn); mw.forEach(function (p) { parts.push(nbTagXp(ctx, p, "myWords", "My Words")); });
+    var wpk = (mw.length && band === "1-2") ? wpWeek(words, wn) : null; if (wpk) { parts.push(nbTagXp(ctx, wpLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, wpk), "myWords", "Word play")); guide.push(["🔤", "Word play — the week’s sight and spelling words used four ways (word hunt, look closely, " + (wpk.sort && wpk.sort.kind === "abc" ? "ABC order" : "sort by ending") + ", a sentence); what to look for is at the back."]); }   // WORDPLAY: right after My Words (1st–2nd), else nothing
     if (words) guide.push(["🔤", "Sight words, one a day: " + words.days.map(function (d) { return lbEsc(d.word) + (d.review ? " 🔁" : ""); }).join(", ") + (words.src === "dolch" ? " (a starter word list — add a Sight Words deck in Mastery and its words take over)" : " (from the Sight Words drill cards; 🔁 = giving trouble)") + (mw.length ? "; My Words page" + (words.practice.length ? " with Spelling words " + lbEsc(words.practice.join(", ")) : "") : "") + "."]);
     if (mpl) { parts.push(nbTagXp(ctx, lbMpPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, mpl, ctx), "mathPlay", "Math play")); guide.push(lbMpGuide(mpl)); }   // 🎲 NBLIB_MP
     var clkw = clkWeek(ctx, wn); if (clkw) { parts.push(nbTag(ctx, clkLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, clkw), "week", "Telling time")); guide.push(clkLbGuide(clkw)); }   // NB_CLOCKPATH: before End of week (Clock time cards, else nothing)
+    var lbrd = (typeof lbReadWeek === "function") ? lbReadWeek(ctx, band, { wn: wn, weekDates: weekDates }) : null;   // LIBREAD: this week's letter teams / word families / blends / syllables (1st–2nd), else null → nothing new
+    if (lbrd) { lbReadPages({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lbrd).forEach(function (p) { parts.push(nbTag(ctx, p.html, "week", p.name)); }); guide.push(lbReadGuide(lbrd)); }   // LIBREAD: after Telling time, before End of week
+    var spit = (typeof spItWeek === "function") ? spItWeek(ctx, band, mw.length ? words : null) : null;   // SPELLIT: the Spelling cards being learned, when My Words does not print them (1st–2nd), else null → nothing new
+    if (spit) { parts.push(nbTag(ctx, spItPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, spit), "week", "Spell it")); guide.push(spItGuide(spit)); }   // SPELLIT: after the reading pages, before End of week
     var mcoin = mnWeek(ctx, days, dates, weekDates, kid, wn);   // NB_MONEYPATH: the weekly Date in coins page (Coins / Money cards), else null → nothing new
     if (mcoin) { parts.push(nbTag(ctx, mnLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, mcoin), "week", "Date in coins")); guide.push(["🪙", "The date in coins — from the 🪙 Money Path drill cards, one right way for each day at the back."]); }   // NB_MONEYPATH
+    var adsw = adsWeek(ctx, wn); if (adsw) { parts.push(nbTag(ctx, adsLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, adsw), "week", "Adding and subtracting")); guide.push(adsLbGuide(adsw)); }   // NB_ADDSUB: before End of week (Add and Subtract / Word Problems cards, else nothing)
+    var meaw = meaWeek(ctx, wn); if (meaw) { parts.push(nbTag(ctx, meaLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, meaw), "week", "Measure and graphs")); guide.push(meaLbGuide(meaw)); }   // NB_MEASUREPATH: before End of week (Measuring / Graphs cards, else nothing)
+    var lafw = lafWeek(ctx, wn); if (lafw) { parts.push(nbTag(ctx, lafLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lafw), "week", "Sentences and Words")); guide.push(lafLbGuide(lafw)); }   // NB_LAFIRST: before End of week (Sentences and Words cards, else nothing)
+    var swk = swWeek(ctx, wn, read); if (swk) { parts.push(nbTag(ctx, swLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, swk), "week", "Story words")); guide.push(["📖", "Story words — from the 📖 Story Words Path drill cards (Units ▸ Story Words Path), one good answer for each at the back."]); }   // NB_STORYWORDS: before End of week (Story Words cards, else nothing)
+    var vcw = (band === "1-2") ? vcWeek(ctx, wn) : null; if (vcw) { parts.push(nbTag(ctx, vcLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, vcw), "week", "Word meanings")); guide.push(["📚", "Word meanings — this week’s Vocabulary drill words used a new way (match, choose, write, draw, act): " + vcw.words.map(function (x) { return lbEsc(x.w); }).join(", ") + ". What a right one looks like is at the back."]); }   // NB_VOCABPAGE: 1st–2nd grade, before End of week (Vocabulary cards, else nothing)
     parts.push(nbTag(ctx, lbEndPage({ band: wb, name: name, grade: grade, wn: wn, weekDates: weekDates, days: days, byDay: byDay }), "last", "End of week"));   // NBLIBWK
     guide.push(["🏁", "End of week — looking back."]);
     if (wb !== band) guide.push(["📏", "Levels: " + sbLevels(ctx, band).map(function (r) { return r.emoji + " " + lbEsc(r.label) + " " + lbEsc(r.word) + (r.from === "mom" ? " (your pick)" : ""); }).join(" · ") + " (Notebook tab ▸ Levels by subject)."]);   // 📏 NBSUBLV
@@ -13074,7 +14479,11 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (mpl) parent.push(lbMpAnswers({ wn: wn, weekDates: weekDates }, mpl));   // 🎲 NBLIB_MP: what a right one looks like
     var bbAns = (typeof lbBbAnswers === "function") ? lbBbAnswers({ band: band, days: days, wn: wn, weekDates: weekDates, xp: xp }) : null; if (bbAns) parent.push(bbAns);   // 🧠 NBLIB_BB: the Brain Breaks' answers
     if (mcoin) parent.push(mnLbAnswers({ wn: wn, weekDates: weekDates }, mcoin));   // NB_MONEYPATH: one right way for each day
+    if (swk) parent.push(swLbAnswers({ wn: wn, weekDates: weekDates }, swk));   // NB_STORYWORDS: one good answer for each
+    if (vcw) parent.push(vcLbAnswers({ wn: wn, weekDates: weekDates }, vcw));   // NB_VOCABPAGE: what a right one looks like
+    if (wpk) parent.push(wpLbAnswers({ wn: wn, weekDates: weekDates }, wpk));   // WORDPLAY: what a right page looks like
     var css = "  /* NBLIB */\n  .sl-b, .lb-b { --ink:" + SL_INK + "; --muted:" + SL_MUTED + "; }\n" + (num ? SL_LNT_CSS : "") + (young ? LB_CSS_YOUNG + fontFacesCss() + "\n" : "") + (mpl ? MP_CSS : "");   // NBLIB_MP: the engine's own classes
+    if (lbrd) css += (young ? "" : fontFacesCss() + "\n") + lbReadCss();   // LIBREAD: the engine's own classes
     var out = { student: lr3AddCss(lnFullHtml(lbEsc(name) + "'s Notebook — Week " + wn, parts.join("\n\n\n")), css),
       parent: lr3AddCss(lnFullHtml(lbEsc(name) + "'s Parent Guide — Week " + wn, parent.join("\n\n\n")), css) };
     if (read) lr3Finish(out, read, weekDates);   // its CSS, the answer page, the place to save
@@ -13808,7 +15217,8 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     try {   // the notebook's two fonts are really drawn (a missing one falls back to another width)
       var s = doc.createElement("span"); s.textContent = "mmmmllliii Wg 0123"; s.style.cssText = "position:absolute;left:-9999px;top:0;font-size:60px;white-space:nowrap;visibility:hidden"; doc.body.appendChild(s);
       var wd = function (f) { s.style.fontFamily = f; return s.getBoundingClientRect().width; }, mono = wd("monospace");
-      var have = wd("'NoTears',monospace") !== mono && wd("'Nunito',monospace") !== mono; s.parentNode.removeChild(s);
+      var need = String((doc.documentElement && doc.documentElement.getAttribute("data-nb-fonts")) || "NoTears,Nunito").split(",");   // LIBPAGEFIT: a notebook may name its own fonts; none named = the Pre-K / K pair
+      var have = need.every(function (f) { return wd("'" + f + "',monospace") !== mono; }); s.parentNode.removeChild(s);
       if (!have) return res;
     } catch (e) { return res; }
     res.ok = true;
@@ -13884,6 +15294,121 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     });
   }
   // NB_AUTOFIT_END
+  // LIBPAGEFIT_START — 📐 the 📚 library notebooks' pages stay on the paper (Andrew 2026-12-23: "go on all", to the readiness list's
+  // item 2: "Fix the squashed box on the daily page, and add shrink-to-fit like Pre-K/K has"; the 1st–2nd readiness check of
+  // 2026-12-21 measured 8,136 pages: on a day with a picture puzzle and the sight word, the "Something I learned today" box was
+  // squeezed to about 18 px and its lines and "Draw it here" box spilled out behind the closing card — about 4 days a year for
+  // a child on the Sight Words Path). Two parts, both only for a 📚 library notebook:
+  //  • the box keeps itself whole: it never gets smaller than its title and one writing line, nothing of it is drawn outside
+  //    it, and when the room left is too small for a drawing, the "Draw it here" box is left out instead of squashed.
+  //  • the net under it: a library notebook carries the same shrink-to-fit rule as the Pre-K / K ones (the block above — a page
+  //    with something cut has its middle made smaller 2% at a time, never under 90%), measured with the library's own fonts.
+  //    Added in a browser only, so the builder's text off a browser has no script. 👁 Look / 🖨 Print fit as they open; 📄 PDF,
+  //    Print days and 📱 Send go through the app's same step as for Pre-K / K (index.html NBFITWARN, unchanged).
+  // A page with room to spare prints as before, apart from the box's own style. Writes nothing. Test: test_nb_libfit.js.
+  var lbfDoc = null;
+  if (typeof lbLearned === "function" && typeof lbClose === "function") {   // (a test that cuts the page library out keeps this block inert)
+    var LBF_FONTS = "DM Sans,Fraunces";   // the library look's two fonts (lnFullHtml): the rule measures nothing until both are drawn
+    var lbfLearned0 = lbLearned;
+    lbLearned = function (L) {
+      var h = lbfLearned0(L), min = 18 + Math.round(L.text * 1.4) + L.line;   // the card's own padding and border, its title, one line
+      var a = '<div style="flex:1;min-height:0;';
+      if (h.indexOf(a) !== 0) return h;   // not the box this block knows: left as it is
+      h = '<div class="lbf-learn" style="flex:1;min-height:' + min + 'px;overflow:hidden;container:lbf / size;' + h.slice(a.length);
+      if (L.draw) {
+        var d = '<div style="flex:1;min-height:90px;';
+        if (h.indexOf(d) >= 0) h = h.replace(d, '<div class="lbf-draw" style="flex:1;min-height:0;overflow:hidden;') .replace(/<\/div>$/, '<style>@container lbf (max-height:' + (min + L.line + 60) + 'px){.lbf-draw{display:none!important}}</style></div>');
+      } else h = h.replace('<div style="flex:1;min-height:' + (L.learn * L.line) + 'px;', '<div style="flex:1;min-height:0;');
+      return h;
+    };
+    // the day's closing box is the last thing on a daily page, so it is the first thing to run off: it carries a name the rule's
+    // box check knows, and a page whose closing box is cut at its bottom edge is shrunk too (not only one whose words are cut)
+    var lbfMark = function (h) { var a = '<div style="'; return (typeof h === "string" && h.indexOf(a) === 0) ? '<div class="lbf-card" style="' + h.slice(a.length) : h; };
+    var lbfClose0 = lbClose;
+    lbClose = function (L) { return lbfMark(lbfClose0(L)); };
+    if (typeof dyCloseShort === "function") { var lbfShort0 = dyCloseShort; dyCloseShort = function (L) { return lbfMark(lbfShort0(L)); }; }
+    // the finished library notebook, in a browser: it names its fonts and carries the shrink-to-fit rule
+    lbfDoc = function (out) {
+      if (typeof document === "undefined" || !out || typeof out.student !== "string" || typeof nbafDoc !== "function") return out;
+      var h = out.student, i = h.indexOf("<html");
+      if (i < 0 || h.indexOf(' data-nb-fonts="') >= 0) return out;
+      return Object.assign({}, out, { student: nbafDoc(h.slice(0, i + 5) + ' data-nb-fonts="' + LBF_FONTS + '"' + h.slice(i + 5)) });
+    };
+  }
+  // LIBPAGEFIT_END
+  // LIBUNITRULE_START — 🌱 the 📚 1st–2nd grade notebook's calendar pages, All About Me and the daily Number thinking question
+  // follow the units that are on (Andrew 2026-12-23: "go on all", to the 1st–2nd readiness list's "Make the calendar, All About Me
+  // and daily practice pages follow the units that are on"; his rule 2026-12-18: "Everything that he's learning in his notebook
+  // should be tied to a unit, and the unit should be on … everything should be intertwined"). The readiness check (2026-12-21)
+  // found that with NO unit on, the one-tap notebook still printed Months of the Year, This Month, All About Me and a Number
+  // thinking question a day at the grade's level. Now, for the 1st–2nd band only:
+  //  • 🗒️ This Month prints for a child on the 📅 Calendar Path (ctx.calendarPath, any stage);
+  //  • 📅 Months of the Year prints from the path's stage 3, "Months of the year" (the same line the Pre-K / K looks use);
+  //  • 🙋 All About Me prints while the 🙋 About Me path is on, and shows only what the path has reached: the first name at step 1,
+  //    the whole name from step 2, the phone numbers from step 3, the street from step 4, the whole address from step 5;
+  //  • 🔢 the daily Number thinking question prints for a child on the 🧮 Math Fluency Path (the app already sets its level from
+  //    the path's stage: lvFrom "stage"), or at a level Mom picked by hand on the Ladders card (lvFrom "saved"). A level that is
+  //    only the grade's guess (lvFrom "grade", what the one tap sets) waits for the path.
+  // Mom's own switch wins: a page she has set herself under Extra pages (on saved as true: any tap on its switch or its days)
+  // prints whole, as before. The parent guide names each page that is waiting and what starts it. Left alone on purpose: the
+  // Thinking puzzles and Read and answer (no unit teaches them yet), Brain Breaks, the Creative page, a ⏱ Short practice notebook
+  // (its one page a day IS the ladders), and every other notebook and band (they print byte for byte as before,
+  // test_lib_unit_rule.js). Nothing here writes anything.
+  var LUR_CUR = null, lurBuild = null;   // the week being built: { am: the About Me step to trim to | 0, lines: [the guide's lines] }
+  if (typeof lbGuidePage === "function" && typeof lbAboutMeYoungPage === "function") {   // (a test that cuts the page library out keeps this block inert)
+    var LUR_BAND = "1-2", LUR_MONTHS_STAGE = 3;
+    var lurPicked = function (ctx, key) { var c = ((ctx && ctx.extraPages) || {})[key]; return !!(c && c.on === true); };
+    // the context for the build, and what waits: null = nothing changes for this child this week
+    var lurPlan = function (kid, ctx) {
+      if (typeof shOn === "function" && shOn(ctx)) return null;   // ⏱ Short practice: a school child's one page a day is the ladders themselves, left as it is
+      var S = (typeof calStage === "function") ? calStage(ctx) : null, cal = S ? S.stage : 0;
+      var A = (typeof amState === "function") ? amState(kid, ctx) : null, am = A ? A.step : 0;
+      var xp = Object.assign({}, ctx.extraPages), wait = [], held = false;
+      var hold = function (key, words) { if (!xpOn(ctx, key) || lurPicked(ctx, key)) return; xp[key] = Object.assign({}, xp[key], { on: false }); wait.push(words); held = true; };
+      if (!cal) hold("thisMonth", "🗒️ This Month (starts with the 📅 Calendar Path)");
+      if (cal < LUR_MONTHS_STAGE) hold("months", "📅 Months of the Year (starts at stage " + LUR_MONTHS_STAGE + " of the 📅 Calendar Path)");
+      if (!am) hold("allAboutMe", "🙋 All About Me (starts with the 🙋 About Me path, on the Notebook tab)");
+      var c2 = held ? Object.assign({}, ctx, { extraPages: xp }) : ctx;
+      var num = ctx.ladders && ctx.ladders.number;
+      if (num && num.on === true && num.lvFrom === "grade") {
+        c2 = Object.assign({}, c2, { ladders: Object.assign({}, ctx.ladders, { number: Object.assign({}, num, { on: false }) }) });
+        wait.push("🔢 the daily Number thinking question (starts with the 🧮 Math Fluency Path, or pick its level yourself on the Ladders card)");
+      }
+      var trim = (am && am < 5 && xpOn(ctx, "allAboutMe") && !lurPicked(ctx, "allAboutMe")) ? am : 0, lines = [];
+      if (wait.length) lines.push(["🌱", "Waiting for a unit: " + wait.join("; ") + ". Start the unit on the Units tab and the page prints by itself. A page you set yourself under Extra pages always prints."]);
+      if (trim) lines.push(["🙋", "All About Me shows what the 🙋 About Me path has reached (step " + trim + " of " + (typeof AM_STEPS === "object" ? AM_STEPS.length : 6) + "); the rest joins as the path moves on."]);
+      return lines.length ? { ctx: c2, am: trim, lines: lines } : null;
+    };
+    lurBuild = function (kid, g) {
+      if (!g || g.lib !== LUR_BAND || typeof g.build !== "function") return g;
+      return Object.assign({}, g, { build: function (ctx) {
+        var P = lurPlan(kid, ctx || {});
+        if (!P) return g.build(ctx);
+        LUR_CUR = P;
+        try { return g.build(P.ctx); } finally { LUR_CUR = null; }
+      } });
+    };
+    // 🙋 All About Me at the path's step: the boxes the path has not reached are left out (each box is one line of the page)
+    var lurAbout0 = lbAboutMeYoungPage;
+    lbAboutMeYoungPage = function (o) {
+      var n = LUR_CUR && LUR_CUR.am;
+      if (!n || typeof amAnswers !== "function") return lurAbout0(o);
+      var A = amAnswers(o.personal), p = Object.assign({}, o.personal);
+      if (n < 2) p.name = A.first;
+      if (n === 4) p.address = A.street ? [A.street] : [];
+      var rows = lurAbout0(Object.assign({}, o, { personal: p })).split("\n"), nameL = "🙋 My full name", addrL = "🏠 Where I live — my address", phoneL = "📱 Mom’s phone number";
+      var has = function (t) { return rows.filter(function (r) { return r.indexOf(t) >= 0; }).length === 1; };
+      if (!has(nameL) || !has(addrL) || !has(phoneL)) return lurAbout0(o);   // not the page this block knows: leave it whole
+      return rows.filter(function (r) { return !(n < 4 && r.indexOf(addrL) >= 0) && !(n < 3 && r.indexOf(phoneL) >= 0); }).map(function (r) {
+        if (n < 2 && r.indexOf(nameL) >= 0) return r.replace(nameL, "🙋 My first name");
+        if (n === 4 && r.indexOf(addrL) >= 0) return r.replace(addrL, "🏠 Where I live — my house number and street");
+        return r;
+      }).join("\n");
+    };
+    var lurGuide0 = lbGuidePage;
+    lbGuidePage = function (o) { return (LUR_CUR && LUR_CUR.lines.length) ? lurGuide0(Object.assign({}, o, { lines: o.lines.concat(LUR_CUR.lines) })) : lurGuide0(o); };
+  }
+  // LIBUNITRULE_END
 
   var SAFARI_PRINT_FIT =
     '<style id="ha-safari-print">@media print{' +
@@ -14458,6 +15983,47 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     return out;
   };
   // NBSHORT_END
+  // NBSHORTDAYS_START — 📅 "Practice days" for a ⏱ Short practice notebook (Andrew's "go" 2026-12-20 to the third piece of "Extra help
+  // plan for school families", 2026-12-18: a family doing "a little extra help at home" picks which weekdays are practice days — two
+  // or three a week, not every school day; more homework is not better for a young child, Cooper 2006). Mom ticks days on the
+  // Customize card (index.html NBSHORTDAYS_WIRE, notebookSettings/<kid>/nbShortDays/<day> = true); the builder reads
+  // ctx.nbShortDays (a list of day names), else the app's window.haNbShortDaysOf(kid). Only while Short practice is on:
+  //  • the week is built from the ticked days that this week really has (its own dates), so a practice page, the day's ladder
+  //    items, Read and answer, Daily Grams and the unit reminders land on those days only; each ladder moves on one item per
+  //    practice day — nothing is skipped, the place just moves slower;
+  //  • a week that has none of the ticked days (a holiday week) prints every school day it has, so a week is never empty;
+  //  • the parent guide names the practice days.
+  // No day ticked, or all of the week's days ticked = the Short practice notebook byte for byte as before; a Full day notebook and
+  // every notebook that is not a library one never read it (test_nb_shortdays.js). Monday to Friday only: the notebooks know no
+  // weekend day. Nothing here writes anything.
+  var SHD_CUR = null;   // set only while a picked-days week is being built: { days: [day names in the week] }
+  function shdPick(ctx) {
+    var d = ctx ? ctx.nbShortDays : null;
+    if (d === undefined || d === null) { try { d = (typeof window !== "undefined" && typeof window.haNbShortDaysOf === "function" && typeof ctx.nbKid === "string") ? window.haNbShortDaysOf(ctx.nbKid) : null; } catch (e) { d = null; } }
+    if (!Array.isArray(d)) return null;
+    var out = DAY_ORDER.filter(function (k) { return d.indexOf(k) >= 0; });
+    return out.length ? out : null;
+  }
+  var shdGuide0 = lbGuidePage;
+  lbGuidePage = function (o) {
+    if (!SHD_CUR) return shdGuide0(o);
+    return shdGuide0(Object.assign({}, o, { lines: o.lines.concat([["📅", "Practice days this week: " + SHD_CUR.days.map(cap).join(", ") + " (Notebook tab ▸ Customize ▸ Practice days)."]]) }));
+  };
+  var shdGen0 = generateLibrary;
+  generateLibrary = function (ctx, band) {
+    if (!shOn(ctx)) return shdGen0(ctx, band);
+    var pick = shdPick(ctx); if (!pick) return shdGen0(ctx, band);
+    var one = !Array.isArray(ctx.weekData), G = (one ? ctx.weekData : ctx.weekData[0]) || {}, dates = G.dates || {};
+    var all = Object.keys(dates), keep = {};
+    all.forEach(function (k) { if (pick.indexOf(k) >= 0) keep[k] = dates[k]; });
+    var n = Object.keys(keep).length;
+    if (!n || n === all.length) return shdGen0(ctx, band);   // none of them this week (a holiday week), or all of them: the week as it is
+    var G2 = Object.assign({}, G, { dates: keep }), out;
+    SHD_CUR = { days: nbCalendarDays(keep, DAY_ORDER.filter(function (k) { return Object.prototype.hasOwnProperty.call(keep, k); })) };
+    try { out = shdGen0(Object.assign({}, ctx, { weekData: one ? G2 : [G2].concat(ctx.weekData.slice(1)) }), band); } finally { SHD_CUR = null; }
+    return out;
+  };
+  // NBSHORTDAYS_END
   function generate(kid, ctx) {
     // PREKLEVEL: a Pre-K notebook = the look (its own, or one set in the kid's data) + the kid's level switches; none set =
     // the kid's notebook exactly as before. Older notebooks are untouched.
@@ -14469,6 +16035,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (juLike) juResetUnknownShapes();   // count only THIS build's unknown shapes
     if (typeof ugAppend === "function") _ugPrinted = [];   // UNITGAME
     if (sp && sp.units && typeof pksCtx === "function") ctx = pksCtx(ctx, sp.units);   // PKSTART
+    if (typeof lurBuild === "function") g = lurBuild(kid, g);   // LIBUNITRULE: the 📚 1st–2nd notebook's calendar, About Me and number pages follow the units that are on
     var out = g.build(ctx);
     if (typeof pksTrim === "function") out = pksTrim(kid, ctx, out, sp);   // PKSTART: only the boxes whose unit is on
     if (typeof ugAppend === "function") out = ugAppend(ctx, out);   // UNITGAME
@@ -14481,6 +16048,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (out) out = Object.assign({}, out, { student: applySafariPrintFit(out.student), parent: applySafariPrintFit(out.parent) });
     if (out) out = Object.assign({}, out, { student: emojiToImages(out.student), parent: emojiToImages(out.parent) });   // Chrome print-preview emoji bug (see emojiToImages)
     if (out && juLike && typeof nbafDoc === "function") out = Object.assign({}, out, { student: nbafDoc(out.student) });   // NB_AUTOFIT: a Pre-K / K notebook fits its own pages as it opens
+    if (out && g && g.lib && typeof lbfDoc === "function") out = lbfDoc(out);   // LIBPAGEFIT: a 📚 library notebook fits its own pages too
     if (out && juLike) { var unk = juUnknownShapes(); if (unk.length) out.warnings = (out.warnings || []).concat(["No drawing for shape" + (unk.length > 1 ? "s" : "") + ": " + unk.join(", ") + " — it prints as a dashed “NO DRAWING” box. Add the drawing in notebooks.js (juSvgShape) or rename the shape."]); juResetUnknownShapes(); }
     return out;
   }
@@ -15027,6 +16595,6 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     // exposed for testing
     _internal: { fd: { decks: followDrillsDecks, schoolDays: fdSchoolDaysBetween, planCursor: fdPlanCursor, planNumbers: fdPlanNumbers, planShapes: fdPlanShapes, STALL_DAYS: FD_STALL_DAYS, IDLE_SCHOOL_DAYS: FD_IDLE_SCHOOL_DAYS, AHEAD: FD_AHEAD },   // NB_FOLLOWDRILL
       trip: { stops: tpStops, ends: tpEnds, bingo: tpBingoCells, legMiles: tpLegMiles },   // TRIPPAGES
-      generateGeneric: generateGeneric, spellNbPages: spellNbPages, juCurriculumFromMastery: juCurriculumFromMastery, generateJulian: generateJulian, generatePreK: generatePreK, nbThemeKey: nbThemeKey, pkLevel: pkLevel, pkSpec: pkSpec, pkCurriculum: pkCurriculum, JU_LEVEL: JU_LEVEL, CB_LEVEL: CB_LEVEL, JU_THEME: JU_THEME, CB_THEME: CB_THEME, PK_LEVEL_DEFAULT: PK_LEVEL_DEFAULT, generateCaleb: generateCaleb, cbCurriculum: cbCurriculum, dgWeekPlan: dgWeekPlan, nbCalendarDays: nbCalendarDays, generateLucy: generateLucy, luPhonoWeek: luPhonoWeek, LU_PHONO: LU_PHONO, luWordsWeek: luWordsWeek, luWordsFromMastery: luWordsFromMastery, LU_DOLCH: LU_DOLCH }
+      generateGeneric: generateGeneric, spellNbPages: spellNbPages, ltpWeek: ltpWeek, ltpTeams: ltpTeams, ltpMarked: ltpMarked, LTP_SENT: LTP_SENT, LTP_CLUE: LTP_CLUE, LTP_YN: LTP_YN, juCurriculumFromMastery: juCurriculumFromMastery, generateJulian: generateJulian, generatePreK: generatePreK, nbThemeKey: nbThemeKey, pkLevel: pkLevel, pkSpec: pkSpec, pkCurriculum: pkCurriculum, JU_LEVEL: JU_LEVEL, CB_LEVEL: CB_LEVEL, JU_THEME: JU_THEME, CB_THEME: CB_THEME, PK_LEVEL_DEFAULT: PK_LEVEL_DEFAULT, generateCaleb: generateCaleb, cbCurriculum: cbCurriculum, dgWeekPlan: dgWeekPlan, nbCalendarDays: nbCalendarDays, generateLucy: generateLucy, luPhonoWeek: luPhonoWeek, LU_PHONO: LU_PHONO, luWordsWeek: luWordsWeek, luWordsFromMastery: luWordsFromMastery, LU_DOLCH: LU_DOLCH }
   };
 })();
