@@ -5737,6 +5737,7 @@ function initFb() {
       try{HA_LS.setItem("ha_nb_personal",JSON.stringify(notebookPersonal));}catch(e){}
       if(tab==="notebook"){const el=document.getElementById("content");if(el&&!document.activeElement?.id?.startsWith("nbp-"))renderNotebook(el);}
     });
+    if(typeof rfListen==="function") rfListen();   // 📖 READFLOW: the family's reading flow (settings/readFlow) arrives with the rest
     db.ref("notebookSettings").on("value",s=>{
       notebookSettings=s.val()||{};
       try{HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings));}catch(e){}
@@ -41237,7 +41238,7 @@ function haNbContext(kid){
   let nbRec={}; try{ nbRec=ROSTER_DEF.find(k=>k&&k.id===kid)||{}; }catch(e){}
   const nbNm=v=>(typeof v==="string"&&v.trim())||null;
   const nbLv=nbLevelCtx(kid);   // NBLEVEL: ctx.grade + ctx.gradeBand
-  return { nbKidName:cap(kid), kidName:nbNm((((notebookSettings||{})[kid])||{}).notebookName)||nbNm(nbRec.notebookName)||nbNm(nbRec.name), notebookTheme:nbThemeOf(kid), nbLevel:nbLevelOf(kid), nbGrade:nbGradeOf(kid), grade:nbLv.grade, gradeBand:nbLv.gradeBand, spelling:spelling, wordBank:wordBank, cogatBank:cogatBank, quantBank:quantBank, convBank:convBank, scoreCard:((typeof nbScoreCardCtx==="function")?nbScoreCardCtx(kid):null), dailyGrams:dailyGrams, loe:loe, weekData:{dates:dates, tasks:tasks}, weekNum:tgtWk, weekDates:weekDates, juPicks:juPicks, wordCursor:luWordsCursorOf(kid), wordPicks:((((((notebookSettings||{})[kid])||{}).wordPicks)||{})[tgtWk])||null, wordPicksWk:tgtN,   /* 🎛 NBADJUST2: Mom's Advanced adjust pins for the week's sight words */ numberCursor:((((notebookSettings||{})[kid])||{}).numberCursor)||null, letterCursor:((((notebookSettings||{})[kid])||{}).letterCursor)||null, countEmoji:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).count_emoji)||null), letterSounds:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).definitions)||null), calendarPath:((typeof nbCalStageCtx==="function")?nbCalStageCtx(kid):null), masteryItems:mItems, reviewCap:nbReviewCap(kid), countPic:((typeof nbCountPicOf==="function")?nbCountPicOf(kid):null), personal:personal, prevSummary:prevSummary, prevStats:prevStats, pace:pace, coloring:coloring, dotdot:dotdot, symmetry:symmetry, maze:maze, pattern:pattern, dolls:dolls, passage:passage, units:units, subjectLevels:((typeof nbSubLvOf==="function")?nbSubLvOf(kid):null), extraPages:(((notebookSettings||{})[kid])||{}).extraPages||{}, bindingMargin:(notebookSettings||{}).bindingMargin===true, shapeStage:((typeof nbShapeStageCtx==="function")?nbShapeStageCtx(kid):null), mathPlay:((typeof nbMathPlayCtx==="function")?nbMathPlayCtx(kid):null), numStage:((typeof nbNumStageCtx==="function")?nbNumStageCtx(kid):null), followDrills:((typeof nbFollowCtx==="function")?nbFollowCtx(kid,mItems,dates):null), ladders:((typeof nbLadderCtx==="function")?nbLadderCtx(kid):null) }; // KIDNAME_ROSTER
+  return { nbKidName:cap(kid), kidName:nbNm((((notebookSettings||{})[kid])||{}).notebookName)||nbNm(nbRec.notebookName)||nbNm(nbRec.name), notebookTheme:nbThemeOf(kid), nbLevel:nbLevelOf(kid), nbGrade:nbGradeOf(kid), grade:nbLv.grade, gradeBand:nbLv.gradeBand, spelling:spelling, wordBank:wordBank, cogatBank:cogatBank, quantBank:quantBank, convBank:convBank, scoreCard:((typeof nbScoreCardCtx==="function")?nbScoreCardCtx(kid):null), dailyGrams:dailyGrams, loe:loe, weekData:{dates:dates, tasks:tasks}, weekNum:tgtWk, weekDates:weekDates, juPicks:juPicks, wordCursor:luWordsCursorOf(kid), wordPicks:((((((notebookSettings||{})[kid])||{}).wordPicks)||{})[tgtWk])||null, wordPicksWk:tgtN,   /* 🎛 NBADJUST2: Mom's Advanced adjust pins for the week's sight words */ numberCursor:((((notebookSettings||{})[kid])||{}).numberCursor)||null, letterCursor:((((notebookSettings||{})[kid])||{}).letterCursor)||null, countEmoji:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).count_emoji)||null), letterSounds:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).definitions)||null), calendarPath:((typeof nbCalStageCtx==="function")?nbCalStageCtx(kid):null), masteryItems:mItems, reviewCap:nbReviewCap(kid), countPic:((typeof nbCountPicOf==="function")?nbCountPicOf(kid):null), personal:personal, prevSummary:prevSummary, prevStats:prevStats, pace:pace, coloring:coloring, dotdot:dotdot, symmetry:symmetry, maze:maze, pattern:pattern, dolls:dolls, passage:passage, units:units, subjectLevels:((typeof nbSubLvOf==="function")?nbSubLvOf(kid):null), extraPages:(((notebookSettings||{})[kid])||{}).extraPages||{}, weekPageDays:((((notebookSettings||{})[kid])||{}).weekPageDays)||{} /* 📌 UNITXPDAYS: the weekly pages' days */, bindingMargin:(notebookSettings||{}).bindingMargin===true, shapeStage:((typeof nbShapeStageCtx==="function")?nbShapeStageCtx(kid):null), mathPlay:((typeof nbMathPlayCtx==="function")?nbMathPlayCtx(kid):null), numStage:((typeof nbNumStageCtx==="function")?nbNumStageCtx(kid):null), followDrills:((typeof nbFollowCtx==="function")?nbFollowCtx(kid,mItems,dates):null), ladders:((typeof nbLadderCtx==="function")?nbLadderCtx(kid):null) }; // KIDNAME_ROSTER
 }
 // LU_WORDS_WIRE_START — 🔤 Lucy's Sight Word of the Day keeps its place week to week (notebooks.js LU_WORDS; her go-ahead
 // 2026-11-21 for slice 1 of PLAN_notebook_lucy_2026-11-10.md). The context reads notebookSettings/<kid>/wordCursor; the builder
@@ -54969,6 +54970,76 @@ function nbUnitDayToggle(kid,unitId,day){
   try{ if(typeof db!=="undefined"&&db) db.ref("notebookSettings/"+kid+"/unitDays/"+unitId).set(all[unitId]||null); }catch(e){}
   if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); }
 }
+// UNITXPDAYS_START — the days for unit pages sit in the 📄 Extra pages menu, next to the extra pages' own days (his ask
+// 2026-12-23: "the unit pages if i could assign a day like the extra pages and it all in that same menu"). Two kinds of row,
+// one list, the same M T W Th F chips:
+//  • a unit that prints its own pages for this child (nbInsert on). Nothing new is saved: a tap calls nbUnitDayToggle, the one
+//    write the chips on each unit's card have always made (notebookSettings/<kid>/unitDays/<unit>), so the two places agree.
+//  • a weekly page that comes from a path (Telling time, Measure and graphs, Story words …; notebooks.js WEEKPAGEDAYS). These
+//    had no day at all. A tap writes notebookSettings/<kid>/weekPageDays/<page> = { monday:true, … } and nothing else; the
+//    notebook reads it as ctx.weekPageDays. The rows are the weekly pages this child's notebook prints this week, asked of the
+//    builder itself (HoweNotebooks.weekPages), so a new weekly page shows up here with no list to keep.
+// A day never moves or removes a page: it adds the 📌 reminder to that day's page and tags the page with that day on the tablet.
+// Whether a unit prints pages at all stays in Units.
+function nbUxpUnits(kid){ let us=[]; try{ us=((typeof haKidUnits==="function")?haKidUnits(kid):[]).filter(u=>u&&u.nbInsert!==false); }catch(e){} return us; }
+function nbWpdDays(kid,key){ return ((((notebookSettings||{})[kid]||{}).weekPageDays||{})[key])||{}; }
+function nbWpdToggle(kid,key,day){
+  if(!momHere()||!/^[a-z0-9_]+$/.test(String(key))) return;
+  const next=Object.assign({},nbWpdDays(kid,key));
+  if(next[day]) delete next[day]; else next[day]=true;
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  if(!notebookSettings[kid].weekPageDays) notebookSettings[kid].weekPageDays={};
+  const all=notebookSettings[kid].weekPageDays;
+  if(Object.keys(next).length) all[key]=next; else delete all[key];
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  // Firebase drops empty maps — write null so clearing the last day removes the node.
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()) db.ref("notebookSettings/"+kid+"/weekPageDays/"+key).set(all[key]||null); }catch(e){}
+  if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); }
+}
+// The weekly pages this child's notebook prints this week. Asking means one quiet build of the notebook, so the answer is kept
+// for a few minutes (this device only); a page with a saved day stays listed even in a week it doesn't print, so the day can be cleared.
+let _nbWpdMemo={};
+function nbWpdList(kid){
+  let list=[];
+  try{
+    const N=window.HoweNotebooks, wk=String((typeof nbWeekOverride!=="undefined"&&nbWeekOverride)||(typeof WK!=="undefined"?WK:"")), m=_nbWpdMemo[kid];
+    if(m&&m.wk===wk&&Date.now()-m.ts<180000) list=m.list;
+    else if(typeof nbCustomOpen==="function"&&!nbCustomOpen(kid)) list=[];   // the menu is folded away: nothing to draw, so no build
+    else if(N&&typeof N.weekPages==="function"){ list=N.weekPages(kid,haNbContext(kid))||[]; _nbWpdMemo[kid]={wk:wk,ts:Date.now(),list:list}; }
+  }catch(e){ list=[]; }
+  const saved=(((notebookSettings||{})[kid])||{}).weekPageDays||{}, have={}; list.forEach(p=>{ have[p.key]=1; });
+  const extra=Object.keys(saved).filter(k=>!have[k]&&/^[a-z0-9_]+$/.test(k)&&Object.keys(saved[k]||{}).length).map(k=>({key:k,label:cap(k.replace(/_/g," ")),emoji:"\u{1F4C4}",away:true}));
+  return list.concat(extra);
+}
+function nbUxpRowsHtml(kid){
+  if(!momHere()) return "";
+  const us=nbUxpUnits(kid), wp=nbWpdList(kid); if(!us.length&&!wp.length) return "";
+  const dayDefs=[["monday","M"],["tuesday","T"],["wednesday","W"],["thursday","Th"],["friday","F"]];
+  const row=(label,days,call,note)=>{
+    const chips=dayDefs.map(d=>{
+      const on=!!days[d[0]];
+      return '<button onclick="'+call+',\''+d[0]+'\')" title="'+(on?'Assigned — tap to clear':'Tap to assign this day')+'" style="width:26px;height:26px;border-radius:7px;border:1.5px solid '+(on?'#ea580c':'var(--border)')+';background:'+(on?'#fff7ed':'#fff')+';color:'+(on?'#9a3412':'#9ca3af')+';font-size:10px;font-weight:800;cursor:pointer;padding:0;font-family:\'DM Sans\',sans-serif">'+d[1]+'</button>';
+    }).join('');
+    return '<div class="nbuxp-row" style="display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border)">'+
+      '<span style="flex:1;min-width:0;font-size:12px;font-weight:700;color:#1f2937">'+esc(label)+(note?' <span style="font-weight:600;font-size:10.5px;color:var(--muted)">— '+note+'</span>':'')+'</span>'+
+      '<span style="display:inline-flex;gap:4px">'+chips+'</span>'+
+    '</div>';
+  };
+  const rows=us.map(u=>row((u.emoji||"\u{1F4D8}")+" "+(u.title||"Unit"),nbUnitDays(kid,u.id),"nbUnitDayToggle('"+utsJ(kid)+"','"+utsJ(u.id)+"'")).join('')+
+    wp.map(p=>row((p.emoji||"\u{1F4C4}")+" "+p.label,nbWpdDays(kid,p.key),"nbWpdToggle('"+utsJ(kid)+"','"+utsJ(p.key)+"'",p.away?'not in this week’s notebook':'')).join('');
+  return '<div id="nbuxp-rows" style="margin-top:8px;border-top:1.5px solid #fed7aa;padding-top:8px">'+
+    '<div style="font-size:11.5px;font-weight:800;color:#9a3412">\u{1F9E9} Unit pages</div>'+
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-bottom:4px">Tap a day to say when a page from a unit gets done. These pages print either way; a unit’s pages are turned on or off in Units.</div>'+
+    rows+'</div>';
+}
+// A child with units but no extra pages of their own still gets the menu, holding the unit rows alone.
+function nbUxpCardHtml(kid){
+  const rows=nbUxpRowsHtml(kid); if(!rows) return "";
+  return '<div id="nbxp-card" style="margin-top:14px;background:#fff7ed;border:1.5px solid #fed7aa;border-radius:12px;padding:12px 14px">'+
+    '<div style="font-size:12px;font-weight:800;color:#9a3412;margin-bottom:2px">\u{1F4C4} Extra pages <span style="font-weight:700;font-size:9.5px;letter-spacing:.04em;background:#fed7aa;color:#7c2d12;padding:1px 7px;border-radius:20px;vertical-align:middle;margin-left:4px">MOM</span></div>'+
+    rows.replace('margin-top:8px;border-top:1.5px solid #fed7aa;padding-top:8px','margin-top:2px')+'</div>';
+}
+// UNITXPDAYS_END
 // ── Julian's week planner overrides ────────────────────────────────────────────
 // Mom's hand-picked slots, stored PER WEEK: notebookSettings.julian.juPicks["week17"]
 // = { letters:{0:"M"}, numbers:{...} } — day index → item prompt. Only the slots she touches
@@ -60205,6 +60276,38 @@ function monPic(name){ const n=String(name||""); if(MON_COINS[n]) return [n];
 function monVis(prompt,px){ const cs=monPic(prompt); if(!cs||!cs.length) return ""; const q=px||(cs.length===1?200:cs.length<=3?120:cs.length<=6?92:70);
   return '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:'+(cs.length===1?0:10)+'px;max-width:100%">'+cs.map(c=>monCoin(c,q)).join("")+'</div>'; }
 // MONEYPATH_END
+// MONEYCHANGE_START — 💵 Money Path stage 7, Making change (Andrew's ask 2026-12-23: "lets add that level to the path", on
+// hearing the path stopped before making change, "like paying $1 for a 65¢ snack"). Seventeen more Money flip cards, after
+// Dollars & cents: change from a dime, from a quarter, from a dollar, then which coins the change comes back in. The front asks
+// (and draws the coin you pay with — never the change); the back is worked out here from the price and what was paid, so an
+// answer can't drift from its question. Card names hold no "$" or "." (they are keys). A family that already has the Money Path
+// gets the stage through ＋ Add the new stages (STARTERUP, Mom's tap; starterVer 2). The notebooks' Date in coins page follows
+// with a Making change box (notebooks.js NB_MONEYCHANGE). Nothing here writes. More: NOTES_app_blocks.md § MONEYCHANGE.
+function monFewest(cents){ const out=[]; let c=cents; ["Quarter","Dime","Nickel","Penny"].forEach(k=>{ while(c>=MON_COINS[k].c){ out.push(k); c-=MON_COINS[k].c; } }); return out; }   // 35 → Quarter, Dime
+const _monChg=(pay,cents,coins,things)=>things.map(([n,what])=>["What is your change when you pay a "+pay+" for "+(/^8|^11$|^18$/.test(String(n))?"an ":"a ")+n+" cent "+what+"?",monAmt(cents-n),coins]);
+MON_STAGES.push({n:7,label:"Making change",deck:"Money",fams:[
+  ["Change from a dime",_monChg("dime",10,["Dime"],[[7,"sticker"],[4,"button"],[8,"bead"]])],
+  ["Change from a quarter",_monChg("quarter",25,["Quarter"],[[20,"pencil"],[15,"eraser"],[18,"balloon"],[12,"marble"]])],
+  ["Change from a dollar",_monChg("dollar",100,[],[[75,"juice box"],[60,"apple"],[90,"notebook"],[65,"snack"],[45,"banana"],[82,"toy car"]])],
+  ["The change in coins",[15,30,35,40].map(c=>["Which coins make "+c+" cents of change with the fewest coins?",monSay(monFewest(c)),[]])]]});
+// MONEYCHANGE_END
+// COINPICS_START — 🪙 the coins are pictures of real American coins (Andrew 2026-12-23, on seeing the drawn coins on Lucy's Date
+// in Coins page: "can we make the coins look like real american coins money i think this would be confusing"). Every place a coin
+// shows — the drill's big card, the tap-the-right-one tiles, and (notebooks.js NB_COINPICS) the notebook pages — now shows the
+// heads side of a real penny, nickel, dime and quarter: Lincoln, Jefferson, Roosevelt, Washington. The pictures are United States
+// coin images from the United States Mint (its Circulating Coin Design Use Policy covers these four designs), 180 px, kept in the
+// code so a coin shows offline and on paper. monCoin keeps its sizes (px = a quarter's width; every coin true to size next to the
+// others) and still gives "" for any other word; a thin grey rim keeps a silver coin from fading into white paper. Heads only: no
+// coin's name or worth is on that side. Nothing here writes. More: NOTES_app_blocks.md § COINPICS.
+const MON_PICS={
+  Penny:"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",
+  Nickel:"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",
+  Dime:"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",
+  Quarter:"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"};
+const monCoinDrawn=monCoin;   // the old drawing, kept for a coin with no picture
+monCoin=function(name,px){ const k=MON_COINS[String(name||"")], p=MON_PICS[String(name||"")]; if(!k||!p) return monCoinDrawn(name,px); const w=Math.round((px||100)*k.d/100);
+  return '<svg width="'+w+'" height="'+w+'" viewBox="0 0 100 100" style="flex-shrink:0;display:block" aria-hidden="true"><image href="data:image/webp;base64,'+p+'" x="0" y="0" width="100" height="100"/><circle cx="50" cy="50" r="49.2" fill="none" stroke="#6f7680" stroke-width="1.2" opacity="0.55"/></svg>'; };
+// COINPICS_END
 const STARTER_UNITS={
   math_fluency_path:()=>({ id:"math_fluency_path", starter:"math_fluency_path", starterVer:1,
     title:"Math Fluency Path", emoji:"\u{1F9EE}", nbInsert:false,   // facts drill, no notebook pages
@@ -60244,9 +60347,9 @@ const STARTER_UNITS={
     desc:"Animal names first, then more animals \u2014 farm, water, bugs and jungle. Then where animals live (farm, forest, grassland, ocean, jungle, pond, desert) and the animal groups (mammal, bird, fish, reptile, amphibian, insect). Two new cards at a time. A home or group card shows the animal and asks a question; the child says the answer, then flips to check. Then dinosaurs. More stages are coming, up to classification, families and species.",
     stages:ANP_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_anpDecks(), visuals:_anpVisuals() }),
-  money_path:()=>({ id:"money_path", starter:"money_path", starterVer:1,   // 🪙 MONEYPATH
+  money_path:()=>({ id:"money_path", starter:"money_path", starterVer:2,   // 🪙 MONEYPATH · 💵 MONEYCHANGE: 2 = stage 7, Making change (＋ Add the new stages)
     title:"Money Path", emoji:"\u{1FA99}", nbInsert:false,   // drills; the notebook's "date in coins" page uses the coins this deck has reached
-    desc:"Coin names first (penny, nickel, dime, quarter), then what each coin is worth, trading up (5 pennies make a nickel), counting coins together, quarters and the dollar, then dollars and cents ($3.52). Two new cards at a time. A card shows drawn coins or a question; the child says the answer, then flips to check. Best with real coins on the table. The notebook\u2019s \u201cdate in coins\u201d page asks for each day\u2019s date in coins, using only the coins this path has reached.",
+    desc:"Coin names first (penny, nickel, dime, quarter), then what each coin is worth, trading up (5 pennies make a nickel), counting coins together, quarters and the dollar, then dollars and cents ($3.52), then making change (pay a dollar for a 65\u00A2 snack). Two new cards at a time. A card shows drawn coins or a question; the child says the answer, then flips to check. Best with real coins on the table. The notebook\u2019s \u201cdate in coins\u201d page asks for each day\u2019s date in coins, using only the coins this path has reached.",
     stages:MON_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_monDecks() }),
   geography_path:fam=>geoUnitRecord(fam&&fam.home),   // 🌍 GEOPATH: with the other paths on the Add card; the record is built in the GEOPATH block below · STARTERUP: a family's own home when it catches up
@@ -60362,6 +60465,61 @@ function stwVis(prompt){ const s=stwText(prompt); if(!s) return '<span class="ma
     '<div style="font-size:22px;line-height:1.45;font-weight:600;color:#1e293b">'+s.x+'</div></div>'; }
 if(typeof STARTER_HOWTO!=="undefined") STARTER_HOWTO["Story Words"]={main:"Read the little story out loud (or they read it), then the question. They answer in their own words and flip to check; any words that mean the same are right. Ask the same things about bedtime books.",kid:"Read the story. Say your answer, then flip!"};
 // STORYWORDS_END
+// STORYTIME_START — 📖 Story Words for Pre-K and K: four read-aloud stages in FRONT of the Story Words Path (Andrew 2026-12-23,
+// on the new units: "should any of these have a prek and kindergarden level", then, to the plan of easier first stages of the
+// same units with their own notebook pages: "and coordinating notebook pages go"; his rule 2026-12-18: everything a kid learns
+// in the notebook comes from a unit that is on and feeds the drill). These children cannot read yet, so a grown-up reads a card's
+// very short story out loud and the child answers by talking. The stages are numbered below 1 (−4 … −1, never 0: a few readers
+// take 0 for "no stage"), because every move in Units goes by stage number: ➡ from −1 goes on to Stage 1 · Characters by itself,
+// and a child already on Stage 1–4 keeps their stage and every card (nothing of theirs is renumbered or re-ordered):
+//   −4 Who is in the story · −3 Where it happens · −2 First, next, last · −1 Could it really happen? (K)
+// Six own stories of three short sentences (three that could happen, three pretend), each with one who, one where, three
+// what-happens and one could-it-happen card in the same "Story Words" deck (36 cards, ordered after the 47 that were there).
+// A card is named by its question with the story's title in “ ”, as the path's own cards are, so the same big card draws the
+// story on the front (the wrapper on stwText below) and the answer stays on the back. No card name here matches the words the
+// 1st–2nd Story words page looks for (character, setting, made up, mostly about), so that page never counts these.
+// A family's copy of the unit gets the stages only by Mom's tap on ＋ Add the new stages (starterVer 1 → 2; no kid's list is
+// written, because no kid was given these stages). notebooks.js keeps the same six stories (NB_STORYTIME STK_TEXTS;
+// test_story_time.js holds the two together) for the Pre-K/K notebook's weekly Story time page.
+// Nothing in this block writes anything. More: NOTES_app_blocks.md § STORYTIME.
+// A story: t title · e picture · x the words · real (it could really happen) or not (pretend) · who · where · ev = what happens
+// first, next and last.
+const STK_TEXTS=[
+  {t:"Duck Takes a Bath",e:"\u{1F986}",real:true,x:"Duck hops into the pond. Duck splashes in the water. Then Duck shakes dry in the sun.",who:"Duck",where:"At the pond",ev:["Duck hops into the pond","Duck splashes in the water","Duck shakes dry in the sun"]},
+  {t:"Nell Plants a Seed",e:"\u{1F331}",real:true,x:"Nell digs a hole in the garden. She drops a seed into the hole. Then she gives the seed some water.",who:"Nell",where:"In the garden",ev:["Nell digs a hole","Nell drops a seed in","Nell waters the seed"]},
+  {t:"Max Makes a Snack",e:"\u{1F96A}",real:true,x:"Max gets some bread in the kitchen. He spreads jam on the bread. Then Max eats his snack.",who:"Max",where:"In the kitchen",ev:["Max gets some bread","Max spreads jam on it","Max eats his snack"]},
+  {t:"Bunny Goes to Bed",e:"\u{1F430}",real:false,x:"Bunny puts on her pajamas in her bedroom. She reads a book to her doll. Then Bunny turns off the lamp.",who:"Bunny",where:"In her bedroom",ev:["Bunny puts on pajamas","Bunny reads to her doll","Bunny turns off the lamp"]},
+  {t:"Cat on the Moon",e:"\u{1F680}",real:false,x:"Cat lands her rocket on the moon. She hops in the moon dust. Then Cat waves to the Earth.",who:"Cat",where:"On the moon",ev:["Cat lands her rocket","Cat hops in the dust","Cat waves to the Earth"]},
+  {t:"Pig Has a Picnic",e:"\u{1F437}",real:false,x:"Pig spreads a blanket at the park. He pours a cup of tea. Then Pig eats a big cake.",who:"Pig",where:"At the park",ev:["Pig spreads a blanket","Pig pours a cup of tea","Pig eats a big cake"]}];
+// A card's name (its question), by kind. The title sits in “ ” so the story can be found again from the name alone.
+const STK_ASK={who:t=>"Who is \u201C"+t+"\u201D about?",where:t=>"Where are we in \u201C"+t+"\u201D?",first:t=>"What happens first in \u201C"+t+"\u201D?",
+  next:t=>"What happens next in \u201C"+t+"\u201D?",last:t=>"What happens last in \u201C"+t+"\u201D?",real:t=>"Could \u201C"+t+"\u201D really happen?"};
+const STK_BACK={who:s=>s.who,where:s=>s.where,first:s=>s.ev[0],next:s=>s.ev[1],last:s=>s.ev[2],real:s=>s.real?"Yes, it could":"No, it is pretend"};
+// The stages, lowest first. fam: one family for the stage, or (null) a family for each story, so its three cards come together.
+const STK_STAGES=[
+  {n:-4,label:"Who is in the story (Pre-K\u2013K)",kinds:["who"],fam:"Who is in it"},
+  {n:-3,label:"Where it happens (Pre-K\u2013K)",kinds:["where"],fam:"Where we are"},
+  {n:-2,label:"First, next, last (Pre-K\u2013K)",kinds:["first","next","last"],fam:null},
+  {n:-1,label:"Could it really happen? (K)",kinds:["real"],fam:"Could it really happen"}];
+// The 36 cards, in path order, numbered after `from` (the cards the deck already had).
+function _stkCards(from){ const out=[]; let o=from||0;
+  STK_STAGES.forEach(st=>STK_TEXTS.forEach(s=>st.kinds.forEach(k=>out.push({name:STK_ASK[k](s.t),def:STK_BACK[k](s),family:st.fam||s.t,stage:st.n,order:++o}))));
+  return out; }
+// The registry row, with the four stages in front and the 36 cards after the deck's own. Everything that was on the record
+// (every card, its order, the four stages) is the same object it was.
+if(typeof STARTER_UNITS!=="undefined"&&STARTER_UNITS.story_words_path){ const _stkWas=STARTER_UNITS.story_words_path;
+  STARTER_UNITS.story_words_path=()=>{ const u=_stkWas(), d=(u.decks||[])[0]; if(!d||d.key!=="Story Words") return u;
+    u.starterVer=2;   // 2 = the Pre-K/K stages (＋ Add the new stages)
+    u.desc+=" For Pre-K and K there are four easier stages in front, read out loud by a grown-up: who is in the story, where it happens, what happens first, next and last, and could it really happen. The Pre-K/K notebook\u2019s Story time page goes with them.";
+    u.stages=STK_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})).concat(u.stages);
+    d.cards=d.cards.concat(_stkCards(d.cards.reduce((m,c)=>Math.max(m,c.order||0),0)));
+    return u; }; }
+// The drill's big card finds a Pre-K/K story by its title too (stwVis asks stwText), so the story is drawn on the front the
+// same way. A name of the path's own is answered as before.
+if(typeof stwText==="function"){ const _stkWas=stwText;
+  stwText=function(prompt){ const s=_stkWas(prompt); if(s) return s;
+    const m=/\u201C([^\u201D]+)\u201D/.exec(String(prompt==null?"":prompt)); return (m&&STK_TEXTS.find(x=>x.t===m[1]))||null; }; }
+// STORYTIME_END
 // CLOCKPATH_START — 🕐 Clock Path: telling time as a unit with a drill (Andrew 2026-12-18, on a clock for the notebooks: "with the
 // clock, yes, I think all of those are a great idea"; his rule the same day: "Everything that he's learning in his notebook should
 // be tied to a unit, and the unit should be on … everything should be intertwined"). Until now there was no clock anywhere in the
@@ -60503,6 +60661,55 @@ if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[SCI_UNIT_ID]=sciUnitRecord;
 if(typeof STARTER_HOWTO!=="undefined"&&!STARTER_HOWTO[SCI_DECK]) STARTER_HOWTO[SCI_DECK]={main:"Read the word out loud. They say what it means in their own words, then flip to check. Their own words count: the idea matters, not the exact sentence. Show the real thing when you can: a leaf, the sky, a heartbeat.",kid:"Say what it means, then flip!"};
 // Lucy's hook-up (Howe only, read by uaSpec): Plants first; her other science cards stay as they are and count when she gets there.
 if(typeof UA_ATTACH!=="undefined") UA_ATTACH[SCI_UNIT_ID]={ lucy:{stage:1,fill:true,backs:true,keepLater:true,strayOk:true} };
+// SCIPREK_START — 🌱 Pre-K and Kindergarten stages in front of Science Starters (Andrew 2026-12-23, on the new units: "should any
+// of these have a prek and kindergarden level", and to the plan that came back — easier first stages of the same unit, kids
+// already on it keep their place, a notebook page that prints only when the unit is on — "and coordinating notebook pages go";
+// his rule 2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the drill). Until now the
+// unit started at Plants, with backs written for a 1st or 2nd grader, so a Pre-K or Kindergarten child had no science unit.
+// Three stages a grown-up reads aloud, in the same "Science" deck, so a child moves straight up into Plants with no switch:
+// My senses & my body · Weather · Living things.
+//   · THE NUMBERS ARE BELOW 1 (−3, −2, −1; never 0). Every move in the app goes by stage number (➡ is "the next number up",
+//     the Start form lists by number) and a kid's place and cards are saved by number, so the 1st–2nd stages keep 1–6: no kid
+//     on the unit moves, no card of theirs is touched, and ➡ from −1 goes to Stage 1 by the rule that was already there. 0 is
+//     left out because a few older readers take 0 for "no stage". The sister units (Story Words, First Vocabulary) number
+//     their Pre-K–K stages the same way.
+//   · THE CARDS ARE NEW NAMES, added after the 81 (order 82 up), so no 1st–2nd card changes stage, order or back and the
+//     hook-up's seed list is as it was. Each is one small word with a picture; its back is one short fact SENTENCE, written
+//     so Fact time (FACTMOM: a Pre-K child's flip card gets Hear it · Say it together · Ask) leaves off the word the child
+//     should say: "You see things with your two …". An older child sees the word, says what they know, then flips.
+//   · A family's copy made before today gets the stages only through ＋ Add the new stages (STARTERUP, Mom's tap; starterVer
+//     1 → 2). Nothing in this block writes anything.
+//   · NOTEBOOK: notebooks.js NB_SCIPK prints the weekly First Science page in the Pre-K / K notebook from these cards (its
+//     pictures are SCIPK_PIC, held equal by test_science_prek.js).
+// Test: test_science_prek.js. More: NOTES_app_blocks.md § SCIPREK.
+const SCIPK_STAGES=[
+  {n:-3,label:"My senses & my body (Pre-K\u2013K)",fams:[
+    ["My five senses",[["see","You see things with your two eyes."],["hear","You hear sounds with your two ears."],["smell","You smell things with your nose."],
+      ["taste","You taste your food with your tongue."],["touch","You touch and feel things with your skin."]]],
+    ["My body",[["face","Your eyes, nose and mouth are on your face."],["hair","Hair grows on the top of your head."],["mouth","You eat and talk with your mouth."],
+      ["arms","You hug and reach with your two arms."],["hands","You hold and clap with your two hands."],["fingers","Each hand has five fingers."],
+      ["legs","You run and jump with your two legs."],["feet","You stand and walk on your two feet."],["toes","Each foot has five little toes."]]]]},
+  {n:-2,label:"Weather (Pre-K\u2013K)",fams:[
+    ["Weather today",[["sunny","On a sunny day you can see the sun."],["rainy","On a rainy day drops of water fall from the sky."],["cloudy","On a cloudy day the sky is full of clouds."],
+      ["windy","On a windy day the air blows the leaves."],["snowy","On a snowy day the ground turns white."],["stormy","On a stormy day you may hear thunder."]]],
+    ["What I wear",[["umbrella","An umbrella keeps you dry in the rain."],["coat","A coat keeps you warm when it is cold."],["boots","Boots keep your feet dry in rain and snow."]]]]},
+  {n:-1,label:"Living things (Pre-K\u2013K)",fams:[
+    ["Alive or not",[["alive","Plants, animals and people are alive."],["nonliving","Nonliving things do not eat or grow."],["grow","Living things grow. They get bigger."]]],
+    ["What living things need",[["food","Animals and people eat food to grow strong."],["drink","All living things need to drink water."],["home","A home is a safe place to live."]]],
+    ["Babies",[["baby","A baby animal grows up to look like its parents."],["egg","A baby bird hatches from an egg."]]]]}];
+// Every Pre-K–K card has a picture (the child cannot read the word yet). The same list is in notebooks.js NB_SCIPK.
+const SCIPK_PIC={see:"\u{1F440}",hear:"\u{1F442}",smell:"\u{1F443}",taste:"\u{1F445}",touch:"\u270B",face:"\u{1F600}",hair:"\u{1F487}",mouth:"\u{1F444}",arms:"\u{1F4AA}",hands:"\u{1F450}",
+  fingers:"\u{1F590}\uFE0F",legs:"\u{1F9B5}",feet:"\u{1F463}",toes:"\u{1F9B6}",sunny:"\u{1F31E}",rainy:"\u2614",cloudy:"\u26C5",windy:"\u{1F4A8}",snowy:"\u{1F328}\uFE0F",stormy:"\u{1F329}\uFE0F",
+  umbrella:"\u2602\uFE0F",coat:"\u{1F9E5}",boots:"\u{1F462}",alive:"\u{1F425}",nonliving:"\u26BD",grow:"\u{1F33B}",food:"\u{1F955}",drink:"\u{1F95B}",home:"\u{1F3E1}",baby:"\u{1F476}",egg:"\u{1F95A}"};
+function scipkRecord(){ const r=sciUnitRecord(), d=r.decks[0]; let o=d.cards.length;
+  SCIPK_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(c=>{ d.cards.push({name:c[0],def:c[1],family:fam,stage:st.n,order:++o}); })));
+  r.stages=SCIPK_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})).concat(r.stages);
+  Object.keys(SCIPK_PIC).forEach(n=>{ r.visuals[SCI_DECK+"_"+n]=SCIPK_PIC[n]; });
+  r.starterVer=2;   // 2 = the three Pre-K–K stages (＋ Add the new stages)
+  r.desc="For Pre-K and Kindergarten, three first stages a grown-up reads aloud, each card a picture and one short fact: my senses and my body, weather, and living things. Then: "+r.desc;
+  return r; }
+if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[SCI_UNIT_ID]=scipkRecord;
+// SCIPREK_END
 // SCISTART_END
 // ADDSUBPATH_START — ➕ Bigger Adding & Subtracting Path: two-digit adding and subtracting as a unit with a drill (Andrew
 // 2026-12-22, on the 1st–2nd grade readiness list: "go on all" — item 5, "Build four new units: Bigger Adding and Subtracting …";
@@ -63450,6 +63657,60 @@ function suHtml(u,esc){
 }
 // STARTERUP_END
 // STARTER_UNITS_END
+// STAGEFRONT_START — the Pre-K/K stages that sit in FRONT of a unit, made friendly (Andrew 2026-12-23, to the plan of easier
+// first stages for the new units: "and coordinating notebook pages go"; the three things below were named to him the same day as
+// what the stages left behind, and asked for as one follow-up). The Story Words Path, Science Starters and First Vocabulary each
+// number their read-aloud Pre-K/K stages with minus numbers (−4 … −1) so that a child already on Stage 1 or later keeps their place. That
+// left three rough edges, fixed here for every unit that has such stages (a unit without one is untouched, byte for byte):
+//   1. The name. Units printed the number as it is ("Stage -4 · Who is in the story (Pre-K–K)", "-4. …" in the Start form).
+//      Now a stage with a minus number is an "Early stage" and its label stands alone in lists. Stage 1 and later read as they always did.
+//   2. The Start form opened on the lowest stage for every child, so a 1st or 2nd grader landed on a Pre-K/K stage. Now it
+//      opens there only for a child whose grade is Pre-K or K; any other child (or one with no grade set) opens on Stage 1,
+//      as before the early stages existed. Mom can still pick any stage.
+//   3. "Starts by itself": a child who finished the last early stage rolled on into Stage 1, which has cards to READ. Now
+//      that one step waits for Mom's ➡ (Mom's Day says "ready — waiting for ➡"); between early stages, and from Stage 1 on,
+//      by itself works as it did.
+// How: nothing above is edited. Each function that prints or decides is wrapped here (the way the notebook's setup row is wrapped), so
+// the lines other tests pin stay as they are. Writes: none of its own (the Start form's and ➡'s writes are theirs).
+// More: NOTES_app_blocks.md § STAGEFRONT.
+// PURE: is this unit's stage an early one? Early stages have minus numbers. (0 is not one: NC Envirothon has a Stage 0 of its own.)
+function sfEarly(n){ n=Number(n); return n===n&&n<0; }
+// PURE: the same words with a minus-numbered stage named kindly. A text with no such stage comes back as it is.
+function sfWords(h){
+  if(typeof h!=="string"||!/-\d/.test(h)) return h;
+  return h.replace(/Stage -\d+ starts by itself/g,"The next early stage starts by itself")
+    .replace(/Start Stage -\d+: /g,"Start: ")
+    .replace(/\b([Ss])tage -\d+\b/g,(m,s)=>(s==="S"?"Early stage":"early stage"))
+    .replace(/(^|>| \u00B7 )-\d+\. /g,"$1");
+}
+// PURE-ish (reads the unit and the loaded drills): is this child on the LAST early stage, so the next stage is Stage 1 or later?
+function sfHolds(u,kid){
+  const ks=u&&kid&&(u.kidStage||{})[kid]; if(!ks||!sfEarly(ks.stage)||typeof _ustStagesWithCards!=="function") return false;
+  const nx=_ustStagesWithCards(u).find(s=>s.n>Number(ks.stage)); return !!(nx&&!sfEarly(nx.n));
+}
+// PURE-ish (reads the grade Mom set): the stage the Start form opens on for this child — the lowest early stage for a Pre-K or
+// K child, else the first stage that is not early. null = leave the form as it opened.
+function sfStartStage(u,kid){
+  const sts=(u&&typeof _ustStagesWithCards==="function")?_ustStagesWithCards(u):[]; if(!sts.length||!sfEarly(sts[0].n)) return null;
+  let g=null; try{ g=(typeof nbLevelGrade==="function")?nbLevelGrade(kid):null; }catch(e){ g=null; }
+  if(g&&(g.key==="PreK"||g.key==="K")) return null;
+  const main=sts.find(s=>!sfEarly(s.n)); return main?main.n:null;
+}
+if(typeof _unitStageRowsHtml==="function"){ const _sfWas=_unitStageRowsHtml; _unitStageRowsHtml=function(u,roster){ return sfWords(_sfWas(u,roster)); }; }
+if(typeof _starterUnitsHtml==="function"){ const _sfWas=_starterUnitsHtml; _starterUnitsHtml=function(){ return sfWords(_sfWas.apply(this,arguments)); }; }
+if(typeof utsKidHTML==="function"){ const _sfWas=utsKidHTML; utsKidHTML=function(kid,isMom){ return sfWords(_sfWas(kid,isMom)); }; }
+if(typeof suHtml==="function"){ const _sfWas=suHtml; suHtml=function(u,esc){ return sfWords(_sfWas(u,esc)); }; }
+if(typeof unitStageFormOpen==="function"){ const _sfWas=unitStageFormOpen;
+  unitStageFormOpen=function(unitId,kid){ _sfWas(unitId,kid);
+    const f=(typeof unitStageForm!=="undefined")?unitStageForm:null, u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[unitId];
+    if(!f||f.unitId!==unitId||f.kid!==kid||!u) return;
+    const n=sfStartStage(u,kid); if(n!=null&&f.stage!==n) unitStageFormSet("stage",n); }; }
+if(typeof saCan==="function"){ const _sfWas=saCan; saCan=function(u,kid){ return sfHolds(u,kid)?false:_sfWas(u,kid); }; }
+if(typeof saRowHtml==="function"){ const _sfWas=saRowHtml;
+  saRowHtml=function(u,kid,isMom){
+    if(isMom&&sfHolds(u,kid)) return '<div class="sa-row" style="margin-top:6px;font-size:11px;color:#374151">\u27A1 The next stage has cards to read, so it waits for your tap</div>';
+    return sfWords(_sfWas(u,kid,isMom)); }; }
+// STAGEFRONT_END
 // PACKAUTO_START — 🧮 Numbers 21–100 starts by itself once the first numbers are all open (Dad 2026-12-18: "it should move from
 // the first numbers to that. So maybe figure out how to get that where it will work"). Live that morning: Julian's paper was on
 // 22–25, his drill stopped at 20, and the stages' start-by-itself (the same day) only moves a kid from one STAGE to the next — the pack is not a
@@ -63563,7 +63824,7 @@ if(!STARTER_HOWTO["Vocabulary"]) STARTER_HOWTO["Vocabulary"]={main:"Read the wor
 // PURE (reads the loaded drills): the first stage whose words this kid holds are not all on the ladder yet — the last stage when
 // every one is. A word counts as held when it is on the kid's list or already a card; a stage the kid holds nothing of is not done.
 function looseFrontier(u,kid){
-  const sts=(u&&typeof _ustStagesWithCards==="function")?_ustStagesWithCards(u):[]; if(!sts.length) return 1;
+  const sts=((u&&typeof _ustStagesWithCards==="function")?_ustStagesWithCards(u):[]).filter(s=>s.n>=1); if(!sts.length) return 1;   // 🖼️ PKVOCAB: from Stage 1 up — a Pre-K–K stage in front (a number below 1) is never her place
   let items=((typeof masteryData!=="undefined"&&masteryData)||{})[kid]||[]; if(!Array.isArray(items)) items=Object.values(items);
   const pk=(d,n)=>d+"\u0001"+n, live={}; items.forEach(i=>{ if(i) live[pk(i.subject,i.prompt)]=i; });
   const full=(typeof mastFullBank==="function")?(mastFullBank(kid)||{}):{};
@@ -63583,6 +63844,73 @@ function looseSpec(unitId,kid){
 UA_ATTACH.first_words={ get lucy(){ return looseSpec("first_words","lucy"); } };
 UA_ATTACH.first_vocabulary={ get lucy(){ return looseSpec("first_vocabulary","lucy"); } };
 // LOOSEDECKS_END
+// PKVOCAB_START — 🖼️ First Vocabulary gets a Pre-K and kindergarten level (Dad 2026-12-23, of the new units: "should any of these
+// have a prek and kindergarden level" … "and coordinating notebook pages go"; his rule 2026-12-18: everything a kid learns comes
+// from a unit that is on for them). Four easier stages IN FRONT of the unit's three, for a child who cannot read yet: opposites,
+// where words, feelings and doing words — picture cards a grown-up reads out loud; the child shows or tells what the word means.
+//   · In front without moving anyone: the new stages carry numbers BELOW 1 (−4 … −1, never 0, which the app reads as "no stage").
+//     Every move in the app goes by stage number, so ➡ from −1 lands on Stage 1 (People words) with no new machinery, and a kid
+//     already on Stage 1–3 — Lucy too — keeps the same stage, cards and place: nothing of theirs is renumbered or rewritten.
+//   · Their own deck, "Picture Vocabulary" — not "Vocabulary" — so no older child's Vocabulary deck or Word meanings page ever
+//     picks these words up. Every back is 24 letters or fewer, so Fact time (FT_MIN_BACK) never reads one out as a fact.
+//   · Pictures ship on the record's visuals: an emoji, or for the where words a small drawing made here (a ball and a box).
+//   · A family that already added First Vocabulary gets the level only by Mom's "＋ Add the new stages" tap (STARTERUP;
+//     starterVer 1 → 2): it adds the four stages, the deck and its pictures to the unit and gives no kid a card.
+//   · Lucy's hook-up (LOOSEDECKS looseFrontier) looks from Stage 1 up, so it never lands her on a Pre-K–K stage.
+// The matching paper is notebooks.js NB_PICVOCAB (the weekly "Word Pictures" page). Nothing in this block writes anything. More: NOTES_app_blocks.md § PKVOCAB.
+const PICV_DECK="Picture Vocabulary";
+const PICV_STAGES=[
+  {n:-4,label:"Opposites (Pre-K\u2013K)",per:4,cards:[["big","very large, not little","\u{1F418}"],["little","very small, not big","\u{1F42D}"],["hot","very warm, like fire","\u{1F525}"],["cold","not warm, like ice","\u2744\uFE0F"],
+    ["up","toward the sky","\u2B06\uFE0F"],["down","toward the ground","\u2B07\uFE0F"],["fast","quick, not slow","\u{1F407}"],["slow","not fast, takes long","\u{1F422}"],
+    ["wet","has water on it","\u{1F4A7}"],["dry","no water on it","\u{1F3DC}\uFE0F"],["loud","a big noise","\u{1F4E2}"],["quiet","very little noise","\u{1F92B}"],
+    ["day","when the sun is out","\u2600\uFE0F"],["night","when it is dark out","\u{1F319}"],["open","not closed","\u{1F4D6}"],["closed","shut, not open","\u{1F4D5}"]]},
+  {n:-3,label:"Where words (Pre-K\u2013K)",per:4,cards:[["in","inside something"],["out","not inside"],["on","touching the top of it"],["under","below something"],
+    ["over","above, not touching"],["next to","right beside it"],["in front of","at the front of it"],["behind","at the back of it"],
+    ["top","the highest part"],["middle","the part in between"],["bottom","the lowest part"],["around","on every side of it"]]},
+  {n:-2,label:"Feelings words (Pre-K\u2013K)",per:4,cards:[["happy","feeling glad","\u{1F600}"],["sad","feeling unhappy","\u{1F622}"],["mad","feeling angry","\u{1F620}"],["scared","feeling afraid","\u{1F628}"],
+    ["surprised","did not expect it","\u{1F62E}"],["sleepy","ready to go to sleep","\u{1F634}"],["silly","funny and playful","\u{1F92A}"],["excited","can hardly wait","\u{1F929}"]]},
+  {n:-1,label:"Doing words (Pre-K\u2013K)",per:4,cards:[["jump","push off with both feet","\u{1F998}"],["hop","jump on one foot","\u{1F438}"],["march","walk with big steps","\u{1F941}"],["tiptoe","walk softly on your toes","\u{1F463}"],
+    ["clap","hit your hands together","\u{1F44F}"],["stomp","step down hard","\u{1F462}"],["wave","move your hand to say hi","\u{1F44B}"],["spin","turn around and around","\u{1F300}"]]}];
+// PURE: the drawing for a where word — a red ball and a yellow box (three blocks for top / middle / bottom) — as an SVG, "" for
+// any other word.
+function picvWhereSvg(w){
+  const box=(x,y,wd,ht,f)=>'<rect x="'+x+'" y="'+y+'" width="'+wd+'" height="'+ht+'" rx="3" fill="'+(f||"#fde68a")+'" stroke="#92400e" stroke-width="3"/>';
+  const ball=(x,y,r)=>'<circle cx="'+x+'" cy="'+y+'" r="'+(r||12)+'" fill="#ef4444" stroke="#7f1d1d" stroke-width="3"/>';
+  const ground='<line x1="8" y1="98" x2="112" y2="98" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>';
+  const stack=hi=>[0,1,2].map(i=>box(40,14+i*28,40,28,i===hi?"#ef4444":"#fde68a")).join("");
+  const D={
+    "in":'<ellipse cx="60" cy="58" rx="26" ry="9" fill="#b45309" stroke="#92400e" stroke-width="3"/>'+ball(60,50)+box(34,58,52,40),
+    "out":'<ellipse cx="44" cy="58" rx="26" ry="9" fill="#b45309" stroke="#92400e" stroke-width="3"/>'+box(18,58,52,40)+'<path d="M48 44 Q72 18 92 62" fill="none" stroke="#1e293b" stroke-width="3" stroke-dasharray="5 5"/><path d="M84 58 L92 68 L98 56" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+ball(94,84),
+    "on":box(34,52,52,46)+ball(60,38),
+    "under":'<rect x="22" y="40" width="76" height="10" rx="3" fill="#fde68a" stroke="#92400e" stroke-width="3"/><line x1="30" y1="50" x2="30" y2="98" stroke="#92400e" stroke-width="5"/><line x1="90" y1="50" x2="90" y2="98" stroke="#92400e" stroke-width="5"/>'+ball(60,84),
+    "over":box(34,58,52,40)+ball(60,22)+'<line x1="60" y1="38" x2="60" y2="54" stroke="#1e293b" stroke-width="2" stroke-dasharray="3 4"/>',
+    "next to":box(16,52,52,46)+ball(88,84),
+    "in front of":box(34,36,52,50)+ball(60,84),
+    "behind":ball(88,56)+box(34,48,52,50),
+    "top":stack(0),"middle":stack(1),"bottom":stack(2),
+    "around":box(42,42,36,36)+[[60,18],[96,36],[102,74],[60,102],[18,74],[24,36]].map(p=>ball(p[0],p[1],8)).join("") };
+  if(!Object.prototype.hasOwnProperty.call(D,w)) return "";
+  const flat=/^(top|middle|bottom|around)$/.test(w);
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">'+(flat?"":ground)+D[w]+'</svg>';
+}
+// Called on the unit's record: the four stages ahead of the others (by number), their deck after the Vocabulary deck, and each
+// card's picture on the record's visuals. Card `order` keeps counting after the unit's own cards.
+function picvAdd(rec){
+  let o=0; (rec.decks||[]).forEach(d=>((d&&d.cards)||[]).forEach(c=>{ if(c&&c.order>o) o=c.order; }));
+  const cards=[]; rec.visuals=rec.visuals||{};
+  PICV_STAGES.forEach(st=>{ st.cards.forEach((c,i)=>{ const f=Math.floor(i/st.per);
+      cards.push({name:c[0],def:c[1],family:st.label+" \u00b7 "+st.cards.slice(f*st.per,f*st.per+st.per).map(x=>x[0]).join(", "),stage:st.n,order:++o});
+      const svg=c[2]?"":picvWhereSvg(c[0]); rec.visuals[PICV_DECK+"_"+c[0]]=c[2]||{svg:"data:image/svg+xml;utf8,"+encodeURIComponent(svg),credit:""}; });
+    rec.stages.push({n:st.n,label:st.label,weeklyFrom:0}); });
+  rec.stages.sort((a,b)=>a.n-b.n);
+  rec.decks.push({key:PICV_DECK,mode:"flip",introCap:2,groupBy:"family",cards});
+  rec.starterVer=2;
+  rec.desc+=" For Pre-K and kindergarten there are four easier stages in front: opposites (big, little), where words (in, on, under), feelings words and doing words. Those are picture cards a grown-up reads out loud, two new at a time; the child shows or tells what the word means.";
+  return rec;
+}
+{ const _picvBase=STARTER_UNITS.first_vocabulary; STARTER_UNITS.first_vocabulary=()=>picvAdd(_picvBase()); }
+if(!STARTER_HOWTO[PICV_DECK]) STARTER_HOWTO[PICV_DECK]={main:"Read the word out loud and look at the picture together. They show you or tell you what it means, then you flip to check. Acting it out counts: big arms for big, a toy under a cup for under, a sad face for sad. Use the word again through the day.",kid:"Show me or tell me what it means!"};
+// PKVOCAB_END
 function renderUnits(el){
   if(typeof lgLiteBlocks==="function"&&lgLiteBlocks("units")) return;   // LGLITE: hidden on the LG — draws nothing; the open page stays
   const con=el||document.getElementById("content"); if(!con) return;
@@ -66753,6 +67081,512 @@ function gruRowHtml(kid){
 const gruSetupRow0=nbSetupRowHtml;
 nbSetupRowHtml=function(kid){ return gruSetupRow0(kid)+gruRowHtml(kid); };
 // GRADEUNITS_END
+// UNITFEED_START — 📆 one new unit a week, started by itself (Andrew 2026-12-23, about the units to add for Lucy one a week: "any way
+// we could set it up to feed it one a each week and i dont have to turn them on?"). Until now every new unit was Mom's tap: the 🌱
+// button above starts a new child's units in two taps, and after that each unit is turned on by hand on the Units tab. Now the
+// 🎛 Customize card, under that button, carries ONE switch per child — Mom only, OFF until she turns it on — for a child in 1st or
+// 2nd grade (a grade Mom set, never a guess; a child with a notebook of their own too).
+//  • THE LINE-UP: the units on the 🌱 button's list (GRU_LIST / a unit's own gradeStart) the child is not in yet, each at the
+//    stage that fits the grade — bigger adding first, then first grammar, measuring, calendar, clock, money, then the rest. The
+//    reading units are NOT on it (UF_READ): the reading path starts those by its own rule. Left out the same way the button leaves
+//    them out: a unit the child is in, a deck the child has any card in, a unit with its own hook-up step.
+//  • BY ITSELF: right after a drill's scores are saved (the same moment a ready stage starts its next stage), on whichever device
+//    the child drills on — once 7 days have gone by since the switch was turned on or the last unit started. One transaction on
+//    notebookSettings/<kid>/unitFeed/lastAt claims the week, so two devices can't both start one. Then the unit starts through
+//    the 🌱 button's own steps (gruEnroll → _ustApply + _ustWrite: cards ADDED, nothing taken away; a starter unit the family has
+//    not added is created only when it is not there).
+//  • IT WAITS: while UF_CAP (8) or more of the child's cards are still being learned (status "introduction"), and on a day the
+//    reading path already started a unit (notebookSettings/<kid>/readFlow/lastAt). It tries again after the next drill. The
+//    card count is over ALL the child's decks, and a child with many decks can sit at 8 or more for good — so that wait ends
+//    after UF_HOLD (7) more days: a unit is never held back more than one extra week, and the card says why it is waiting.
+//  • MOM'S SAY, on the same card: turn it off, ▲ move a unit up, Skip one (and put it back), or Start the next one today.
+//  • Never: before the units and drills have loaded, on a ?dryrun=1 or local copy (by itself), or for a child whose switch is off.
+// Writes (db && !_dryRun(), one field at a time, this child only): notebookSettings/<kid>/unitFeed/on · lastAt · lastId ·
+// order · skip/<unitId>, plus what starting a unit writes. Mom's Day ▸ 📅 Heads-up says what starts next and what just started.
+const UF_DAYS=7, UF_CAP=8, UF_HOLD=7, UF_SOON=2, UF_NEW_MS=3*24*60*60*1000;
+const UF_READ=["Sight Words","Letters","Word Families","Blends","Syllables"];   // the reading path's own units
+const UF_FIRST=["Add and Subtract","Sentences and Words","Measuring","Calendar","Clock","Coins"];   // the order he was given 2026-12-23; the rest follow in the button’s order
+let ufMsg={};   // kid → the line on the card after a tap
+function ufSaved(kid){ const s=((((typeof notebookSettings!=="undefined"&&notebookSettings)||{})[kid])||{}).unitFeed; return (s&&typeof s==="object")?s:{}; }
+function ufOn(kid){ return ufSaved(kid).on===true; }
+function ufMid(t){ const d=new Date(Number(t)||0); d.setHours(0,0,0,0); return d.getTime(); }
+function ufDaysSince(t,now){ return Math.round((ufMid(now)-ufMid(t))/86400000); }   // whole local days
+// "1" | "2" for a child the line-up is for (a grade Mom set), "?" when the grade is only the app's guess, else "".
+function ufGrade(kid){ try{ const g=nbLevelGrade(kid); if(!g||!GRU_GRADES[g.key]) return ""; return g.from!=="before"?g.key:"?"; }catch(e){ return ""; } }
+// Every unit this child could still be fed, in the button's order: [{id,name,stage,what,add,decks}]. Reads only.
+function ufAll(kid){
+  try{
+    const g=ufGrade(kid); if(g!=="1"&&g!=="2") return [];
+    const all=(typeof masteryFromApp==="function")?masteryFromApp():{}, items=(all&&Array.isArray(all[kid]))?all[kid]:[];
+    return gruRows().map(r=>{
+      const a=r.at&&r.at[g], stage=a&&Number(a.stage); if(!stage) return null;
+      const first=Array.from(new Set(_ustCards(r.u,1).map(c=>c._dk))); if(first.some(d=>UF_READ.indexOf(d)>=0)) return null;   // a reading unit
+      const u=(unitStudies||{})[r.id]||null;
+      if(u&&((u.enrolled||{})[kid]||(u.kidStage||{})[kid])) return null;   // already in it
+      if(u&&((typeof uaLocked==="function"&&uaLocked(u,kid))||(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid)))) return null;   // its own hook-up step
+      const src=u||r.u, cards=_ustCards(src,stage); if(!cards.length) return null;
+      const decks=cards.map(c=>c._dk); if(items.some(it=>it&&decks.indexOf(it.subject)>=0)) return null;   // the child has cards in that deck: left alone
+      const sd=_ustStageDef(src,stage);
+      return {id:r.id,name:r.name,stage:stage,what:String(a.what||(sd&&sd.label)||""),add:!u,decks:first};
+    }).filter(Boolean);
+  }catch(e){ return []; }
+}
+// The line-up in order: Mom's order first (ids she moved), then UF_FIRST, then the rest. {list:[…], skipped:[…]}
+function ufPlan(kid){
+  const s=ufSaved(kid), skip=(s.skip&&typeof s.skip==="object")?s.skip:{}, ord=Array.isArray(s.order)?s.order:[], all=ufAll(kid);
+  const rank=p=>{ const i=ord.indexOf(p.id); if(i>=0) return i; let f=-1; p.decks.forEach(d=>{ const k=UF_FIRST.indexOf(d); if(k>=0&&(f<0||k<f)) f=k; }); return 1000+(f>=0?f:UF_FIRST.length+all.indexOf(p)); };
+  const sorted=all.map((p,i)=>({p:p,r:rank(p),i:i})).sort((a,b)=>(a.r-b.r)||(a.i-b.i)).map(x=>x.p);
+  return {list:sorted.filter(p=>skip[p.id]!==true), skipped:sorted.filter(p=>skip[p.id]===true)};
+}
+function ufLearning(kid){ try{ const all=(typeof masteryFromApp==="function")?masteryFromApp():{}, it=(all&&Array.isArray(all[kid]))?all[kid]:[]; return it.filter(i=>i&&i.status==="introduction").length; }catch(e){ return 0; } }
+// Where the child's feed stands now: null (off / nothing left), else {next, kind:"due"|"cards"|"reading"|"wait", days, learning}.
+function ufLook(kid,now){
+  if(!ufOn(kid)) return null; const next=ufPlan(kid).list[0]; if(!next) return null;
+  const s=ufSaved(kid), left=UF_DAYS-ufDaysSince(s.lastAt||0,now);
+  if(left>0) return {next:next,kind:"wait",days:left};
+  const n=ufLearning(kid); if(n>=UF_CAP&&left>-UF_HOLD) return {next:next,kind:"cards",learning:n,days:UF_HOLD+left};   // held one extra week at most
+  const rf=((((notebookSettings||{})[kid])||{}).readFlow||{}).lastAt; if(rf&&ufMid(rf)===ufMid(now)) return {next:next,kind:"reading"};
+  return {next:next,kind:"due"};
+}
+function ufPut(kid,field,val){   // one field of this child's unitFeed; null removes it
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  const ns=notebookSettings[kid]; if(!ns.unitFeed||typeof ns.unitFeed!=="object") ns.unitFeed={};
+  const parts=field.split("/"); let o=ns.unitFeed;
+  if(parts.length===2){ if(!o[parts[0]]||typeof o[parts[0]]!=="object") o[parts[0]]={}; o=o[parts[0]]; }
+  const k=parts[parts.length-1]; if(val==null) delete o[k]; else o[k]=val;
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()){ const r=db.ref("notebookSettings/"+kid+"/unitFeed/"+field); if(val==null) r.remove(); else r.set(val); } }catch(e){}
+}
+function ufRepaint(){ try{ renderAll(); }catch(e){} }
+// Start ONE unit of the line-up for the child (the 🌱 button's steps). done(true|false) once it is known.
+function ufStart(kid,p,done){
+  const live=(typeof db!=="undefined"&&db)&&!_dryRun();
+  if(!p.add){ done(gruEnroll(p.id,kid,p.stage)); return; }
+  const mk=STARTER_UNITS[p.id], u=mk&&mk(); if(!u||u._shell){ done(false); return; } u.addedTs=Date.now();
+  const after=()=>{ unitStudies[p.id]=u; done(gruEnroll(p.id,kid,p.stage)); };
+  // Only ever creates the unit — if the family already has it (another device), theirs stands and the unit waits for the next try.
+  if(live) db.ref("unitStudies/"+p.id).transaction(cur=>cur?undefined:(typeof haUnitOut==="function"?haUnitOut(u):u)).then(r=>{ if(r&&r.committed) after(); else done(false); }).catch(()=>done(false));
+  else after();
+}
+// By itself: after a drill's scores are saved. Returns true when a start was claimed (the writes follow the claim).
+function ufAfterDrill(kid){
+  if(!kid||typeof _haMastReady==="undefined"||_haMastReady!==true||typeof _haUnitsReady==="undefined"||_haUnitsReady!==true) return false;   // the units AND the drills have arrived
+  if(typeof db==="undefined"||!db||(typeof _dryRun==="function"&&_dryRun())) return false;   // only against the real database
+  const now=Date.now(), L=ufLook(kid,now); if(!L||L.kind!=="due") return false;
+  const was=Number(ufSaved(kid).lastAt)||0, p=L.next;
+  db.ref("notebookSettings/"+kid+"/unitFeed/lastAt").transaction(function(cur){ return (Number(cur)||0)===was?now:undefined; })
+    .then(function(r){ if(!r||!r.committed) return;
+      notebookSettings[kid].unitFeed.lastAt=now;
+      ufStart(kid,p,function(ok){
+        if(ok){ ufPut(kid,"lastId",p.id); try{ if(typeof gwShowToast==="function"&&momHere()) gwShowToast(cap(kid)+": "+p.name+" started"); }catch(e){} }
+        else ufPut(kid,"lastAt",was||null);   // nothing started: the week is given back
+      });
+    }).catch(function(){});
+  return true;
+}
+// Mom's taps.
+function ufSet(kid,on){ if(!momHere()||!kid) return; if(on===true){ ufPut(kid,"lastAt",Date.now()); ufPut(kid,"on",true); } else ufPut(kid,"on",null); delete ufMsg[kid]; ufRepaint(); }
+function ufSkip(kid,id,skip){ if(!momHere()||!kid||!id) return; ufPut(kid,"skip/"+id,skip===true?true:null); ufRepaint(); }
+function ufUp(kid,id){
+  if(!momHere()) return; const ids=ufPlan(kid).list.map(p=>p.id), i=ids.indexOf(id); if(i<1) return;
+  ids.splice(i,1); ids.splice(i-1,0,id); ufPut(kid,"order",ids); ufRepaint();
+}
+function ufNow(kid){
+  if(!momHere()) return false;
+  if(typeof _haMastReady!=="undefined"&&!_haMastReady&&typeof db!=="undefined"&&db){ ufMsg[kid]="Still loading the cards. Try again in a moment."; ufRepaint(); return false; }
+  const p=ufPlan(kid).list[0]; if(!p) return false;
+  ufStart(kid,p,function(ok){
+    if(ok){ ufPut(kid,"lastAt",Date.now()); ufPut(kid,"lastId",p.id); ufMsg[kid]="Started "+p.name+". The first new cards are in "+cap(kid)+"’s drills. The next unit starts in a week."; }
+    else ufMsg[kid]="It could not be started. Try again in a moment.";
+    ufRepaint();
+  });
+  return true;
+}
+function ufWhen(L,kid){
+  const nm=esc(cap(kid));
+  if(L.kind==="wait") return 'starts in '+(L.days===1?'1 day':L.days+' days')+', after a drill is saved';
+  if(L.kind==="cards") return 'is waiting: '+nm+' has '+L.learning+' cards still being learned. It starts once that is under '+UF_CAP+', or in '+(L.days===1?'1 day':L.days+' days')+' at the latest';
+  if(L.kind==="reading") return 'starts tomorrow, because a reading unit started today';
+  return 'starts after '+nm+'’s next drill';
+}
+function ufRowHtml(kid){
+  if(!momHere()||!kid) return "";
+  const g=ufGrade(kid); if(!g) return "";
+  const nm=esc(cap(kid)), B='font-family:\'DM Sans\',sans-serif;cursor:pointer', box='<div id="unitfeed-row" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:#eff6ff;border:1.5px solid #bfdbfe">';
+  const head=sw=>'<div style="display:flex;align-items:center;gap:8px">'+sw+'<span style="font-size:12.5px;font-weight:800;color:#1e3a8a">📆 One new unit a week</span></div>';
+  if(g==="?") return box+head("")+'<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-top:5px">Set '+nm+'’s Grade above first. Then this can start one new unit a week by itself.</div></div>';
+  const pl=ufPlan(kid), on=ufOn(kid);
+  if(!on&&!pl.list.length&&!pl.skipped.length) return "";
+  const sw='<button onclick="ufSet(\''+kid+'\','+(!on)+')" aria-pressed="'+on+'" title="'+(on?'On. Tap to turn off':'Off. Tap to turn on')+'" style="width:34px;height:20px;border-radius:20px;border:none;background:'+(on?'#16a34a':'#d1d5db')+';position:relative;cursor:pointer;flex-shrink:0;padding:0"><span style="position:absolute;top:2px;'+(on?'right:2px':'left:2px')+';width:16px;height:16px;border-radius:50%;background:#fff;display:block"></span></button>';
+  const names=pl.list.map(p=>esc(p.name)).join(", ");
+  let h=box+head(sw);
+  if(!on) return h+'<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-top:5px">Turn this on and a new unit starts for '+nm+' by itself each week, right after a drill is saved. You do not have to start them. The first one starts a week from the day you turn it on. In line: '+(names||'nothing right now')+'.</div></div>';
+  const L=ufLook(kid,Date.now());
+  h+='<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-top:5px">'+(L?'<b style="color:#1f2937">'+esc(L.next.name)+'</b> '+ufWhen(L,kid)+'. After that, one more each week.':'Nothing is left in line for '+nm+'.')+'</div>';
+  if(pl.list.length){
+    const sb='min-height:30px;padding:3px 9px;border-radius:8px;border:1.5px solid var(--border);background:#fff;color:#374151;font-size:11px;font-weight:800;'+B;
+    h+='<div style="display:flex;flex-direction:column;gap:4px;margin-top:8px">'+pl.list.map((p,i)=>'<div class="uf-item" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:5px 8px;border-radius:9px;background:#fff;border:1.5px solid '+(i===0?'#60a5fa':'var(--border)')+'"><span style="flex:1;min-width:120px;font-size:12px;font-weight:'+(i===0?'800':'600')+';color:#1f2937">'+(i+1)+'. '+esc(p.name)+' <span style="font-weight:500;color:var(--muted)">('+esc(p.what)+')</span></span>'+
+      (i>0?'<button onclick="ufUp(\''+kid+'\',\''+esc(p.id)+'\')" title="Move up" style="'+sb+'">▲</button>':'')+
+      '<button onclick="ufSkip(\''+kid+'\',\''+esc(p.id)+'\',true)" style="'+sb+'">Skip</button></div>').join("")+'</div>'+
+      '<button onclick="ufNow(\''+kid+'\')" style="margin-top:8px;min-height:36px;padding:6px 14px;border-radius:9px;border:1.5px solid #1d4ed8;background:#fff;color:#1d4ed8;font-size:12px;font-weight:800;'+B+'">Start '+esc(pl.list[0].name)+' today</button>';
+  }
+  if(pl.skipped.length) h+='<div style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:8px">Skipped: '+pl.skipped.map(p=>esc(p.name)+' <button onclick="ufSkip(\''+kid+'\',\''+esc(p.id)+'\',false)" style="padding:2px 8px;border-radius:8px;border:1.5px solid var(--border);background:#fff;color:#374151;font-size:10.5px;font-weight:800;'+B+'">Put back</button>').join(" ")+'</div>';
+  if(ufMsg[kid]) h+='<div id="unitfeed-msg" style="font-size:11px;font-weight:700;color:#166534;line-height:1.45;margin-top:6px">'+esc(ufMsg[kid])+'</div>';
+  return h+'</div>';
+}
+// Mom's Day ▸ 📅 Heads-up: what just started by itself, and what starts in the next two days (or is waiting). "" = nothing to say.
+function ufMomDayHtml(){
+  try{
+    if(!momHere()) return "";
+    if(typeof _haUnitsReady==="undefined"||!_haUnitsReady||typeof _haMastReady==="undefined"||!_haMastReady) return "";
+    const now=Date.now(), lines=[];
+    (typeof ROSTER!=="undefined"?ROSTER:[]).forEach(function(kid){
+      if(!ufOn(kid)) return; const s=ufSaved(kid), who='<b>'+esc(cap(kid))+'</b> \u00B7 ';
+      const lu=s.lastId&&(unitStudies||{})[s.lastId];
+      if(lu&&(now-Number(s.lastAt))<UF_NEW_MS&&(now-Number(s.lastAt))>=0) lines.push(who+esc(String(lu.title||s.lastId).replace(/ Path$/,""))+' started by itself.');
+      const L=ufLook(kid,now); if(!L||(L.kind==="wait"&&L.days>UF_SOON)) return;
+      lines.push(who+esc(L.next.name)+' '+ufWhen(L,kid)+'.');
+    });
+    if(!lines.length) return "";
+    return '<div id="uf-note" style="margin:8px 12px;padding:10px 12px;border:1.5px solid #bfdbfe;background:#eff6ff;border-radius:12px"><div style="font-size:12px;font-weight:800;color:#1e3a8a;margin-bottom:4px">📆 One new unit a week</div>'+
+      lines.map(function(l){ return '<div style="font-size:12px;color:#1f2937;line-height:1.5">'+l+'</div>'; }).join("")+'</div>';
+  }catch(e){ return ""; }
+}
+// The hooks: each one chains to whatever is there (the reading path wraps the same ones), and this runs after it.
+const ufSetupRow0=nbSetupRowHtml;
+nbSetupRowHtml=function(kid){ return ufSetupRow0(kid)+ufRowHtml(kid); };
+const ufAfter0=saAfterDrill;
+saAfterDrill=function(kid){ const n=ufAfter0(kid); try{ ufAfterDrill(kid); }catch(e){} return n; };
+const ufMomDay0=saMomDayHtml;
+saMomDayHtml=function(){ return ufMomDay0()+ufMomDayHtml(); };
+// UNITFEED_END
+// READFLOW_START — 📖 the reading paths flow from one to the next by themselves, and a family can adjust the flow (Andrew
+// 2026-12-23: "is letter sounds then blends and word familes and then sightwords all an automatic path that will flow smartly" →
+// "yes build it but also make an editor where paths can be adjusted by family"). Until now each reading path (Letters, Word
+// Families, Sight Words, Blends, Syllables) was its own unit: inside one, the next stage starts by itself (STAGEAUTO), but nothing
+// started the NEXT PATH — a child who finished letter sounds sat there until Mom added Word Families on the Units tab.
+//  • The suggested flow (RF_STEPS; each step = start one path at a stage once another path has got far enough):
+//      Word Families when Letter sounds is mostly passed off → Sight Words when the first families are half passed off →
+//      the letter-team stage (the Letters Path's own next stage, sh th ch) HELD until the short o, e, u families are passed off →
+//      Blends when the short families are all passed off → Syllables when Blends with r is passed off.
+//  • When: right after a drill's scores are saved (in front of STAGEAUTO's own step). A due step is claimed with ONE transaction on
+//    notebookSettings/<kid>/readFlow/lastAt (empty or another day → now), so two devices can't both start it and only one new path
+//    starts for a child in a day. Then the start is the Units tab's own (_ustApply + _ustWrite: the child's first cards of that
+//    stage, the deck settings, kidStage + enrolled); a starter unit the family has not added is added first, create-only, the
+//    way ＋ Add to our family does. The kidStage record carries autoAt, so Mom's Day says "started by itself" for 3 days.
+//  • Not too much at once: no new path starts while RF_CAP (8) or more reading cards are still being learned.
+//  • Never: before the units and drills have loaded, on a ?dryrun=1 or local copy, a path the child is already in, a deck the
+//    child has any card in, a unit with its own hook-up step. A child placed PAST a step's waiting point (a 2nd grader started at
+//    silent e) is not given the earlier paths. A child with a book hook-up on a reading path (🔗) follows the book: the flow is
+//    off for that child until Mom turns it on.
+//  • The editor: 📖 Reading path card on the Notebook tab, Mom only. "For the whole family" edits ONE flow every child follows
+//    (settings/readFlow); "Just for <child>" puts that child's own changes on top (notebookSettings/<kid>/readFlow). Per step:
+//    on/off, the stage the path starts at, what it waits for (path, stage, how far), and its place in the order; plus the
+//    card limit, the main switch, and a way back. Only what differs from the layer underneath is stored; every tap is one
+//    targeted set / remove / multi-path update of those fields, through db only when db && !_dryRun().
+//  • Mom's Day ▸ 📅 Heads-up: what is ready to start, what starts soon, and what the flow is holding. Reads only.
+const RF_STEPS=[
+  {key:"wf",deck:"Word Families",stage:1,after:{deck:"Letters",stage:3,level:"most"}},
+  {key:"sw",deck:"Sight Words",stage:1,after:{deck:"Word Families",stage:1,level:"half"}},
+  {key:"lt",deck:"Letters",stage:4,gate:true,after:{deck:"Word Families",stage:2,level:"done"}},   // a hold on the Letters Path's own next stage
+  {key:"bl",deck:"Blends",stage:1,after:{deck:"Word Families",stage:3,level:"done"}},
+  {key:"sy",deck:"Syllables",stage:1,after:{deck:"Blends",stage:3,level:"done"}}
+];
+const RF_LEVELS=[["start","has started",0],["half","is half passed off",0.5],["most","is mostly passed off",0.75],["done","is all passed off",1]];
+const RF_CAP=8, RF_CAPS=[4,6,8,12,0], RF_SOON=3, RF_FIELDS=["off","stage","aDeck","aStage","aLevel","ord"];
+let rfFam={}, rfFamReady=false, _rfListening=false, rfScope="fam";
+try{ const _rf=HA_LS.getItem("ha_readflow"); if(_rf) rfFam=JSON.parse(_rf)||{}; }catch(e){}
+function _rfId(v){ return typeof v==="string"&&!!v&&!/[.#$\[\]\/]/.test(v); }   // safe as one database key
+// The family's flow arrives with the app's other settings (one hook line where the listeners start); a drill save asks again in case.
+function rfListen(){
+  if(_rfListening||typeof db==="undefined"||!db) return; _rfListening=true;
+  try{ db.ref("settings/readFlow").on("value",function(s){ const v=s.val(); rfFam=(v&&typeof v==="object")?v:{}; rfFamReady=true;
+      try{ HA_LS.setItem("ha_readflow",JSON.stringify(rfFam)); }catch(e){}
+      try{ if(typeof tab!=="undefined"&&tab==="notebook"&&typeof momHere==="function"&&momHere()){ const el=document.getElementById("content"); if(el&&!(document.activeElement&&document.activeElement.tagName==="SELECT")) keepScroll("#rf-card",function(){ renderNotebook(el); }); } }catch(e){}
+    },function(){ rfFamReady=true; }); }catch(e){ rfFamReady=true; }
+}
+// One reading path, found by the deck its FIRST stage fills (no unit is named here): the family's copy, else the code's record.
+let _rfCode={}, _rfIds=null;
+function rfUnit(deck){
+  if(!_rfIds){ _rfIds={}; Object.keys(STARTER_UNITS).forEach(function(k){ try{ const c=STARTER_UNITS[k](); if(!c||c._shell||!c.stages) return; _rfCode[k]=c;
+      _ustCards(c,1).forEach(function(x){ if(_rfIds[x._dk]==null) _rfIds[x._dk]=k; }); }catch(e){} }); }
+  const id=_rfIds[deck]||null; if(!id) return null;
+  const code=_rfCode[id]||null, fam=((typeof unitStudies!=="undefined"&&unitStudies)||{})[id]||null, src=fam||code; if(!src) return null;
+  return {id:id,code:code,fam:fam,src:src,name:String(src.title||id).replace(/ Path$/,""),emoji:src.emoji||"\u{1F4D8}"};
+}
+function rfDecks(){ const out=[]; RF_STEPS.forEach(function(s){ [s.after.deck,s.deck].forEach(function(d){ if(out.indexOf(d)<0) out.push(d); }); }); return out; }
+function rfStages(un){ return un?_ustStagesWithCards(un.src):[]; }
+function rfStageLabel(un,n){ const sd=un&&_ustStageDef(un.src,n); return (sd&&sd.label)||("Stage "+n); }
+function rfSaved(kid){ const s=((typeof notebookSettings!=="undefined"&&notebookSettings||{})[kid]||{}).readFlow; return (s&&typeof s==="object")?s:{}; }
+function rfItems(kid){ const all=(typeof masteryFromApp==="function")?masteryFromApp():{}, a=all&&all[kid]; return Array.isArray(a)?a:(a&&typeof a==="object"?Object.values(a):[]); }
+// PURE: the steps, with each layer's saved changes put on top in turn (the family's, then the child's). A bad value is passed over.
+function rfBuild(layers){
+  const decks=rfDecks();
+  const out=RF_STEPS.map(function(d,i){
+    const st={key:d.key,deck:d.deck,gate:!!d.gate,off:false,stage:d.stage,after:{deck:d.after.deck,stage:d.after.stage,level:d.after.level},ord:i,i:i};
+    (layers||[]).forEach(function(L){ const e=L&&typeof L==="object"&&L[d.key]; if(!e||typeof e!=="object") return;
+      if(e.off===true||e.off===false) st.off=e.off;
+      if(!d.gate&&Number.isInteger(e.stage)&&_ustCards((rfUnit(d.deck)||{src:{}}).src,e.stage).length) st.stage=e.stage;
+      if(typeof e.aDeck==="string"&&e.aDeck!==d.deck&&decks.indexOf(e.aDeck)>=0&&e.aDeck!==st.after.deck){ const s1=rfStages(rfUnit(e.aDeck))[0]; if(s1){ st.after.deck=e.aDeck; st.after.stage=s1.n; } }
+      if(Number.isInteger(e.aStage)&&_ustCards((rfUnit(st.after.deck)||{src:{}}).src,e.aStage).length) st.after.stage=e.aStage;
+      if(RF_LEVELS.some(function(l){ return l[0]===e.aLevel; })) st.after.level=e.aLevel;
+      if(typeof e.ord==="number"&&isFinite(e.ord)) st.ord=e.ord;
+    });
+    return st;
+  });
+  return out.sort(function(a,b){ return (a.ord-b.ord)||(a.i-b.i); });
+}
+function rfLayers(kid,scope){ const f=rfFam&&rfFam.steps, k=rfSaved(kid).steps; return scope==="none"?[]:scope==="fam"?[f]:[f,k]; }
+function rfSteps(kid,scope){ return rfBuild(rfLayers(kid,scope||"kid")); }
+function rfCapOf(kid,scope){ const ok=function(v){ return typeof v==="number"&&RF_CAPS.indexOf(v)>=0; }; const k=rfSaved(kid).cap, f=rfFam&&rfFam.cap;
+  if(scope!=="fam"&&scope!=="none"&&ok(k)) return k; if(scope!=="none"&&ok(f)) return f; return RF_CAP; }
+// A child with a book hook-up (🔗) on one of the reading paths follows the book.
+function rfOwnBook(kid){ return rfDecks().some(function(d){ const un=rfUnit(d); try{ return !!(un&&typeof uaSpec==="function"&&uaSpec(un.src,kid)); }catch(e){ return false; } }); }
+function rfFamOn(){ return !(rfFam&&rfFam.off===true); }
+function rfOn(kid){ const s=rfSaved(kid); if(s.on===true) return true; if(s.on===false) return false; return rfFamOn()&&!rfOwnBook(kid); }
+// Has the path a step waits for got far enough? {state: "met" | "wait" | "past" (the child was placed beyond it) | "out" (not in that path)}
+function rfTrig(kid,a){
+  const un=rfUnit(a.deck), u=un&&un.fam, ks=u&&(u.kidStage||{})[kid];
+  if(!u||!ks||!(u.enrolled||{})[kid]||!Number(ks.stage)) return {state:"out"};
+  const at=Number(ks.stage), lv=RF_LEVELS.find(function(l){ return l[0]===a.level; })||RF_LEVELS[3];
+  if(at<a.stage) return {state:"wait",before:true};
+  if(at>a.stage){
+    const want={}; _ustCards(u,a.stage).forEach(function(c){ if(!(((u.decks||[]).find(function(d){ return d&&d.key===c._dk; }))||{}).side) want[c._dk+"\u0001"+c.name]=1; });
+    const has=rfItems(kid).some(function(i){ return i&&want[i.subject+"\u0001"+i.prompt]&&i.status!=="introduction"&&i.status!=="parked"; });
+    return {state:has?"met":"past"};
+  }
+  const st=unitStageStatus(u,kid); if(!st) return {state:"out"};
+  const full=st.need||st.total||0, need=lv[2]>=1?full:Math.ceil(lv[2]*full), ok=lv[2]>=1?!!st.ready:(st.on>=need);
+  return {state:ok?"met":"wait",on:st.on||0,need:need};
+}
+// Will a step that is switched on still bring this child into that path?
+function rfBrings(kid,deck,steps){ return steps.some(function(s){ if(s.gate||s.off||s.deck!==deck) return false; const k=rfLook(kid,s,steps).kind; return k==="due"||k==="wait"||k==="out"; }); }
+// PURE-ish (reads the loaded units and drills): where one step stands for one child.
+function rfLook(kid,s,steps){
+  const un=rfUnit(s.deck); if(!un) return {kind:"none"};
+  const u=un.fam, ks=u&&(u.kidStage||{})[kid], inIt=!!(u&&((u.enrolled||{})[kid]||ks));
+  if(s.gate){
+    if(!inIt) return {kind:"notin"};
+    if(Number(ks&&ks.stage)>=s.stage) return {kind:"in",stage:Number(ks.stage)};
+    if(s.off) return {kind:"off"};
+    const t=rfTrig(kid,s.after);
+    if(t.state==="wait"||(t.state==="out"&&rfBrings(kid,s.after.deck,steps||[]))) return {kind:"held",t:t};
+    return {kind:"open",t:t};
+  }
+  if(inIt) return {kind:"in",stage:Number(ks&&ks.stage)||0};
+  if(s.off) return {kind:"off"};
+  try{ if((typeof uaSpec==="function"&&uaSpec(un.src,kid))||(u&&typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid))) return {kind:"own"}; }catch(e){ return {kind:"own"}; }
+  const cards=_ustCards(un.src,s.stage); if(!cards.length) return {kind:"none"};
+  const decks=cards.map(function(c){ return c._dk; }); if(rfItems(kid).some(function(i){ return i&&decks.indexOf(i.subject)>=0; })) return {kind:"has"};
+  const t=rfTrig(kid,s.after);
+  return {kind:t.state==="met"?"due":t.state,t:t};
+}
+function rfLearning(kid){ const dk={}; rfDecks().forEach(function(d){ const un=rfUnit(d); ((un&&un.src.decks)||[]).forEach(function(x){ if(x&&x.key) dk[x.key]=1; }); });
+  return rfItems(kid).filter(function(i){ return i&&i.status==="introduction"&&dk[i.subject]; }).length; }
+function rfOtherAt(kid){ const o=((typeof notebookSettings!=="undefined"&&notebookSettings||{})[kid]||{}).unitFeed; return (o&&typeof o==="object"&&Number(o.lastAt))||0; }   // another starter's unit today (the weekly unit feed) counts too
+function rfSameDay(a,b){ return !!a&&new Date(Number(a)).toDateString()===new Date(Number(b)).toDateString(); }
+// The step that is due for this child, and what (if anything) makes it wait: {step, hold: "" | "cap" | "day", learning, cap}. null = none.
+function rfNext(kid,now){
+  if(!kid||!rfOn(kid)) return null;
+  const steps=rfSteps(kid), s=steps.find(function(x){ return !x.gate&&rfLook(kid,x,steps).kind==="due"; }); if(!s) return null;
+  const cap=rfCapOf(kid), n=rfLearning(kid);
+  return {step:s,hold:(cap>0&&n>=cap)?"cap":(rfSameDay(rfSaved(kid).lastAt,now)||rfSameDay(rfOtherAt(kid),now))?"day":"",learning:n,cap:cap};
+}
+// Is the flow holding this row's next stage (the letter-team stage)? → the step, else null.
+function rfHolds(u,kid){
+  if(!u||!kid||!rfOn(kid)) return null;
+  const steps=rfSteps(kid), s=steps.find(function(x){ const un=x.gate&&rfUnit(x.deck); return !!(un&&un.id===u.id); }); if(!s) return null;
+  if(rfLook(kid,s,steps).kind!=="held") return null;
+  const st=unitStageStatus(u,kid); return (st&&st.next&&Number(st.next.n)===s.stage)?s:null;
+}
+// By itself: after a drill's scores are saved. true = a claim was sent (the start follows it).
+function rfAfterDrill(kid){
+  rfListen();
+  if(!kid||!_rfId(kid)||typeof _haMastReady==="undefined"||_haMastReady!==true||typeof _haUnitsReady==="undefined"||_haUnitsReady!==true||!rfFamReady) return false;   // the units, the drills AND the family's flow have arrived
+  if(typeof db==="undefined"||!db||(typeof _dryRun==="function"&&_dryRun())) return false;   // only against the real database
+  const now=Date.now(), n=rfNext(kid,now); if(!n||n.hold) return false;
+  const key=n.step.key;
+  try{ if(!notebookSettings[kid]) notebookSettings[kid]={}; const ns=notebookSettings[kid]; if(!ns.readFlow||typeof ns.readFlow!=="object") ns.readFlow={}; ns.readFlow.lastAt=now; }catch(e){}   // at once, so nothing else starts a unit for this child in the same drill save
+  db.ref("notebookSettings/"+kid+"/readFlow/lastAt").transaction(function(cur){ return rfSameDay(cur,now)?undefined:now; })
+    .then(function(r){ if(r&&r.committed) rfGo(kid,key,now); }).catch(function(){});
+  return true;
+}
+// After the claim: the Units tab's own Start for that path at that stage, with nothing marked as known.
+function rfGo(kid,key,now){
+  const steps=rfSteps(kid), s=steps.find(function(x){ return x.key===key; }); if(!s||s.gate||rfLook(kid,s,steps).kind!=="due") return;
+  const un=rfUnit(s.deck), id=un.id;
+  const enroll=function(){
+    const u=unitStudies[id]; if(!u||(u.enrolled||{})[kid]||(u.kidStage||{})[kid]) return;
+    const w=_ustApply(u,kid,s.stage,"","",""); if(!w) return;
+    const rec={stage:s.stage,knows:"",subject:"",map:"",ts:now,autoAt:now,flow:true};
+    _ustWrite(id,kid,w,rec);
+    if(!u.enrolled) u.enrolled={}; u.enrolled[kid]=true;
+    if(!u.kidStage) u.kidStage={}; u.kidStage[kid]=rec;
+    try{ if(typeof gwShowToast==="function"&&typeof momHere==="function"&&momHere()) gwShowToast(cap(kid)+": "+un.name+" started"); }catch(e){}
+  };
+  if(un.fam){ enroll(); return; }
+  const mk=STARTER_UNITS[id], nu=mk&&mk(); if(!nu||nu._shell) return; nu.addedTs=now;
+  // Only ever creates the unit — if the family already has it (another device), theirs stands.
+  db.ref("unitStudies/"+id).transaction(function(cur){ return cur?undefined:(typeof haUnitOut==="function"?haUnitOut(nu):nu); })
+    .then(function(r){ if(r&&r.committed&&!unitStudies[id]) unitStudies[id]=nu; enroll(); }).catch(function(){});
+}
+function rfWaitWords(s){ const un=rfUnit(s.after.deck), lv=RF_LEVELS.find(function(l){ return l[0]===s.after.level; })||RF_LEVELS[3]; return (un?un.name:s.after.deck)+" \u00B7 "+rfStageLabel(un,s.after.stage)+" "+lv[1]; }
+function rfStepName(s){ const un=rfUnit(s.deck); return un?(s.gate?rfStageLabel(un,s.stage):un.name):s.deck; }
+// Mom's Day ▸ 📅 Heads-up. "" when there is nothing to say.
+function rfMomDayHtml(){
+  if(!(typeof momHere==="function"&&momHere())) return "";
+  if(typeof _haUnitsReady==="undefined"||!_haUnitsReady||typeof _haMastReady==="undefined"||!_haMastReady) return "";
+  const now=Date.now(), lines=[];
+  (typeof ROSTER!=="undefined"?ROSTER:[]).forEach(function(kid){
+    if(!rfOn(kid)) return; const who='<b>'+utsEsc(cap(kid))+'</b> \u00B7 ', steps=rfSteps(kid), n=rfNext(kid,now);
+    if(n){ const nm=utsEsc(rfStepName(n.step));
+      lines.push(who+nm+(n.hold==="cap"?' is ready to start. It waits while '+n.learning+' reading cards are still being learned (the limit is '+n.cap+').':n.hold==="day"?' starts tomorrow. Only one new path starts in a day.':' starts after the next drill.')); }
+    else { const s=steps.find(function(x){ if(x.gate) return false; const L=rfLook(kid,x,steps); return L.kind==="wait"&&!L.t.before&&(L.t.need-L.t.on)<=RF_SOON; });
+      if(s){ const L=rfLook(kid,s,steps), left=L.t.need-L.t.on; lines.push(who+utsEsc(rfStepName(s))+' starts soon ('+(left===1?'1 more card':left+' more cards')+' of '+utsEsc(rfStageLabel(rfUnit(s.after.deck),s.after.stage))+' to pass off).'); } }
+    steps.forEach(function(x){ if(!x.gate) return; const un=rfUnit(x.deck), u=un&&un.fam; if(!u||!rfHolds(u,kid)) return;
+      const st=unitStageStatus(u,kid); if(st&&st.ready) lines.push(who+utsEsc(rfStepName(x))+' waits until '+utsEsc(rfWaitWords(x))+'.'); });
+  });
+  if(!lines.length) return "";
+  return '<div id="rf-note" style="margin:8px 12px;padding:10px 12px;border:1.5px solid #bfdbfe;background:#eff6ff;border-radius:12px"><div style="font-size:12px;font-weight:800;color:#1e40af;margin-bottom:4px">\u{1F4D6} Reading path</div>'+
+    lines.map(function(l){ return '<div style="font-size:12px;color:#1f2937;line-height:1.5">'+l+'</div>'; }).join("")+
+    '<div style="font-size:10.5px;color:var(--muted);margin-top:4px">Change the order, or turn it off, on the Notebook tab under \u{1F4D6} Reading path.</div></div>';
+}
+// ── the editor ──
+function rfRepaint(){ try{ if(typeof tab!=="undefined"&&tab==="notebook"){ const el=document.getElementById("content"); if(el) keepScroll("#rf-card",function(){ renderNotebook(el); }); } }catch(e){} }
+function rfScopeSet(v){ rfScope=(v==="kid")?"kid":"fam"; rfRepaint(); }
+// The one writer. paths = {"<field path under the layer's readFlow>": value | null}; ONE targeted update of just those fields.
+function rfSave(scope,kid,paths){
+  const root=scope==="fam"?"settings/readFlow":"notebookSettings/"+kid+"/readFlow";
+  let o; if(scope==="fam") o=rfFam=(rfFam&&typeof rfFam==="object")?rfFam:{};
+  else { if(!notebookSettings[kid]) notebookSettings[kid]={}; const ns=notebookSettings[kid]; if(!ns.readFlow||typeof ns.readFlow!=="object") ns.readFlow={}; o=ns.readFlow; }
+  Object.keys(paths).forEach(function(p){ const parts=p.split("/"); let t=o; for(let i=0;i<parts.length-1;i++){ if(!t[parts[i]]||typeof t[parts[i]]!=="object") t[parts[i]]={}; t=t[parts[i]]; }
+    if(paths[p]===null) delete t[parts[parts.length-1]]; else t[parts[parts.length-1]]=paths[p]; });
+  try{ if(scope==="fam") HA_LS.setItem("ha_readflow",JSON.stringify(rfFam)); else HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()) db.ref(root).update(paths); }catch(e){}
+  rfRepaint();
+}
+// A tap or a pick in the editor. what: on · cap · off · stage · aDeck · aStage · aLevel · up · down · reset
+function rfEdit(kid,what,key,val){
+  if(!momHere()||!_rfId(kid)) return;
+  const scope=rfScope==="kid"?"kid":"fam", under=scope==="fam"?"none":"fam";
+  if(what==="on"){
+    if(scope==="fam"){ rfSave("fam",kid,{off:rfFamOn()?true:null}); return; }
+    const want=!rfOn(kid), base=rfFamOn()&&!rfOwnBook(kid); rfSave("kid",kid,{on:want===base?null:want}); return; }
+  if(what==="cap"){ const v=Number(val); if(RF_CAPS.indexOf(v)<0) return; rfSave(scope,kid,{cap:v===rfCapOf(kid,under)?null:v}); return; }
+  if(what==="reset"){ rfSave(scope,kid,{steps:null,cap:null}); return; }
+  const here=rfSteps(kid,scope), low=rfSteps(kid,under), s=here.find(function(x){ return x.key===key; }), b=low.find(function(x){ return x.key===key; }); if(!s||!b) return;
+  const P="steps/"+key+"/", set=function(f,v,bv){ const o={}; o[P+f]=(v===bv)?null:v; rfSave(scope,kid,o); };
+  if(what==="off"){ set("off",!s.off,b.off); return; }
+  if(what==="stage"){ const v=Number(val); if(s.gate||!_ustCards((rfUnit(s.deck)||{src:{}}).src,v).length) return; set("stage",v,b.stage); return; }
+  if(what==="aDeck"){ const v=String(val), s1=rfStages(rfUnit(v))[0]; if(v===s.deck||rfDecks().indexOf(v)<0||!s1) return;
+    const o={}, same=(v===b.after.deck&&s1.n===b.after.stage); o[P+"aDeck"]=same?null:v; o[P+"aStage"]=same?null:s1.n; rfSave(scope,kid,o); return; }
+  if(what==="aStage"){ const v=Number(val); if(!_ustCards((rfUnit(s.after.deck)||{src:{}}).src,v).length) return;
+    const o={}; if(s.after.deck===b.after.deck) o[P+"aStage"]=(v===b.after.stage)?null:v; else { o[P+"aDeck"]=s.after.deck; o[P+"aStage"]=v; } rfSave(scope,kid,o); return; }
+  if(what==="aLevel"){ const v=String(val); if(!RF_LEVELS.some(function(l){ return l[0]===v; })) return; set("aLevel",v,b.after.level); return; }
+  if(what==="up"||what==="down"){
+    const keys=here.map(function(x){ return x.key; }), i=keys.indexOf(key), j=what==="up"?i-1:i+1; if(j<0||j>=keys.length) return;
+    keys[i]=keys[j]; keys[j]=key;
+    // the order underneath this layer, were this layer's own order taken away
+    const lowKeys=low.map(function(x){ return x.key; }), same=keys.join()===lowKeys.join(), o={};
+    keys.forEach(function(k,n){ o["steps/"+k+"/ord"]=same?null:n; }); rfSave(scope,kid,o); return; }
+}
+function rfLookWords(kid,s,L){
+  const un=rfUnit(s.deck), nm=cap(kid);
+  switch(L.kind){
+    case "in": return ["#15803d",s.gate?"\u2713 Started":"\u2713 "+nm+" is on it"+(L.stage?" (Stage "+L.stage+" \u00B7 "+rfStageLabel(un,L.stage)+")":"")];
+    case "notin": return ["#6b7280",nm+" is not on the "+(un?un.name:"")+" Path yet"];
+    case "off": return ["#6b7280","Off"];
+    case "own": return ["#6b7280",nm+" has a hook-up for this on the Units tab, so it is left alone"];
+    case "has": return ["#6b7280",nm+" already has cards in this deck, so it is left alone"];
+    case "due": return ["#1d4ed8","Ready. It starts after the next drill"];
+    case "wait": return ["#92400e",L.t.before?"Waiting. "+nm+" is not at "+rfStageLabel(rfUnit(s.after.deck),s.after.stage)+" yet":"Waiting. "+L.t.on+" of "+L.t.need+" passed off"];
+    case "past": return ["#92400e",nm+" was placed past this point, so it does not start by itself. Pick another point, or start it on the Units tab"];
+    case "out": return ["#92400e","Waiting for "+((rfUnit(s.after.deck)||{}).name||s.after.deck)+" to start"];
+    case "held": return ["#92400e","Holding it until then"];
+    case "open": return ["#15803d","Not holding. It starts when "+nm+" is ready"];
+    default: return ["#6b7280","Not in this app yet"];
+  }
+}
+// The card on the Notebook tab (Mom only): shown for a child who is on a reading path, or who has a saved flow of their own.
+function rfCardHtml(kid){
+  if(!momHere()||!_rfId(kid)) return "";
+  const inAny=rfDecks().some(function(d){ const un=rfUnit(d), u=un&&un.fam; return !!(u&&((u.enrolled||{})[kid]||(u.kidStage||{})[kid])); });
+  if(!inAny&&!Object.keys(rfSaved(kid)).some(function(k){ return k!=="lastAt"; })) return "";
+  const e=utsEsc, nm=e(cap(kid)), fam=rfScope!=="kid", scope=fam?"fam":"kid", steps=rfSteps(kid,scope), live=rfSteps(kid), on=fam?rfFamOn():rfOn(kid), own=rfOwnBook(kid);
+  const kidEdits=rfSaved(kid).steps&&typeof rfSaved(kid).steps==="object"?rfSaved(kid).steps:{}, hasKid=Object.keys(kidEdits).length>0||rfSaved(kid).cap!=null;
+  const hasFam=!!(rfFam&&((rfFam.steps&&Object.keys(rfFam.steps).length)||rfFam.cap!=null));
+  const sw=function(isOn,click){ return '<button onclick="'+click+'" title="'+(isOn?'On. Tap to turn off':'Off. Tap to turn on')+'" style="width:34px;height:20px;border-radius:20px;border:none;background:'+(isOn?'#16a34a':'#d1d5db')+';position:relative;cursor:pointer;flex-shrink:0;padding:0"><span style="position:absolute;top:2px;'+(isOn?'right:2px':'left:2px')+';width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25)"></span></button>'; };
+  const SEL="padding:4px 6px;border-radius:8px;border:1.5px solid var(--border);background:#fff;font-size:11.5px;font-family:'DM Sans',sans-serif;max-width:100%";
+  const sel=function(what,key,opts,cur){ return '<select style="'+SEL+'" onchange="rfEdit(\''+e(kid)+'\',\''+what+'\',\''+key+'\',this.value)">'+opts.map(function(o){ return '<option value="'+e(o[0])+'"'+(String(o[0])===String(cur)?' selected':'')+'>'+e(o[1])+'</option>'; }).join("")+'</select>'; };
+  const tabBtn=function(v,label){ const a=(v==="fam")===fam; return '<button onclick="rfScopeSet(\''+v+'\')" style="padding:5px 11px;border-radius:9px;border:1.5px solid '+(a?'#1d4ed8':'var(--border)')+';background:'+(a?'#1d4ed8':'#fff')+';color:'+(a?'#fff':'#374151')+';font-size:11.5px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+label+'</button>'; };
+  const mini=function(click,label,dis){ return '<button '+(dis?'disabled ':'')+'onclick="'+click+'" style="width:26px;height:24px;border-radius:7px;border:1.5px solid var(--border);background:#fff;color:#374151;font-size:11px;cursor:'+(dis?'default':'pointer')+';opacity:'+(dis?'.35':'1')+';padding:0">'+label+'</button>'; };
+  const rows=steps.map(function(s,i){
+    const un=rfUnit(s.deck); if(!un) return "";
+    const lv=live.find(function(x){ return x.key===s.key; })||s, L=rfLook(kid,lv,live), W=rfLookWords(kid,lv,L);
+    const others=rfDecks().filter(function(d){ return d!==s.deck&&rfUnit(d); }).map(function(d){ return [d,rfUnit(d).name]; });
+    const aUn=rfUnit(s.after.deck), stg=function(u2){ return rfStages(u2).map(function(x){ return [x.n,x.label||("Stage "+x.n)]; }); };
+    const mine=!fam&&kidEdits[s.key]&&typeof kidEdits[s.key]==="object"&&Object.keys(kidEdits[s.key]).length>0;
+    return '<div style="padding:9px 0;border-top:1px solid var(--border);'+(s.off?'opacity:.6':'')+'">'+
+      '<div style="display:flex;align-items:center;gap:8px">'+sw(!s.off,"rfEdit('"+e(kid)+"','off','"+s.key+"')")+
+        '<span style="flex:1;font-size:12.5px;font-weight:800;color:#1f2937">'+(i+1)+'. '+un.emoji+' '+e(s.gate?un.name+": "+rfStageLabel(un,s.stage):un.name)+(mine?' <span style="font-weight:700;font-size:9.5px;background:#dbeafe;color:#1e40af;padding:1px 7px;border-radius:20px;vertical-align:middle">'+nm+'’s own</span>':'')+'</span>'+
+        mini("rfEdit('"+e(kid)+"','up','"+s.key+"')","\u25B2",i===0)+mini("rfEdit('"+e(kid)+"','down','"+s.key+"')","\u25BC",i===steps.length-1)+'</div>'+
+      '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:6px 0 0 42px;font-size:11.5px;color:#374151">'+
+        (s.gate?'<span>Waits until</span>':'<span>Starts at</span>'+sel("stage",s.key,stg(un),s.stage)+'<span>when</span>')+
+        sel("aDeck",s.key,others,s.after.deck)+sel("aStage",s.key,stg(aUn),s.after.stage)+sel("aLevel",s.key,RF_LEVELS.map(function(l){ return [l[0],l[1]]; }),s.after.level)+'</div>'+
+      '<div style="margin:4px 0 0 42px;font-size:11px;font-weight:700;color:'+W[0]+'">'+e(W[1])+'</div></div>';
+  }).join("");
+  const cap0=rfCapOf(kid,scope);
+  return '<div id="rf-card" style="margin-top:16px;background:#eff6ff;border:1.5px solid #bfdbfe;border-radius:14px;padding:12px 14px">'+
+    '<div style="display:flex;align-items:center;gap:10px;margin-bottom:4px">'+sw(on,"rfEdit('"+e(kid)+"','on')")+
+      '<div style="font-size:12px;font-weight:800;color:#1e40af">\u{1F4D6} Reading path <span style="font-weight:700;font-size:9.5px;letter-spacing:.04em;background:#bfdbfe;color:#1e40af;padding:1px 7px;border-radius:20px;vertical-align:middle;margin-left:4px">MOM</span></div></div>'+
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45">The reading paths start one after another by themselves, right after a drill is saved, when a child is ready for the next one. Mom’s Day tells you what is coming. A child already on a path keeps their place. Change anything here; it only changes what starts from now on.</div>'+
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:9px 0 2px">'+tabBtn("fam","For the whole family")+tabBtn("kid","Just for "+nm)+'</div>'+
+    '<div style="font-size:11px;color:#374151;line-height:1.45;margin-top:4px">'+(fam?'Every child follows this path.'+(hasKid?' '+nm+' has changes of their own on top of it.':''):'Changes here are for '+nm+' only and sit on top of the family’s path.')+
+      (fam?(on?'':' <b>The path is off for the whole family.</b>'):(on?'':' <b>The path is off for '+nm+'.</b>'+(own&&rfSaved(kid).on!==false?' '+nm+' has a book hook-up on a reading path and follows the book. Turn the switch on if you want this path too.':'')))+'</div>'+
+    rows+
+    '<div style="padding-top:9px;border-top:1px solid var(--border);display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:#374151"><span>Hold a new path while</span>'+
+      sel("cap","",RF_CAPS.map(function(c){ return [c,c?c+" or more":"any number of"]; }),cap0)+'<span>reading cards are still being learned. Only one new path starts in a day.</span></div>'+
+    ((fam?hasFam:hasKid)?'<div style="margin-top:8px"><button onclick="rfEdit(\''+e(kid)+'\',\'reset\')" style="padding:5px 11px;border-radius:9px;border:1.5px dashed var(--border);background:#fff;color:#374151;font-size:11px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">\u21BA '+(fam?'Back to the suggested path':'Back to the family’s path')+'</button></div>':'')+
+    ((typeof _dryRun==="function"&&_dryRun())?'<div style="font-size:10.5px;color:#b45309;margin-top:5px">Dry run. Nothing is saved.</div>':'')+
+  '</div>';
+}
+// The hooks: each wraps a function that is already there, so no other block's lines change.
+let _rfHoldKid=null;
+const rfSaAfter0=saAfterDrill;
+saAfterDrill=function(kid){ try{ rfAfterDrill(kid); }catch(e){} _rfHoldKid=kid; try{ return rfSaAfter0(kid); } finally{ _rfHoldKid=null; } };
+const rfSaCan0=saCan;
+saCan=function(u,kid){ if(_rfHoldKid&&_rfHoldKid===kid){ let h=null; try{ h=rfHolds(u,kid); }catch(e){} if(h) return false; } return rfSaCan0(u,kid); };   // only while a drill save is moving stages on: the switch on the row stays
+const rfSaLook0=saLook;
+saLook=function(u,kid,now){ const L=rfSaLook0(u,kid,now); if(L&&(L.kind==="due"||L.kind==="soon")){ try{ if(rfHolds(u,kid)) return null; }catch(e){} } return L; };   // the 📖 box says it waits
+const rfSaMom0=saMomDayHtml;
+saMomDayHtml=function(){ let a=""; try{ a=rfMomDayHtml(); }catch(e){} return rfSaMom0()+a; };
+const rfSaRow0=saRowHtml;
+saRowHtml=function(u,kid,isMom){ const base=rfSaRow0(u,kid,isMom); if(!base) return base; let s=null; try{ s=rfHolds(u,kid); }catch(e){}
+  return s?base+'<div style="font-size:11px;color:#1e40af;font-weight:700;margin-top:4px">\u{1F4D6} The reading path holds '+utsEsc(rfStepName(s))+' until '+utsEsc(rfWaitWords(s))+'. Change that on the Notebook tab.</div>':base; };
+const rfUgpCard0=ugpCardHtml;
+ugpCardHtml=function(kid){ let a=""; try{ a=rfCardHtml(kid); }catch(e){} return a+rfUgpCard0(kid); };
+// READFLOW_END
+// NBWAITNOTE_WIRE_START — 🌱 the Notebook tab says which pages are waiting for a unit (Andrew 2026-12-23, asked "Want a short
+// note on the Notebook tab when a page is waiting for its unit? Only the parent guide says so now": "yes sounds great"). In the
+// 📚 1st–2nd notebook the calendar pages, All About Me and the number question wait for their unit, and Read and answer waits for
+// the 📖 Story Words Path there and in the 1st-grade notebook, while the Extra pages and Ladders cards still show them as on. Now
+// the 🎛 Customize card carries one plain note, under the set-up rows, naming each waiting page and what starts it, with a button
+// to the Units tab. The list is notebooks.js waitingPages (the same words the printed parent guide uses), read for the notebook
+// as it would be built now. Nothing waiting = no note. Read only: nothing here writes or builds anything.
+function nbWaitNoteHtml(kid){
+  try{
+    const N=window.HoweNotebooks; if(!N||typeof N.waitingPages!=="function"||typeof haNbContext!=="function") return "";
+    const list=N.waitingPages(kid,haNbContext(kid)); if(!Array.isArray(list)||!list.length) return "";
+    return '<div id="nbwait-note" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:#fffbeb;border:1.5px dashed #fcd34d">'+
+      '<div style="font-size:12px;font-weight:800;color:#92400e;line-height:1.4">🌱 Waiting for a unit — not in '+esc(cap(kid))+'’s notebook yet</div>'+
+      '<ul style="margin:5px 0 6px 18px;padding:0;font-size:11.5px;color:#1f2937;line-height:1.5">'+list.map(w=>'<li>'+esc(String(w))+'</li>').join("")+'</ul>'+
+      '<div style="font-size:11px;color:var(--muted);line-height:1.45">Each one prints by itself once its unit is started. '+
+      '<button onclick="showTab(\'units\')" style="border:none;background:none;padding:0;color:#4338ca;font-size:11.5px;font-weight:800;cursor:pointer;text-decoration:underline;font-family:\'DM Sans\',sans-serif">Open the Units tab</button></div></div>';
+  }catch(e){ return ""; }
+}
+const nbWaitSetupRow0=nbSetupRowHtml;
+nbSetupRowHtml=function(kid){ return nbWaitSetupRow0(kid)+nbWaitNoteHtml(kid); };
+// NBWAITNOTE_WIRE_END
 // NBAMPATH_START — 🙋 the About Me path card (phase 5 of the notebook master plan, 2026-12-11: notebook-only pathways, "first name,
 // full name, phone number, address, then writing them from memory"; Andrew's "go with all of it" 2026-12-15). Mom-only, in
 // Customize ▸ 📏 Level, for every child: switch it on, see the step, ➡ Next step when the child knows it (or tap a step). While it
@@ -66837,7 +67671,7 @@ function nbCustomUnitsHtml(kid){
   try{ const en=(typeof stEnroll==="function")?stEnroll(kid):null; if(en){ const w=en.ks.nbWords;
     const on=[w==="all"?"This Week’s Words":w==="missed"?"This Week’s Words (missed only)":"",en.ks.nbPractice?"Practice Words":""].filter(Boolean).join(" · ");
     h+=line('📝 <b>Spelling page</b>'+mu(on||'off'),en.unitId); } }catch(e){}
-  return h+'<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:4px">Pages on/off and the spelling page are set in Units; the 📌 days are on each unit’s card at the bottom of this page.</div>';
+  return h+'<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:4px">Pages on/off and the spelling page are set in Units; the 📌 days are in 📄 Extra pages (under 📏 Level) and on each unit’s card at the bottom of this page.</div>';
 }
 function nbCustomCardHtml(kid,p){
   if(!momHere()) return "";
@@ -67213,8 +68047,9 @@ function renderNotebook(el){
     xpHtml='<div id="nbxp-card" style="margin-top:14px;background:#fff7ed;border:1.5px solid #fed7aa;border-radius:12px;padding:12px 14px">'+
       '<div style="font-size:12px;font-weight:800;color:#9a3412;margin-bottom:2px">📄 Extra pages <span style="font-weight:700;font-size:9.5px;letter-spacing:.04em;background:#fed7aa;color:#7c2d12;padding:1px 7px;border-radius:20px;vertical-align:middle;margin-left:4px">MOM</span></div>'+
       '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-bottom:4px">Toggle which extra pages print in the notebook. Tap a day to assign the page — that day’s page adds a “\u{1F4CC} Extra pages today” reminder. No day = it just prints, no reminder.</div>'+
-      xpRows+'</div>';
+      xpRows+((typeof nbUxpRowsHtml==="function")?nbUxpRowsHtml(sel):"")+'</div>';   // 🧩 UNITXPDAYS: the unit pages' days, same menu
   }
+  if(!xpHtml && typeof nbUxpCardHtml==="function") xpHtml=nbUxpCardHtml(sel);   // 🧩 UNITXPDAYS: a child with units but no extra pages
   // 🎨 Look + level (PREKLEVEL_WIRE) — Mom-gated. Every kid gets the look row; the level switches are for a Pre-K notebook.
   // 🎛 NB_CUSTOM: its pieces are placed by the Customize card — the look on the top line, the switches in 📏 Level, the rest in 🎨 Look.
   let lookParts=null;
