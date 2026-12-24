@@ -343,7 +343,7 @@
       .map(function (u) { return { emoji: u.emoji || "📘", label: u.title || "Unit Study", unit: true }; });
   }
   // Everything assigned to this weekday — extra pages and unit inserts in one strip.
-  function pagesForDay(ctx, kid, day, list) { return xpForDay(ctx, kid, day, list).concat(unitsForDay(ctx, day)); }
+  function pagesForDay(ctx, kid, day, list) { return xpForDay(ctx, kid, day, list).concat(unitsForDay(ctx, day)).concat(typeof wpdForDay === "function" ? wpdForDay(ctx, day) : []); }   // WEEKPAGEDAYS: + the weekly pages ticked for this day
   // Compact themed "work on these today" strip for a daily page ("" when nothing assigned).
   function xpStrip(pages, accent, bg, ink) {
     if (!pages || !pages.length) return "";
@@ -384,6 +384,60 @@
     return (pages || []).map(function (p) { return nbTag(ctx, p, nbTagDays(ins && ins.days), nm); });
   }
   // NBT_TODAY_END
+
+  // WEEKPAGEDAYS_START — 📌 a weekly page that comes from a path (Telling time, Date in coins, Measure and graphs, Story words,
+  // Adding and subtracting, Sentences and Words, Word meanings, Reading play …) can be given a day, like an extra page or a unit's
+  // pages (his ask 2026-12-23: "the unit pages if i could assign a day like the extra pages and it all in that same menu" — most
+  // of a young child's unit pages print as these weekly pages, which had no day at all). The app passes ctx.weekPageDays =
+  // { <page key>: { monday:true, … } } (notebookSettings/<kid>/weekPageDays, set in the Notebook tab's 📄 Extra pages menu).
+  //  • A page with a day gets the same two things an extra page with a day gets: that day's daily page lists it on the 📌 strip,
+  //    and on the tablet the page is tagged with that day instead of "any time this week". The page itself, and where it sits in
+  //    the notebook, never change.
+  //  • Nothing ticked (every child until Mom taps a day) → nothing here runs and the notebook is byte for byte what it was.
+  //  • WHICH pages: any page a builder tags "week" by a plain name (nbTag(ctx, html, "week", "Telling time")), so a new weekly
+  //    page joins by itself. Covers, blank pages and paper dolls are left out; a unit's pages and the extra pages have their own days.
+  //  • The 📌 strip must only name a page that really prints this week, and a daily page is built before the weekly pages are. So
+  //    when a day is ticked the notebook is first built once quietly to see which weekly pages print (wpdPre), then built for real.
+  var WPD_SKIP = { "Page": 1, "Cover": 1, "Blank page": 1, "My notebook": 1, "Paper doll": 1, "Paper doll outfit": 1 };
+  var WPD_EMOJI = { "Telling time": "🕐", "Date in coins": "🪙", "Adding and subtracting": "➕", "Measure and graphs": "📏", "Sentences and Words": "📝",
+    "Story words": "📖", "Word meanings": "📚", "Letter team play": "🔡", "Reading play": "🔤", "Word work": "✏️", "Reading and Word Work": "🔤",
+    "Spell it": "✏️", "Spelling": "📝", "Animal study": "🐾", "Math play": "🎲", "Number thinking": "🔢" };
+  function wpdOffer(name) { return typeof name === "string" && /^[A-Za-z]/.test(name) && !WPD_SKIP[name]; }   // a unit's pages are named by their picture first ("🐍 Snakes")
+  function wpdKey(name) { return String(name).toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, ""); }
+  function wpdDays(ctx, name) { return ((ctx && ctx.weekPageDays) || {})[wpdKey(name)] || null; }
+  function wpdAny(ctx) { if (typeof nbTagDays !== "function") return false; var m = (ctx && ctx.weekPageDays) || {}; return Object.keys(m).some(function (k) { return nbTagDays(m[k]) !== "week"; }); }
+  var wpdInner = 0;   // > 0 while an extra page or a unit's pages are being tagged: those keep their own days
+  if (typeof nbTag === "function" && typeof nbTagDays === "function") {   // a tree without the tablet tags: no days either
+    var wpdTag0 = nbTag, wpdXp0 = nbTagXp, wpdUnit0 = nbTagUnit;
+    nbTag = function (ctx, html, day, name) {
+      if (day === "week" && !wpdInner && ctx && html && wpdOffer(name)) {
+        if (ctx._wpdSeen) ctx._wpdSeen[name] = 1;
+        var d = nbTagDays(wpdDays(ctx, name)); if (d !== "week") day = d;
+      }
+      return wpdTag0(ctx, html, day, name);
+    };
+    nbTagXp = function () { wpdInner++; try { return wpdXp0.apply(null, arguments); } finally { wpdInner--; } };
+    nbTagUnit = function () { wpdInner++; try { return wpdUnit0.apply(null, arguments); } finally { wpdInner--; } };
+  }
+  // the weekly pages that print in this build and are ticked for this weekday — joins the 📌 strip
+  function wpdForDay(ctx, day) {
+    var seen = ctx && ctx._wpdPrinted; if (!seen) return [];
+    return Object.keys(seen).filter(function (n) { var d = wpdDays(ctx, n); return !!(d && d[day]); })
+      .map(function (n) { return { emoji: WPD_EMOJI[n] || "📄", label: n, unit: true }; });
+  }
+  // the weekly pages this child's notebook prints this week: [{ key, label, emoji }] — the Notebook tab's menu rows
+  function weekPages(kid, ctx) {
+    var seen = {};
+    try { generate(kid, Object.assign({}, ctx || {}, { weekPageDays: {}, _wpdSeen: seen, _wpdPrinted: null })); } catch (e) {}
+    return Object.keys(seen).map(function (n) { return { key: wpdKey(n), label: n, emoji: WPD_EMOJI[n] || "📄" }; });
+  }
+  function wpdPre(kid, ctx) {
+    if (!ctx || ctx._wpdSeen || ctx._wpdPrinted || !wpdAny(ctx)) return ctx;
+    var seen = {};
+    try { generate(kid, Object.assign({}, ctx, { weekPageDays: {}, _wpdSeen: seen })); } catch (e) { return ctx; }
+    return Object.assign({}, ctx, { _wpdPrinted: seen });
+  }
+  // WEEKPAGEDAYS_END
 
   // ── Daily Grams (Easy Grammar) — one workbook page per school day printed straight into the
   // notebook after that day's page; the answer-key page(s) covering those days print at the end
@@ -2221,6 +2275,76 @@
   }
   // NB_MONEYPATH_END
 
+  // NB_MONEYCHANGE_START — 💵 a "Making change" box on the weekly Date in coins page (Andrew's ask 2026-12-23: "lets add that
+  // level to the path" — making change, like paying a dollar for a 65¢ snack; his rule 2026-12-18: the notebook comes from a unit
+  // that is on and never runs ahead of the drill). The path's stage 7 is index.html MONEYCHANGE. Once the child has a "What is
+  // your change when you pay a …" card, two of the week's dates become prices: a sticker costs 15¢, you pay with a quarter, what
+  // is your change? Only what the drill has reached is paid with (a dime, then a quarter, then a dollar), and a day whose date
+  // none of them covers is left out. The page prints the asks only; the change is on the grown-up's page. It rides on the three
+  // NB_MONEYPATH functions (week, body, answers), so a child without those cards prints exactly as before. Writes nothing.
+  var MC_PAY = [["dime", 10, "Dime"], ["quarter", 25, "Quarter"], ["dollar", 100, ""]];
+  function mcAsks(ctx, w) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [];
+    var pays = MC_PAY.filter(function (p) {
+      var re = new RegExp("^What is your change when you pay a " + p[0] + " for ");
+      return items.some(function (it) { return it && String(it.subject || "").trim() === "Money" && re.test(String(it.prompt || "").trim()); });
+    });
+    if (!pays.length || !w || !w.rows.length) return null;
+    var out = [];
+    [1, 3, 0, 2, 4].forEach(function (i) {   // Tuesday and Thursday first, so the two asks sit apart in the week
+      var r = w.rows[i], p = r && pays.filter(function (x) { return x[1] > r.cents; })[0];
+      if (p && out.length < 2) out.push({ at: i, day: r.day, cents: r.cents, pay: p[0], payCents: p[1], coin: p[2], change: p[1] - r.cents });
+    });
+    out.sort(function (a, b) { return a.at - b.at; });
+    return out.length ? out : null;
+  }
+  var mcWeek0 = mnWeek, mcBody0 = mnBody, mcKey0 = mnKey;
+  mnWeek = function (ctx) { var w = mcWeek0.apply(this, arguments), c = w ? mcAsks(ctx, w) : null; if (c) w.change = c; return w; };
+  mnBody = function (w, vars) {
+    var h = mcBody0(w, vars), end = h.lastIndexOf('</div>\n');
+    if (!w.change || end < 0) return h;
+    return h.slice(0, end) + '  <div class="mn-change" style="flex-shrink:0;' + MN_SEC + '">\n    <div style="font-size:15px;font-weight:800;color:var(--ju-dark);">💵 Making change — the date is the price. Count up from the price to what you pay.</div>\n' +
+      w.change.map(function (c) {
+        return '    <div class="mn-chg" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14.5px;font-weight:700;color:var(--ink);min-height:38px;"><span style="flex:0 0 96px;font-weight:800;color:var(--ju-dark);">' + mnEsc(cap(c.day)) + '</span>' +
+          '<span>A sticker costs <b style="color:var(--ju-deep);">' + c.cents + '¢</b>. You pay with</span>' + (c.coin ? mnCoin(c.coin, 36) : '') + '<span>a ' + c.pay + '.</span><span style="margin-left:auto;white-space:nowrap;">My change: ' + MN_BLANK + ' ¢</span></div>\n';
+      }).join("") + '  </div>\n' + h.slice(end);
+  };
+  mnKey = function (w) {
+    var out = mcKey0(w);
+    (w.change || []).forEach(function (c) { out.push([cap(c.day) + " · change", "A " + c.pay + " is " + c.payCents + "¢. " + c.payCents + "¢ − " + c.cents + "¢ = " + c.change + "¢. Count up from " + c.cents + "¢ to " + c.payCents + "¢ with real coins."]); });
+    return out;
+  };
+  // NB_MONEYCHANGE_END
+
+  // NB_COINPICS_START — 🪙 the notebook's coins are pictures of real American coins (Andrew 2026-12-23, on Lucy's Date in Coins
+  // page: "can we make the coins look like real american coins money i think this would be confusing"). The same four pictures
+  // as the drill (index.html COINPICS; test_coin_pics.js holds the two together): the heads side of a penny, nickel, dime and
+  // quarter, United States coin images from the United States Mint. A page carries each picture once (a hidden list at the top
+  // of the page's own body, as xlink:href, which old and new tablets both read) and every coin on it points at that one, so a row of sixteen coins does not make the notebook sixteen
+  // pictures heavier. Sizes are unchanged (true to size next to each other), a thin grey rim keeps a silver coin on white paper,
+  // and the grown-up's page carries the Mint's credit line. It rides on NB_MONEYPATH's coin and body. Writes nothing.
+  var MN_PICS = {
+    Penny: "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",
+    Nickel: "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",
+    Dime: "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",
+    Quarter: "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" };
+  var cpCoin0 = mnCoin, cpBody0 = mnBody;
+  mnCoin = function (name, px) {
+    var k = MN_COINS[String(name || "")]; if (!k || !MN_PICS[name]) return cpCoin0(name, px); var w = Math.round((px || 100) * k.d / 100);
+    return '<svg width="' + w + '" height="' + w + '" viewBox="0 0 100 100" style="flex-shrink:0;display:block" aria-hidden="true"><use href="#mn-pic-' + name + '" xlink:href="#mn-pic-' + name + '"/></svg>';
+  };
+  mnBody = function (w, vars) {
+    var h = cpBody0(w, vars), at = h.indexOf('>\n') + 2;
+    var used = MN_ORDER.filter(function (c) { return h.indexOf('#mn-pic-' + c + '"') >= 0; });
+    if (!used.length || at < 2) return h;
+    return h.slice(0, at) + '  <svg class="mn-pics" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">' + used.map(function (c) {
+      var src = 'data:image/webp;base64,' + MN_PICS[c];
+      return '<symbol id="mn-pic-' + c + '" viewBox="0 0 100 100"><image xlink:href="' + src + '" x="0" y="0" width="100" height="100"/><circle cx="50" cy="50" r="49.2" fill="none" stroke="#6f7680" stroke-width="1.2" opacity="0.55"/></symbol>';
+    }).join("") + '</svg>\n' + h.slice(at);
+  };
+  MN_HOW += " Coin pictures: United States coin images from the United States Mint.";
+  // NB_COINPICS_END
+
   // NB_CLOCKPATH_START — 🕐 the Telling time page prints the child's own Clock Path cards (Andrew 2026-12-18, on a clock for the
   // notebooks: "with the clock, yes, I think all of those are a great idea"; his rule the same day: "Everything that he's learning
   // in his notebook should be tied to a unit, and the unit should be on … everything should be intertwined"). The path is
@@ -2885,6 +3009,108 @@
   }
   // NB_STORYWORDS_END
 
+  // NB_STORYTIME_START — 📖 the weekly "Story time" page of the Pre-K / K notebook, from the child's own Story Words cards of the
+  // Pre-K/K stages (Andrew 2026-12-23, on the new units: "should any of these have a prek and kindergarden level", then, to the
+  // plan of easier first stages with their own notebook pages: "and coordinating notebook pages go"; his rule 2026-12-18:
+  // everything in the notebook comes from a unit that is on and feeds the drill). The stages are index.html STORYTIME: who is in
+  // the story, where it happens, first-next-last, could it really happen. These children do not read yet, so a grown-up reads
+  // the story out loud and the child answers with a pencil, no writing of words:
+  //   · one of the six stories the child has a card for (one being learned first; the learned ones take turns by week);
+  //   · only the asks the drill has reached, each the same shape whatever the answer is: circle who it is about (three
+  //     pictures), circle where it happens (three pictures), number three pictures 1, 2, 3 (never printed in story order),
+  //     circle could it really happen or is it pretend;
+  //   · a box to draw a favorite part and tell it back.
+  // The answers are on a grown-up's page at the end of the guide. A child with no such card gets null and the notebook prints
+  // exactly as before. STK_TEXTS is index.html STK_TEXTS, kept the same by test_story_time.js. Writes nothing.
+  var STK_TEXTS = [
+    { t: "Duck Takes a Bath", e: "\uD83E\uDD86", real: true, x: "Duck hops into the pond. Duck splashes in the water. Then Duck shakes dry in the sun.", who: "Duck", where: "At the pond", ev: ["Duck hops into the pond", "Duck splashes in the water", "Duck shakes dry in the sun"] },
+    { t: "Nell Plants a Seed", e: "\uD83C\uDF31", real: true, x: "Nell digs a hole in the garden. She drops a seed into the hole. Then she gives the seed some water.", who: "Nell", where: "In the garden", ev: ["Nell digs a hole", "Nell drops a seed in", "Nell waters the seed"] },
+    { t: "Max Makes a Snack", e: "\uD83E\uDD6A", real: true, x: "Max gets some bread in the kitchen. He spreads jam on the bread. Then Max eats his snack.", who: "Max", where: "In the kitchen", ev: ["Max gets some bread", "Max spreads jam on it", "Max eats his snack"] },
+    { t: "Bunny Goes to Bed", e: "\uD83D\uDC30", real: false, x: "Bunny puts on her pajamas in her bedroom. She reads a book to her doll. Then Bunny turns off the lamp.", who: "Bunny", where: "In her bedroom", ev: ["Bunny puts on pajamas", "Bunny reads to her doll", "Bunny turns off the lamp"] },
+    { t: "Cat on the Moon", e: "\uD83D\uDE80", real: false, x: "Cat lands her rocket on the moon. She hops in the moon dust. Then Cat waves to the Earth.", who: "Cat", where: "On the moon", ev: ["Cat lands her rocket", "Cat hops in the dust", "Cat waves to the Earth"] },
+    { t: "Pig Has a Picnic", e: "\uD83D\uDC37", real: false, x: "Pig spreads a blanket at the park. He pours a cup of tea. Then Pig eats a big cake.", who: "Pig", where: "At the park", ev: ["Pig spreads a blanket", "Pig pours a cup of tea", "Pig eats a big cake"] }];
+  // the pictures of the page, by story (same order as STK_TEXTS): w who · p the place and its plain name · ev the three things
+  // that happen · why a pretend story is pretend (the grown-up's page only)
+  var STK_PICS = [
+    { w: "\uD83E\uDD86", p: "\uD83C\uDFDE\uFE0F", pn: "a pond", ev: ["\uD83E\uDD86", "\uD83D\uDCA6", "\u2600\uFE0F"] },
+    { w: "\uD83D\uDC67", p: "\uD83C\uDF3B", pn: "a garden", ev: ["\u26CF\uFE0F", "\uD83C\uDF30", "\uD83D\uDCA7"] },
+    { w: "\uD83D\uDC66", p: "\uD83C\uDF73", pn: "a kitchen", ev: ["\uD83C\uDF5E", "\uD83C\uDF53", "\uD83D\uDE0B"] },
+    { w: "\uD83D\uDC30", p: "\uD83D\uDECF\uFE0F", pn: "a bedroom", ev: ["\uD83D\uDC5A", "\uD83D\uDCD6", "\uD83D\uDCA1"], why: "a bunny does not wear pajamas or read a book" },
+    { w: "\uD83D\uDC31", p: "\uD83C\uDF19", pn: "the moon", ev: ["\uD83D\uDE80", "\uD83D\uDC3E", "\uD83C\uDF0D"], why: "a cat cannot fly a rocket to the moon" },
+    { w: "\uD83D\uDC37", p: "\uD83C\uDF33", pn: "a park", ev: ["\uD83E\uDDFA", "\u2615", "\uD83C\uDF70"], why: "a pig cannot pour tea" }];
+  var STK_KINDS = ["who", "where", "seq", "real"];   // the four stages, in the drill's order
+  var STK_RE = { who: /^Who is \u201C[^\u201D]+\u201D about\?$/, where: /^Where are we in \u201C/, seq: /^What happens (first|next|last) in \u201C/, real: /^Could \u201C[^\u201D]+\u201D really happen\?$/ };
+  var STK_ORDERS = [[1, 2, 0], [2, 0, 1], [1, 0, 2], [0, 2, 1], [2, 1, 0]];   // how the three pictures are laid out: never first, next, last
+  // This week's page: { got:{who,where,seq,real}, i (the story's place in STK_TEXTS), s, whoAt:[story indexes], whereAt:[…],
+  // order:[event indexes, left to right] } or null. A child who joined further along is asked the earlier things too.
+  function stkWeek(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], mine = [], seen = {};
+    items.forEach(function (it) {
+      var p = it ? String(it.prompt || "").trim() : "";
+      if (!p || String(it.subject || "").trim() !== "Story Words" || seen[p]) return; seen[p] = 1;
+      mine.push({ p: p, learn: it.status === "introduction" });
+    });
+    var top = -1, learn = [], known = [];
+    STK_TEXTS.forEach(function (s, i) {
+      var cs = mine.filter(function (c) { return c.p.indexOf("\u201C" + s.t + "\u201D") >= 0 && STK_KINDS.some(function (k, ki) { if (!STK_RE[k].test(c.p)) return false; if (ki > top) top = ki; return true; }); });
+      if (cs.length) (cs.some(function (c) { return c.learn; }) ? learn : known).push(i);
+    });
+    if (top < 0) return null;   // no card of these stages (the 1st–2nd cards alone, or other cards in a deck with this name)
+    var got = {}; STK_KINDS.forEach(function (k, i) { got[k] = i <= top; });
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, k = known.length ? (n * 5) % known.length : 0;
+    var i = learn.concat(known.slice(k)).concat(known.slice(0, k))[0], N = STK_TEXTS.length;
+    var three = function (d) { var a = [i, (i + 1 + (n + d) % (N - 1)) % N, (i + 1 + (n + d + 2) % (N - 1)) % N], r = (n + i + d) % 3; return a.slice(r).concat(a.slice(0, r)); };   // the right one and two others, its place moving week by week
+    return { got: got, i: i, s: STK_TEXTS[i], whoAt: three(0), whereAt: three(1), order: STK_ORDERS[(n + i) % STK_ORDERS.length] };
+  }
+  var STK_SEC = 'flex-shrink:0;background:#fff;border:2px solid var(--ju-light);border-radius:14px;padding:7px 14px 9px;';
+  var STK_Q = 'font-size:15px;font-weight:800;color:var(--ju-deep);margin-bottom:6px;';
+  function stkPick(pic, word) { return '<div class="stk-pick" style="flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:2px;border:2px dashed var(--ju-light);border-radius:14px;padding:5px 4px 6px;"><span style="font-size:40px;line-height:1.1;">' + pic + '</span><span style="font-size:14px;font-weight:700;color:var(--ink);">' + word + '</span></div>'; }
+  function stkBody(w) {
+    var s = w.s, P = STK_PICS[w.i], row = function (cells) { return '    <div style="display:flex;gap:12px;">' + cells.join("") + '</div>\n'; };
+    var h = '  <div class="stk-story" style="' + STK_SEC + 'background:var(--ju-pale);">\n' +
+      '    <div style="display:flex;align-items:center;gap:10px;"><span style="font-size:38px;line-height:1;">' + s.e + '</span><div><div style="font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--ju-deep);">👂 A grown-up reads the story out loud</div>' +
+      '<div style="font-size:21px;font-weight:800;color:var(--ju-dark);line-height:1.15;">' + s.t + '</div></div></div>\n' +
+      '    <div class="stk-x" style="font-size:19px;line-height:1.45;font-weight:600;color:var(--ink);margin-top:5px;">' + s.x + '</div>\n  </div>\n';
+    if (w.got.who) h += '  <div class="stk-ask stk-who" style="' + STK_SEC + '">\n    <div style="' + STK_Q + '">⭕ Who is the story about? Circle.</div>\n' +
+      row(w.whoAt.map(function (j) { return stkPick(STK_PICS[j].w, STK_TEXTS[j].who); })) + '  </div>\n';
+    if (w.got.where) h += '  <div class="stk-ask stk-where" style="' + STK_SEC + '">\n    <div style="' + STK_Q + '">⭕ Where does it happen? Circle.</div>\n' +
+      row(w.whereAt.map(function (j) { return stkPick(STK_PICS[j].p, STK_PICS[j].pn); })) + '  </div>\n';
+    if (w.got.seq) h += '  <div class="stk-ask stk-seq" style="' + STK_SEC + '">\n    <div style="' + STK_Q + '">🔢 What happens first, next and last? Write 1, 2, 3 in the boxes.</div>\n' +
+      row(w.order.map(function (e) { return '<div class="stk-ev" style="flex:1 1 0;display:flex;align-items:center;gap:8px;border:2px dashed var(--ju-light);border-radius:14px;padding:5px 8px;">' +
+        '<span class="stk-num" style="flex:0 0 34px;height:34px;border:2.5px solid var(--ink);border-radius:8px;background:#fff;"></span><span style="font-size:32px;line-height:1.1;">' + P.ev[e] + '</span><span style="font-size:13px;font-weight:700;line-height:1.2;color:var(--ink);">' + s.ev[e] + '</span></div>'; })) + '  </div>\n';
+    if (w.got.real) h += '  <div class="stk-ask stk-real" style="' + STK_SEC + '">\n    <div style="' + STK_Q + '">⭕ Could this really happen? Circle.</div>\n' +
+      row([stkPick("👍", "It could really happen"), stkPick("✨", "It is pretend")]) + '  </div>\n';
+    return h + '  <div class="stk-draw" style="flex:1 1 auto;min-height:70px;background:#fff;border:2px solid var(--ju-light);border-radius:14px;padding:7px 14px 9px;display:flex;flex-direction:column;gap:5px;">\n' +
+      '    <div style="' + STK_Q + 'margin-bottom:0;">✏️ Draw your favorite part of the story. Then tell a grown-up what happens in it.</div>\n' +
+      '    <div style="flex:1 1 auto;min-height:0;border:2px dashed var(--ju-light);border-radius:10px;"></div>\n  </div>\n';
+  }
+  function stkPage(weekNum, weekDates, w, P) {
+    return '<div class="page-label">Story Time — Week ' + weekNum + '</div>\n<div class="page">\n' +
+      juHeader(P.eyebrow, "Story Time", "listen · point · circle · tell it back", "Week " + weekNum, weekDates, "📖 Story time!") + '\n<div class="body" style="gap:7px;padding-top:9px;">\n' + stkBody(w) + '</div>\n' +
+      juFooter(P.footer, weekDates, P.emoji) + '\n</div>';
+  }
+  // the grown-up's lines: [[label, answer], …]
+  function stkKey(w) {
+    var s = w.s, P = STK_PICS[w.i], out = [], at = function (a) { return ["the first picture", "the middle picture", "the last picture"][a.indexOf(w.i)]; };
+    if (w.got.who) out.push(["Who it is about", s.who + " (" + at(w.whoAt) + ")."]);
+    if (w.got.where) out.push(["Where it happens", s.where + " (" + at(w.whereAt) + ")."]);
+    if (w.got.seq) out.push(["First, next, last", "The boxes, left to right: " + w.order.map(function (e) { return e + 1; }).join(", ") + ". First: " + s.ev[0] + ". Next: " + s.ev[1] + ". Last: " + s.ev[2] + "."]);
+    if (w.got.real) out.push(["Could it really happen", s.real ? "Yes, it could really happen." : "No, it is pretend: " + P.why + "."]);
+    return out;
+  }
+  var STK_HOW = "This page goes with your child’s Story Words drill, and it asks only what the drill has reached. Read the story out loud once or twice, pointing at the picture, then read each question. " +
+    "Your child answers with a pencil: a circle, or a 1, 2, 3. If an answer is off, read the story again and let your child find it, rather than giving it. " +
+    "The drawing box is for telling the story back: ask what happens first, next and last. Ask the same things about any picture book you read together.";
+  function stkAnswers(weekNum, weekDates, w, T) {
+    return '<div class="page-label">Grown-Up Guide — Story Time</div>\n<div class="page">\n' +
+      juHeader(T.eyebrow, "Story Time — answers", "for the grown-up · not for the child", "Week " + weekNum, weekDates, "💛 For Grown-Ups") +
+      '\n<div class="body" style="gap:8px;padding-top:9px;">\n  <div class="p-banner">' + STK_HOW + '</div>\n' +
+      '  <div class="p-sec">\n    <div class="p-sec-h">“' + w.s.t + '”</div>\n    <div class="p-sec-b">\n' +
+      stkKey(w).map(function (k) { return '<div style="display:flex;gap:10px;font-size:12px;line-height:1.5;color:var(--ink);"><span style="flex:0 0 150px;font-weight:800;">' + k[0] + '</span><span>' + k[1] + '</span></div>'; }).join("\n") +
+      '\n    </div>\n  </div>\n</div>\n' + juFooter(T.P.footer, weekDates, T.emoji) + '\n</div>';
+  }
+  // NB_STORYTIME_END
+
   // WORDPLAY_START — 🔤 "Word Play": a page that USES the week's sight words and spelling words instead of copying them again
   // (Andrew 2026-12-23: "are there pages that are different than the drills that help incorporate into the unit like we did on pre-K
   // kindergarten?" … his go on the list item "Sight word and spelling activities, like word hunts, building sentences and sorting by
@@ -3249,6 +3475,148 @@
     return lbPage("Parent guide — Word Meanings", "Parent guide · for the grown-up", "Word Meanings — answers", "Week " + o.wn, lbEsc(o.weekDates || ""), body, ["Parent guide · Not for the child", "Week " + o.wn]);
   }
   // NB_VOCABPAGE_END
+
+  // NB_PICVOCAB_START — 🖼️ the weekly "Word Pictures" page for a Pre-K / K child on the 📚 First Vocabulary unit's Pre-K–K stages
+  // (Andrew 2026-12-23, of the new units: "should any of these have a prek and kindergarden level" … "and coordinating notebook
+  // pages go"; his rule 2026-12-18: everything a kid learns in the notebook comes from a unit that is on for them and never runs
+  // ahead of the drill). The cards are index.html PKVOCAB's "Picture Vocabulary" deck: opposites, where words, feelings words and
+  // doing words, read out loud by a grown-up. The drill shows a picture and asks what the word means; the page uses the same words
+  // another way, with no reading and no writing: circle the picture, draw it, show it with your body. picvWeek picks up to 6 of the
+  // child's own cards — up to 3 being learned first, the learned ones taking turns week by week; a parked card is skipped. A child
+  // with no Picture Vocabulary cards gets null and no page, so every notebook prints exactly as before. One page a week in the
+  // Pre-K / K notebooks, and one more in the grown-up guide that says which picture is the right one.
+  var PICV_CAT = "Picture Vocabulary";
+  // word → [kind, picture ("" = the ball-and-box drawing), the other picture in "circle it", the line for "show it", its own "draw it" line or ""]
+  var PICV_WORDS = {
+    "big": ["opp", "🐘", "little", "Stretch out and make yourself big.", ""], "little": ["opp", "🐭", "big", "Curl up and make yourself little.", ""],
+    "hot": ["opp", "🔥", "cold", "Show me what you do when you are hot.", ""], "cold": ["opp", "❄️", "hot", "Show me what you do when you are cold.", ""],
+    "up": ["opp", "⬆️", "down", "Reach your hands up.", "Draw something that goes up."], "down": ["opp", "⬇️", "up", "Put your hands down low.", "Draw something that goes down."],
+    "fast": ["opp", "🐇", "slow", "Run in place fast.", ""], "slow": ["opp", "🐢", "fast", "Take three slow steps.", ""],
+    "wet": ["opp", "💧", "dry", "Tell me something that is wet.", ""], "dry": ["opp", "🏜️", "wet", "Touch something dry.", ""],
+    "loud": ["opp", "📢", "quiet", "Make a loud clap.", ""], "quiet": ["opp", "🤫", "loud", "Make a quiet clap.", ""],
+    "day": ["opp", "☀️", "night", "Tell me one thing you do in the day.", "Draw the sky in the day."], "night": ["opp", "🌙", "day", "Tell me one thing you do at night.", "Draw the sky at night."],
+    "open": ["opp", "📖", "closed", "Open your hands.", "Draw an open door."], "closed": ["opp", "📕", "open", "Keep your hands closed.", "Draw a closed door."],
+    "in": ["where", "", "on", "Put a toy in a cup.", "Draw a ball in the box."], "out": ["where", "", "in", "Take a toy out of a cup.", "Draw a ball out of the box."],
+    "on": ["where", "", "under", "Put a toy on a chair.", "Draw a ball on the box."], "under": ["where", "", "on", "Put a toy under a chair.", "Draw a ball under the table."],
+    "over": ["where", "", "under", "Hold your hand over your head.", "Draw a ball over the box."], "next to": ["where", "", "on", "Stand next to a chair.", "Draw a ball next to the box."],
+    "in front of": ["where", "", "behind", "Stand in front of a chair.", "Draw a ball in front of the box."], "behind": ["where", "", "in front of", "Stand behind a chair.", "Draw a ball behind the box."],
+    "top": ["where", "", "bottom", "Touch the top of your head.", "Color the block at the top."], "middle": ["where", "", "top", "Stand in the middle of the room.", "Color the block in the middle."],
+    "bottom": ["where", "", "top", "Touch the bottom of your foot.", "Color the block at the bottom."], "around": ["where", "", "in", "Walk around a chair.", "Draw balls around the box."],
+    "happy": ["feel", "😀", "sad", "Make a happy face.", ""], "sad": ["feel", "😢", "happy", "Make a sad face.", ""],
+    "mad": ["feel", "😠", "happy", "Make a mad face.", ""], "scared": ["feel", "😨", "sleepy", "Make a scared face.", ""],
+    "surprised": ["feel", "😮", "sleepy", "Make a surprised face.", ""], "sleepy": ["feel", "😴", "surprised", "Show me sleepy.", ""],
+    "silly": ["feel", "🤪", "sad", "Make a silly face.", ""], "excited": ["feel", "🤩", "sleepy", "Show me excited with your whole body.", ""],
+    "jump": ["do", "🦘", "", "Jump three times.", ""], "hop": ["do", "🐸", "", "Hop on one foot.", ""],
+    "march": ["do", "🥁", "", "March like a parade.", ""], "tiptoe": ["do", "👣", "", "Tiptoe to the door.", ""],
+    "clap": ["do", "👏", "", "Clap four times.", ""], "stomp": ["do", "👢", "", "Stomp your feet.", ""],
+    "wave": ["do", "👋", "", "Wave to someone.", ""], "spin": ["do", "🌀", "", "Spin around one time.", ""]
+  };
+  function picvEsc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function picvHas(w) { return Object.prototype.hasOwnProperty.call(PICV_WORDS, w); }
+  // the drawing for a where word: a red ball and a yellow box (three blocks for top / middle / bottom) — the same drawing the drill
+  // card shows (index.html picvWhereSvg; a test holds the two equal). blank = the box or blocks alone, for the child's own ball.
+  function picvWhereSvg(w, blank) {
+    var box = function (x, y, wd, ht, f) { return '<rect x="' + x + '" y="' + y + '" width="' + wd + '" height="' + ht + '" rx="3" fill="' + (f || "#fde68a") + '" stroke="#92400e" stroke-width="3"/>'; };
+    var ball = function (x, y, r) { return blank ? "" : '<circle cx="' + x + '" cy="' + y + '" r="' + (r || 12) + '" fill="#ef4444" stroke="#7f1d1d" stroke-width="3"/>'; };
+    var ground = '<line x1="8" y1="98" x2="112" y2="98" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>';
+    var stack = function (hi) { return [0, 1, 2].map(function (i) { return box(40, 14 + i * 28, 40, 28, blank ? "#fff" : (i === hi ? "#ef4444" : "#fde68a")); }).join(""); };
+    var D = {
+      "in": '<ellipse cx="60" cy="58" rx="26" ry="9" fill="#b45309" stroke="#92400e" stroke-width="3"/>' + ball(60, 50) + box(34, 58, 52, 40),
+      "out": '<ellipse cx="44" cy="58" rx="26" ry="9" fill="#b45309" stroke="#92400e" stroke-width="3"/>' + box(18, 58, 52, 40) + (blank ? "" : '<path d="M48 44 Q72 18 92 62" fill="none" stroke="#1e293b" stroke-width="3" stroke-dasharray="5 5"/><path d="M84 58 L92 68 L98 56" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>') + ball(94, 84),
+      "on": box(34, 52, 52, 46) + ball(60, 38),
+      "under": '<rect x="22" y="40" width="76" height="10" rx="3" fill="#fde68a" stroke="#92400e" stroke-width="3"/><line x1="30" y1="50" x2="30" y2="98" stroke="#92400e" stroke-width="5"/><line x1="90" y1="50" x2="90" y2="98" stroke="#92400e" stroke-width="5"/>' + ball(60, 84),
+      "over": box(34, 58, 52, 40) + ball(60, 22) + (blank ? "" : '<line x1="60" y1="38" x2="60" y2="54" stroke="#1e293b" stroke-width="2" stroke-dasharray="3 4"/>'),
+      "next to": box(16, 52, 52, 46) + ball(88, 84),
+      "in front of": box(34, 36, 52, 50) + ball(60, 84),
+      "behind": ball(88, 56) + box(34, 48, 52, 50),
+      "top": stack(0), "middle": stack(1), "bottom": stack(2),
+      "around": box(42, 42, 36, 36) + [[60, 18], [96, 36], [102, 74], [60, 102], [18, 74], [24, 36]].map(function (p) { return ball(p[0], p[1], 8); }).join("")
+    };
+    if (!Object.prototype.hasOwnProperty.call(D, w)) return "";
+    var flat = /^(top|middle|bottom|around)$/.test(w);
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">' + (flat ? "" : ground) + D[w] + '</svg>';
+  }
+  // this week's words from the child's own cards → { words:[{w, learning}], circle:[{w, other, right:"left"|"right"}], draw:[w], show:[w] } or null
+  function picvWeek(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], seen = {}, learn = [], known = [];
+    items.forEach(function (it) {
+      if (!it || String(it.subject || "").trim() !== PICV_CAT || it.status === "parked") return;
+      var w = String(it.prompt == null ? "" : it.prompt).trim(); if (!w || w.length > 16 || seen[w]) return; seen[w] = 1;
+      (it.status === "introduction" ? learn : known).push(w);
+    });
+    if (!learn.length && !known.length) return null;
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, k = known.length ? (n * 5) % known.length : 0;
+    var words = learn.slice(0, 3).map(function (w) { return { w: w, learning: true }; });
+    known.slice(k).concat(known.slice(0, k)).forEach(function (w) { if (words.length < 6) words.push({ w: w, learning: false }); });   // the learned cards, starting somewhere new each week
+    var names = words.map(function (x) { return x.w; });
+    var canCircle = names.filter(function (w) { return picvHas(w) && PICV_WORDS[w][0] !== "do"; });
+    var first = [], rest = [];   // a word whose partner is already being circled waits its turn, so two boxes never show the same two pictures
+    canCircle.forEach(function (w) { (first.some(function (f) { return PICV_WORDS[f][2] === w || PICV_WORDS[w][2] === f; }) ? rest : first).push(w); });
+    var circle = first.concat(rest).slice(0, 3).map(function (w, i) { return { w: w, other: PICV_WORDS[w][2], right: (n + i) % 2 ? "left" : "right" }; });
+    var used = {}; circle.forEach(function (c) { used[c.w] = 1; });
+    var fresh = names.filter(function (w) { return !used[w]; }), draw = fresh.concat(names.filter(function (w) { return used[w]; })).slice(0, 2);   // words not circled come first
+    return { words: words, circle: circle, draw: draw, show: names.slice(0, 4) };
+  }
+  function picvPic(w, px, blank) {   // a word's picture in a tile
+    var r = picvHas(w) ? PICV_WORDS[w] : null, inner = !r ? "" : (r[0] === "where" ? picvWhereSvg(w, blank).replace("<svg ", '<svg width="' + Math.round(px * 0.9) + '" height="' + Math.round(px * 0.9) + '" ') : '<span style="font-size:' + Math.round(px * 0.6) + 'px;line-height:1;">' + r[1] + '</span>');
+    return '<div class="picv-pic" style="width:' + px + 'px;height:' + px + 'px;flex-shrink:0;border:2.5px solid var(--ju-light);border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;">' + inner + '</div>';
+  }
+  function picvBold(line, w) { return picvEsc(line).replace(new RegExp("\\b" + w + "\\b", "i"), function (m) { return "<b>" + m + "</b>"; }); }   // the week's word in bold, as it is written in the line
+  function picvDrawLine(w) {
+    var r = picvHas(w) ? PICV_WORDS[w] : null; if (!r) return "Draw it: <b>" + picvEsc(w) + "</b>";
+    if (r[4]) return picvBold(r[4], w);
+    if (r[0] === "feel") return "Draw a <b>" + w + "</b> face.";
+    if (r[0] === "do") return "Draw someone who can <b>" + w + "</b>.";
+    return "Draw something <b>" + w + "</b>.";
+  }
+  function picvShowLine(w) { var r = picvHas(w) ? PICV_WORDS[w] : null; return r ? picvBold(r[3], w) : "Show me or tell me: <b>" + picvEsc(w) + "</b>"; }
+  // what the grown-up reads over the two pictures
+  function picvCircleLine(w) {
+    var r = PICV_WORDS[w];
+    if (r[0] === "feel") return "Circle the <b>" + w + "</b> face.";
+    if (r[0] !== "where") return "Circle the picture for <b>" + w + "</b>.";
+    return picvBold(r[4].replace(/^Draw a ball /, "Circle the ball that is ").replace(/^Draw balls /, "Circle the balls that are ").replace(/^Color the block /, "Circle the stack with the red block "), w);
+  }
+  function picvBody(w) {
+    var box = function (label, inner) {
+      return '  <div class="picv-box" style="flex-shrink:0;border:2px solid var(--ju-light);border-radius:12px;padding:8px 12px 10px;background:#fff;">\n' +
+        '    <div style="font-size:15px;font-weight:800;color:var(--ju-deep);margin-bottom:9px;">' + label + '</div>\n' + inner + '\n  </div>\n';
+    };
+    var say = function (t) { return '<div class="picv-say" style="font-size:18px;font-weight:700;color:#1e293b;line-height:1.25;text-align:center;">' + t + '</div>'; };
+    var h = "";
+    if (w.circle.length) h += box("👉 A grown-up reads it. Circle the right picture.", '    <div style="display:flex;justify-content:space-evenly;gap:10px;">\n' + w.circle.map(function (c) {
+      var a = picvPic(c.w, 112), b = picvPic(c.other, 112);
+      return '      <div class="picv-cell" style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:7px;">' + say(picvCircleLine(c.w)) +
+        '<div style="display:flex;gap:10px;">' + (c.right === "left" ? a + b : b + a) + '</div></div>';
+    }).join("\n") + '\n    </div>');
+    if (w.draw.length) h += box("✏️ Draw it.", '    <div style="display:flex;justify-content:space-evenly;gap:12px;">\n' + w.draw.map(function (x) {
+      var r = picvHas(x) ? PICV_WORDS[x] : null, aid = "";
+      if (r && r[0] === "where") aid = picvWhereSvg(x, true).replace("<svg ", '<svg width="230" height="230" ');
+      else if (r && r[0] === "feel") aid = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="230" height="230"><circle cx="60" cy="60" r="52" fill="#fff" stroke="#1e293b" stroke-width="3"/></svg>';
+      return '      <div class="picv-cell" style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:7px;">' + say(picvDrawLine(x)) +
+        '<div class="picv-draw" style="width:100%;height:270px;border:2.5px dashed var(--ju-light);border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;">' + aid + '</div></div>';
+    }).join("\n") + '\n    </div>');
+    if (w.show.length) h += box("🤸 Show it! Color the star when you do it.", '    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;">\n' + w.show.map(function (x) {
+      return '      <div class="picv-show" style="display:flex;align-items:center;gap:9px;"><span style="font-size:34px;line-height:1;color:#fff;-webkit-text-stroke:2px #1e293b;">★</span><span style="font-size:18px;font-weight:700;color:#1e293b;line-height:1.25;">' + picvShowLine(x) + '</span></div>';
+    }).join("\n") + '\n    </div>');
+    return h;
+  }
+  function picvPkPage(weekNum, weekDates, w, P) {
+    return '<div class="page-label">Word Pictures — Week ' + weekNum + '</div>\n<div class="page">\n' +
+      juHeader(P.eyebrow, "Word Pictures", "listen · circle it · draw it · show it", "Week " + weekNum, weekDates, "🖼️ What does it mean?") + '\n<div class="body" style="gap:10px;justify-content:space-evenly;">\n' +
+      picvBody(w) + '</div>\n' + juFooter(P.footer, weekDates, P.emoji) + '\n</div>';
+  }
+  var PICV_HOW = "These are your child’s own Picture Vocabulary drill words (Units ▸ First Vocabulary), used a new way. Read each line out loud and point as you read; your child does not need to read or write. A drawing only has to show the idea. For Show it, do it together the first time. Use the words again at lunch, in the car, at bedtime: hearing a word many times in real life is what makes it stick.";
+  function picvPkAnswers(weekNum, weekDates, w, T) {
+    var rows = w.circle.map(function (c) { return '<div style="display:flex;gap:10px;font-size:12px;line-height:1.5;color:var(--ink);"><span style="flex:0 0 150px;font-weight:800;">' + picvEsc(c.w) + '</span><span>the picture on the ' + c.right + '</span></div>'; }).join("\n");
+    return '<div class="page-label">Grown-Up Guide — Word Pictures</div>\n<div class="page">\n' +
+      juHeader(T.eyebrow, "Word Pictures — for the grown-up", "for the grown-up · not for the child", "Week " + weekNum, weekDates, "💛 For Grown-Ups") +
+      '\n<div class="body" style="gap:8px;padding-top:9px;">\n  <div class="p-banner">' + PICV_HOW + '</div>\n' +
+      '  <div class="p-sec">\n    <div class="p-sec-h">This week’s words</div>\n    <div class="p-sec-b">\n<div style="font-size:12px;line-height:1.5;color:var(--ink);">' + w.words.map(function (x) { return picvEsc(x.w) + (x.learning ? " (new)" : ""); }).join(" · ") + '</div>\n    </div>\n  </div>\n' +
+      (rows ? '  <div class="p-sec">\n    <div class="p-sec-h">Circle it: the right picture</div>\n    <div class="p-sec-b">\n' + rows + '\n    </div>\n  </div>\n' : "") +
+      '</div>\n' + juFooter(T.P.footer, weekDates, T.emoji) + '\n</div>';
+  }
+  // NB_PICVOCAB_END
 
   function juPageDaysSeasons(weekNum, weekDates, cur, P, calAsks) {   // NB_CALPATH: calAsks = the child's Calendar drill questions ([] / none → the page as before)
     P = P || JU_P;
@@ -3740,6 +4108,7 @@
     var wwork = wwWeek(ctx); if (wwork) css += (rplay ? "" : RP_CSS) + WW_CSS;   // NB_WORDWORK: the weekly Word work page (Blends / Syllables / Sight Words cards), else null → nothing new
     var astudy = asWeek(ctx); if (astudy) css += ((rplay || wwork) ? "" : RP_CSS) + AS_CSS;   // NB_ANIMALSTUDY: the weekly Animal study page (Animal Homes / Animal Groups cards), else null → nothing new
     var mcoin = mnWeek(ctx, days, dates, weekDates, kidId, weekNum);   // NB_MONEYPATH: the weekly Date in coins page (a kid with Coins / Money cards), else null → nothing new
+    var scipk = sckWeek(ctx, days, weekNum); if (scipk) css += ((rplay || wwork || astudy) ? "" : RP_CSS) + SCK_CSS;   // NB_SCIPK: the weekly First Science page (a kid with Pre-K–K Science cards), else null → nothing new
 
     var parts = [juHtmlHead(weekNum, T.book, css, T.fonts)];
     parts.push(nbTag(ctx, juPageCover(weekNum, weekDates, curSum, T, picks, lv), "week", "Cover"));   // NBT_TODAY: each page's day + name (tablet only)
@@ -3763,6 +4132,9 @@
     var clkw = clkWeek(ctx, weekNum); if (clkw) parts.push(nbTag(ctx, clkJuPage(weekNum, weekDates, clkw, P), "week", "Telling time"));   // NB_CLOCKPATH: last, so no page moves (a kid with Clock time cards, else nothing)
     if (mcoin) parts.push(nbTag(ctx, mnPkPage(weekNum, weekDates, mcoin, P), "week", "Date in coins"));   // NB_MONEYPATH: after Word work (the Animal study page stays last)
     var meaw = meaWeek(ctx, weekNum); if (meaw) parts.push(nbTag(ctx, meaJuPage(weekNum, weekDates, meaw, P), "week", "Measure and graphs"));   // NB_MEASUREPATH: after Date in coins (Measuring / Graphs cards, else nothing; the Animal study page stays last)
+    var stkw = stkWeek(ctx, weekNum); if (stkw) parts.push(nbTag(ctx, stkPage(weekNum, weekDates, stkw, P), "week", "Story time"));   // NB_STORYTIME: after Measure and graphs (Story Words cards of the Pre-K/K stages, else nothing; the Animal study page stays last)
+    var picvw = picvWeek(ctx, weekNum); if (picvw) parts.push(nbTag(ctx, picvPkPage(weekNum, weekDates, picvw, P), "week", "Word pictures"));   // NB_PICVOCAB: the weekly Word Pictures page (Picture Vocabulary cards, else nothing; the Animal study page stays last)
+    if (scipk) parts.push(nbTag(ctx, sckPage(weekNum, weekDates, scipk, P), "week", "First science"));   // NB_SCIPK: before Animal study (that page stays last)
     if (astudy) parts.push(nbTag(ctx, asPage(weekNum, weekDates, astudy, P), "week", "Animal study"));   // NB_ANIMALSTUDY: after Word work, so no page moves
     parts.push("</body>\n</html>");
     var student = parts.join("\n");
@@ -3774,6 +4146,8 @@
     if (lnum) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + lntPkAnswers(weekNum, weekDates, lnum, T) + "\n</body>\n</html>";   // NBLADNUM: the answers, last in the guide
     if (mplay) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + mpAnswers(weekNum, weekDates, mplay, T) + "\n</body>\n</html>";   // NB_MATHPLAY: what a right one looks like, last in the guide
     if (mcoin) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + mnPkAnswers(weekNum, weekDates, mcoin, T) + "\n</body>\n</html>";   // NB_MONEYPATH: one right way for each day, last in the guide
+    if (stkw) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + stkAnswers(weekNum, weekDates, stkw, T) + "\n</body>\n</html>";   // NB_STORYTIME: the answers, last in the guide
+    if (picvw) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + picvPkAnswers(weekNum, weekDates, picvw, T) + "\n</body>\n</html>";   // NB_PICVOCAB: which picture is right, last in the guide
     if (fdr) parent = fdGuideNote(parent, fdr.notes);   // NB_FOLLOWDRILL: the guide's plain line
 
     var out = { student: student, parent: parent };
@@ -7000,6 +7374,103 @@
       ". From the Spelling drill cards they are learning now" + (sw.again.length ? "; giving trouble: " + sw.again.map(lbEsc).join(", ") : "") + " (the Units tab)."];
   }
   // SPELLIT_END
+  // NB_SCIPK_START — 🔬 the weekly "First Science" page in the Pre-K / K notebook, from the child's own Science Starters cards
+  // (Andrew 2026-12-23, on a Pre-K and Kindergarten level for the new units: "and coordinating notebook pages go"; his rule
+  // 2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the drill, and the notebook does
+  // not run ahead of it). The unit is index.html SCISTART; its Pre-K–K stages (SCIPREK: my senses & my body, weather, living
+  // things) are picture cards in the "Science" deck. This page uses them another way than the drill does: the drill says one
+  // fact; here the child points, moves, circles and draws. sckWeek = this week's cards, only ones the child is learning or has
+  // learned (never a parked one, never a 1st–2nd word): the ones being learned first, then learned ones taking turns week by
+  // week. Each card prints its picture, its word, one thing a grown-up reads aloud, a box to draw in and, for some, a row of
+  // pictures to circle first — never the card's fact, so the page does not answer the drill. With two or more "Weather today" cards a Weather
+  // watch strip joins: each school day the child looks outside and circles one of the kinds of weather they have cards for.
+  // No Pre-K–K Science card = null and no page, so every notebook prints exactly as before. Pre-K / K engine only. Writes
+  // nothing. SCK's pictures are index.html SCIPK_PIC (test_science_prek.js holds them equal).
+  // More: NOTES_notebook_hub_blocks.md § NB_SCIPK.
+  // name: [picture, what a grown-up reads aloud, what to do, pictures to circle (then "draw one more"; none = only the box to draw in)]
+  var SCK = {
+    see: ["👀", "What do you see with? Point to them.", "Draw something you see right now."],
+    hear: ["👂", "What do you hear with? Point to them.", "Be very quiet. Draw something you hear."],
+    smell: ["👃", "What do you smell with? Point to it.", "Circle what smells good to you.", ["🌹", "🍪", "🍊", "🐟", "🧀", "👟"]],
+    taste: ["👅", "What do you taste with? Show it!", "Circle the foods you like to taste.", ["🍎", "🍌", "🍕", "🥕", "🍦", "🍋"]],
+    touch: ["✋", "What do you feel things with?", "Circle the ones that feel soft.", ["🐰", "🌵", "🐑", "🔨", "🛏️", "🔑"]],
+    face: ["😀", "Touch your nose. Touch your chin. Where are your eyes?", "Draw your face."],
+    hair: ["💇", "Where does your hair grow? Pat it.", "Draw yourself with your hair."],
+    mouth: ["👄", "Open your mouth wide. What is inside?", "Draw a big smile."],
+    arms: ["💪", "Reach your arms up high. Now out wide.", "Draw yourself with your arms up."],
+    hands: ["👐", "Clap your hands. How many do you have?", "Trace one hand here."],
+    fingers: ["🖐️", "Wiggle your fingers. Count them.", "Draw your hand. Count its fingers."],
+    legs: ["🦵", "Hop on one leg. Now the other.", "Draw yourself running."],
+    feet: ["👣", "Stomp your feet. How many do you have?", "Draw what goes on your feet."],
+    toes: ["🦶", "Wiggle your toes. Count them.", "Draw your foot with its toes."],
+    sunny: ["🌞", "Is it sunny today? Look out the window.", "Draw what you do on a sunny day."],
+    rainy: ["☔", "Is it rainy today? Look out the window.", "Circle what you need on a rainy day.", ["☂️", "👢", "🕶️", "🧥", "👒", "🧤"]],
+    cloudy: ["⛅", "Is it cloudy today? Look up at the sky.", "Draw the sky you see today."],
+    windy: ["💨", "Is it windy today? What is moving outside?", "Circle what the wind can blow away.", ["🍃", "🎈", "🏠", "🧢", "🚗", "📄"]],
+    snowy: ["🌨️", "Is it snowy today? What can you do in snow?", "Draw a snowman."],
+    stormy: ["🌩️", "What do you hear when it is stormy?", "Draw a stormy sky."],
+    umbrella: ["☂️", "When do you need an umbrella?", "Draw yourself under an umbrella."],
+    coat: ["🧥", "When do you put on a coat?", "Draw yourself in your coat."],
+    boots: ["👢", "When do you put on boots?", "Draw a puddle to jump in."],
+    alive: ["🐥", "Are you alive? Is your shoe alive?", "Circle the ones that are alive.", ["🐶", "🌳", "⚽", "🚗", "🐟", "🌷"]],
+    nonliving: ["⚽", "Find something in the room that is not alive.", "Circle the ones that are not alive.", ["🔑", "🐱", "✏️", "🌻", "📕", "🐦"]],
+    grow: ["🌻", "What helps a plant grow? What helps you grow?", "Draw something that grows."],
+    food: ["🥕", "What food do you like to eat?", "Draw a food that helps you grow."],
+    drink: ["🥛", "What do you drink? What does a dog drink?", "Draw an animal having a drink."],
+    home: ["🏡", "Where is a bird's home? Where is a fish's home?", "Draw your home."],
+    baby: ["👶", "What is a baby dog called? A baby cat?", "Draw a baby animal with its mother."],
+    egg: ["🥚", "Which animals hatch from an egg?", "Circle the ones that hatch from an egg.", ["🐔", "🐶", "🐢", "🐱", "🐦", "🐟"]]
+  };
+  var SCK_WX = ["sunny", "rainy", "cloudy", "windy", "snowy", "stormy"];
+  // this week's cards and weather pictures, or null: { cards:[{name, learning}], wx:[name], days:[day] }
+  function sckWeek(ctx, days, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], seen = {}, learn = [], known = [];
+    items.forEach(function (it) {
+      if (!it || String(it.subject || "").trim() !== "Science" || it.status === "parked") return;
+      var nm = String(it.prompt || "").trim(); if (!Object.prototype.hasOwnProperty.call(SCK, nm) || seen[nm]) return; seen[nm] = 1;
+      (it.status === "introduction" ? learn : known).push(nm);
+    });
+    if (!learn.length && !known.length) return null;
+    var wx = SCK_WX.filter(function (nm) { return seen[nm]; }); if (wx.length < 2) wx = [];
+    var cap = wx.length ? 3 : 4, n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, k = known.length ? (n * 3) % known.length : 0;
+    var turn = known.slice(k).concat(known.slice(0, k));   // the learned cards, starting somewhere new each week
+    var cards = learn.slice(0, cap).map(function (nm) { return { name: nm, learning: true }; });
+    turn.forEach(function (nm) { if (cards.length < cap) cards.push({ name: nm, learning: false }); });
+    return { cards: cards, wx: wx, days: (days || []).slice() };
+  }
+  function sckCard(c) {
+    var d = SCK[c.name], pics = d[3];
+    return '    <div class="sck-card">\n      <div class="sck-top"><span class="sck-pic">' + d[0] + '</span><div><div class="sck-name nt-disp">' + RP_ESC(c.name) + '</div><div class="rp-lab">' + (c.learning ? "New this week" : "You know this one") + '</div></div></div>\n' +
+      '      <div class="sck-q">🗣️ ' + RP_ESC(d[1]) + '</div>\n      <div class="sck-do">' + (pics ? "⭕ " : "🖍️ ") + RP_ESC(d[2]) + '</div>' +
+      (pics ? '<div class="sck-row">' + pics.map(function (p) { return '<span class="sck-it">' + p + '</span>'; }).join("") + '</div><div class="sck-do">🖍️ Draw one more.</div>' : '') + '<div class="sck-draw"></div>\n    </div>';
+  }
+  function sckPage(weekNum, weekDates, w, P) {
+    var rows = (w.wx.length || w.cards.length <= 2) ? [w.cards] : [w.cards.slice(0, 2), w.cards.slice(2)];
+    var h = '<div class="page-label">First Science — Week ' + weekNum + '</div>\n<div class="page">\n' +
+      juHeader(P.eyebrow, "First Science", "listen · say · point · draw", "Week " + weekNum, weekDates, "🔬 Find out!") + '\n<div class="body rp-body">\n' +
+      '  <div class="sck-note">👂 A grown-up reads each one out loud. Say it and do it, then draw or circle.</div>\n';
+    rows.forEach(function (r, i) { h += '  <div class="rp-sec"><div class="rp-h">' + (i ? "🖍️ More to find out" : "🌱 From my Science cards") + '</div>\n  <div class="rp-teams">\n' + r.map(sckCard).join("\n") + '\n  </div></div>\n'; });
+    if (w.wx.length) h += '  <div class="rp-sec sck-wx"><div class="rp-h">🌤️ Weather watch — look outside each day. Circle the weather you see.</div>\n  <div class="sck-days">\n' +
+      w.days.map(function (dy) { return '    <div class="sck-day"><div class="sck-dn">' + RP_ESC(String(dy).charAt(0).toUpperCase() + String(dy).slice(1)) + '</div><div class="sck-row">' + w.wx.map(function (nm) { return '<span class="sck-it">' + SCK[nm][0] + '</span>'; }).join("") + '</div></div>'; }).join("\n") + '\n  </div></div>\n';
+    return h + '</div>\n' + juFooter(P.footer, weekDates, P.emoji) + '\n</div>';
+  }
+  var SCK_CSS = "\n  /* NB_SCIPK — First Science */\n" +
+    "  .sck-note { flex-shrink:0; font-size:12.5px; font-weight:700; color:var(--muted); text-align:center; }\n" +
+    "  .sck-card { flex:1 1 0; min-width:0; display:flex; flex-direction:column; gap:5px; border:1.5px dashed var(--ju-light); border-radius:10px; padding:6px 10px 8px; overflow:hidden; }\n" +
+    "  .sck-top { display:flex; align-items:center; gap:10px; }\n" +
+    "  .sck-pic { font-size:50px; line-height:1; }\n" +
+    "  .sck-name { font-size:36px; color:var(--ju-deep); line-height:1.25; }\n" +
+    "  .sck-q { font-size:15px; font-weight:800; color:var(--ink); line-height:1.3; }\n" +
+    "  .sck-do { font-size:13px; font-weight:800; color:var(--ju-dark); line-height:1.3; }\n" +
+    "  .sck-draw { flex:1 1 auto; min-height:64px; border:2.5px solid var(--ju-dark); border-radius:10px; background:#fff; }\n" +
+    "  .sck-row { flex:0 0 auto; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-evenly; gap:6px 10px; }\n" +
+    "  .sck-it { font-size:36px; line-height:1.15; }\n" +
+    "  .sck-wx { flex:0 0 auto; }\n" +
+    "  .sck-days { display:flex; gap:8px; }\n" +
+    "  .sck-day { flex:1 1 0; min-width:0; display:flex; flex-direction:column; gap:3px; border:1.5px dashed var(--ju-light); border-radius:10px; padding:4px 4px 6px; }\n" +
+    "  .sck-dn { font-size:12px; font-weight:800; color:var(--ju-dark); text-align:center; }\n" +
+    "  .sck-day .sck-it { font-size:27px; }\n";
+  // NB_SCIPK_END
 
   /* ============================================================================
    *  LINCOLN  (5th grade — snakes 🐍)
@@ -10163,12 +10634,14 @@ ${extraStrip || ""}
       var pages = upPack(can.map(function (u) { return u.h; }), UP_ROOM).map(function (ix) { return ix.map(function (i) { return can[i]; }); });
       // a block alone on its page prints today's page instead when that is one page; a two-page insert stays a block (one page)
       var game = function () { return false; };   // a block that carries a game is worth its page even alone
+      var gp = (typeof usPlace === "function") ? usPlace(ctx, theme, pages) : null;   // UNITSPELL: the week's words box, on the first unit page with room for it (gp.pg) — or null
       if (typeof ugH === "function") game = function (u) { return ugH(u.ins, opts) > 0; };   // UNITGAME
-      pages = pages.filter(function (pg) { if (pg.length === 1 && pg[0].main.length === 1 && !game(pg[0])) { pg[0].ok = false; return false; } return true; });
-      if (!pages.some(function (pg) { return pg.length > 1 || game(pg[0]); })) return today();
+      pages = pages.filter(function (pg) { if (pg.length === 1 && pg[0].main.length === 1 && !game(pg[0]) && !(gp && gp.pg === pg)) { pg[0].ok = false; return false; } return true; });
+      if (!pages.some(function (pg) { return pg.length > 1 || game(pg[0]) || !!(gp && gp.pg === pg); })) return today();
       var out = [];
       U.forEach(function (u) { nbTagUnit(ctx, u.ins, u.cover).forEach(function (p) { out.push(p); }); });
-      pages.forEach(function (pg, i) { var list = pg.map(function (u) { return u.ins; }); out.push(pg.length > 1 ? upSharedTag(ctx, list, upSharedPage(list, weekNum, theme, i + 1, pages.length, opts)) : nbTagUnit(ctx, list[0], [upSharedPage(list, weekNum, theme, i + 1, pages.length, opts)])[0]); });
+      var shared = function (pg, list, i) { var h = upSharedPage(list, weekNum, theme, i + 1, pages.length, opts); return (gp && gp.pg === pg) ? usAdd(ctx, h, gp) : h; };   // UNITSPELL: gp's page prints the words box under its last block
+      pages.forEach(function (pg, i) { var list = pg.map(function (u) { return u.ins; }); out.push(pg.length > 1 ? upSharedTag(ctx, list, shared(pg, list, i)) : nbTagUnit(ctx, list[0], [shared(pg, list, i)])[0]); });
       U.forEach(function (u) { nbTagUnit(ctx, u.ins, (u.ok ? [] : u.main).concat(u.rest)).forEach(function (p) { out.push(p); }); });
       return out;
     } catch (e) { return today(); }
@@ -10706,6 +11179,100 @@ ${extraStrip || ""}
     return games.some(function (G) { return G.grid; }) ? page : page.replace("Each word is shaded where it hides. ", "");
   }
   // UGYOUNG_END
+  // UNITSPELL_START — 📝 the week's words share the unit page (Andrew's ask 2026-12-23: "science starters on lucys notebook has
+  // alot of wasted space on the bottom can we merge another unit into it?"; his rule 2026-12-18: several units share a page by a
+  // formula instead of each leaving blank paper). Science Starters is the one unit of hers that prints a block on the 📚 Unit
+  // Studies page (her other units have weekly pages of their own), so the block sat alone on top of a mostly empty sheet, while the
+  // 📝 My Words page (her First 100 Words / Sight Words cards; a real Spelling page when a spelling lesson is on) was a second
+  // mostly empty sheet: five words fill a quarter of it. Now, in the 1st-grade notebook only, the week's words are one more BOX on
+  // the Unit Studies page, under the last unit block, whenever they fit (the same formula: usBoxH, 12px gap, UP_ROOM to a page):
+  //   · the box prints what the page printed: the same title, the same words in the same order, three lines to write each on, the
+  //     same instruction, the Practice Words with room to write each twice. Nothing the child must produce is printed.
+  //   · it joins the first Unit Studies page with room for it. A lone block no longer needs a game to keep the block shape: the
+  //     words box is its page-mate.
+  //   · the words page then does not print by itself (one sheet fewer). 🎲 Word Play still prints after End of Week as before.
+  //   · anything else → every page exactly as before: no unit block this week; the box too tall for the room left; a review-day
+  //     or no-new-words Spelling week (those lists wrap, so they keep their own page); a unit on the page that Mom ticked days
+  //     for (the tablet shows that page on those days only, and the words are for the whole week); days Mom ticked for My Words
+  //     itself (Extra pages), for the same reason.
+  // Only generateLucy makes the offer (usOffer), so every other notebook is byte for byte what it was. Writes nothing, reads
+  // nothing but the notebook's own context.
+  var US_OFFER = null, US_SHARED = null;   // the offer for the notebook being built · the context whose words went onto a unit page
+  var US_CARD = 78, US_PRAC = 31;
+  function usEsc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function usWord(w) { return usEsc(String(w == null ? "" : w).replace(/․/g, ".")); }
+  // the words the notebook would print on a page of their own: the real Spelling page's, else My Words (words = luWordsWeek's)
+  function usSpec(ctx, words) {
+    if (spellNbPages(ctx, null).length) return ctx.spelling;
+    if (!words || nbTagDays(xpConf(ctx, "myWords").days) !== "week") return null;   // My Words with days Mom ticked stays a page of those days
+    var list = [], seen = {};
+    words.days.forEach(function (d) { var k = d.word.toLowerCase(); if (!seen[k]) { seen[k] = 1; list.push(d.word); } });
+    return { title: "My Words", sections: [{ label: "This week's sight words", words: list }], practice: words.practice || [] };
+  }
+  function usOffer(ctx, words) { US_OFFER = null; US_SHARED = null; try { var sp = usSpec(ctx, words); if (sp && usFits(sp)) US_OFFER = { ctx: ctx, sp: sp }; } catch (e) { US_OFFER = null; } }
+  // only lists whose printed height is known: every section has new words to write (no review chips, no note-only lesson)
+  function usSecs(sp) { return (sp.sections || []).map(function (s) { return { label: s.label, lesson: s.lesson, words: (s.words || []).slice(0, 10) }; }); }
+  function usFits(sp) {
+    var secs = sp.sections || [];
+    return secs.every(function (s) { return s && !s.review && (s.words || []).length > 0; }) && (secs.length > 0 || (sp.practice || []).length > 0);
+  }
+  // the box's printed height: frame 3 + name bar 32 + padding 17 + its parts, 7px apart
+  function usBoxH(sp) {
+    var parts = [], pr = (sp.practice || []).slice(0, 12), secs = usSecs(sp);
+    if (secs.length) parts.push(14);
+    secs.forEach(function (s) { var rows = Math.ceil(s.words.length / 3); parts.push(20 + rows * US_CARD + (rows - 1) * 6); });
+    if (pr.length) { var r = Math.ceil(pr.length / 3); parts.push(4 + 12 + 22 + r * US_PRAC + (r - 1) * 4); }
+    return 3 + 32 + 17 + parts.reduce(function (a, b) { return a + b; }, 0) + 7 * (parts.length - 1);
+  }
+  function usBoxHTML(sp, theme) {
+    var _t = theme || UNIT_INSERT_THEMES.lincoln, GD = _t.GD, GM = _t.GM, GL = _t.GL, GP = _t.GP, GOLD = _t.GOLD;
+    var one = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis", serif = "font-family:'Fraunces',serif;", mono = "font-family:'DM Mono',monospace;";
+    var line = '<div style="border-bottom:1.5px solid ' + GL + ';height:17px;box-sizing:border-box"></div>', pr = (sp.practice || []).slice(0, 12), secs = usSecs(sp);
+    var h = '<div data-us="1" style="flex-shrink:0;border:1.5px solid ' + GM + ';border-radius:12px;overflow:hidden">' +
+      '<div style="height:32px;box-sizing:border-box;background:' + GP + ';border-bottom:1.5px solid ' + GL + ';padding:0 13px;display:flex;align-items:center;gap:8px">' +
+      '<span style="font-size:16px;line-height:1">📝</span><span style="flex:1;min-width:0;' + serif + 'font-size:15.5px;font-weight:700;color:' + GD + ';line-height:20px;' + one + '">' + usEsc(sp.title || "Spelling") + '</span>' +
+      '<span style="flex-shrink:0;' + mono + 'font-size:8px;letter-spacing:0.18em;text-transform:uppercase;color:' + GM + '">This week\'s words</span></div>' +
+      '<div style="padding:8px 12px 9px;display:flex;flex-direction:column;gap:7px">';
+    if (secs.length) h += '<div style="height:14px;font-size:10.5px;line-height:14px;color:#4b5563;' + one + '">Write each word three times on its lines. Say the sounds as you write.</div>';
+    secs.forEach(function (s) {
+      h += '<div><div style="height:20px;' + serif + 'font-size:13.5px;font-weight:700;color:' + GD + ';line-height:18px;' + one + '">' + usEsc(s.label) +
+        (s.lesson != null ? ' <span style="font-size:10.5px;font-weight:600;color:' + GM + '">· Lesson ' + usEsc(s.lesson) + '</span>' : '') + '</div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px 14px">' + s.words.map(function (w) {
+          return '<div style="height:' + US_CARD + 'px;box-sizing:border-box;min-width:0;border:1.5px solid ' + GL + ';border-radius:8px;padding:4px 8px 0;background:#fff"><div style="height:18px;font-size:14px;font-weight:700;color:#1c1c1e;line-height:18px;' + one + '">' + usWord(w) + '</div>' + line + line + line + '</div>';
+        }).join("") + '</div></div>';
+    });
+    if (pr.length) h += '<div style="border:2px dashed ' + GOLD + ';border-radius:10px;padding:6px 12px;background:' + GP + '">' +
+      '<div style="height:22px;' + serif + 'font-size:13px;font-weight:700;color:' + GD + ';line-height:18px;' + one + '">🩺 Practice Words — write each one twice, then spell it out loud</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px 14px">' + pr.map(function (w) {
+        return '<div style="height:' + US_PRAC + 'px;box-sizing:border-box;min-width:0;font-size:13px;font-weight:700;color:#1c1c1e;line-height:18px;border-bottom:1.5px solid ' + GL + ';' + one + '">' + usWord(w) + '</div>';
+      }).join("") + '</div></div>';
+    return h + '</div></div>';
+  }
+  // unitPackPages asks: pages = the laid-out unit pages ([[{ ins, h }, …], …]) → { pg, html } for the first page with room, or null
+  function usPlace(ctx, theme, pages) {
+    var o = US_OFFER; if (!o || o.ctx !== ctx) return null;
+    var h = usBoxH(o.sp), i, pg, used;
+    for (i = 0; i < pages.length; i++) {
+      pg = pages[i]; used = pg.reduce(function (a, u) { return a + u.h; }, 0) + UP_GAP * (pg.length - 1);
+      if (used + UP_GAP + h <= UP_ROOM && pg.every(function (u) { return nbTagDays(u.ins.days) === "week"; })) return { pg: pg, html: usBoxHTML(o.sp, theme), h: h };
+    }
+    return null;
+  }
+  function usAdd(ctx, page, gp) {
+    var k = page.lastIndexOf("</div>\n</div>"); if (k < 0) throw new Error("unit page shape");
+    US_SHARED = ctx; return page.slice(0, k) + gp.html + page.slice(k);
+  }
+  // true when this notebook's words went onto a unit page (and the page really is in the notebook's unit pages)
+  function usShared(ctx) { return !!ctx && US_SHARED === ctx; }
+  var _usPackBase = unitPackPages;
+  unitPackPages = function (ctx, weekNum, theme, grade) {
+    US_SHARED = null;
+    var out = _usPackBase(ctx, weekNum, theme, grade);
+    if (US_SHARED && out.join("").indexOf('data-us="1"') < 0) US_SHARED = null;   // the packing fell back to the old pages
+    US_OFFER = null;
+    return out;
+  };
+  // UNITSPELL_END
   // UGCODE_START — 🔐 the secret code: one more paper game in the unit block's game slot, 3rd grade and up (Andrew's asks
   // 2026-12-18: "it definitely needs to have some harder things too, but it shouldn't be too hard"; "I want them all"; the
   // research doc's code breaker). It joins the turn the crossword and the riddle cards take with the word search (UGMORE's list):
@@ -13690,8 +14257,9 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (xpOn(ctx, "months")) parts.push(nbTagXp(ctx, luPageMonths(wn, weekDates, curMonth, calAsk(ctx, 3, true)), "months", "Months of the Year"));
     if (xpOn(ctx, "thisMonth")) { var _lmp = luPageMonth(wn, weekDates, dates, year, days, CALSTAGE_NOW); if (_lmp) parts.push(nbTagXp(ctx, _lmp, "thisMonth", "This Month")); }
     if (xpOn(ctx, "allAboutMe")) parts.push(nbTagXp(ctx, luPageAllAboutMe(wn, weekDates, ctx.personal || null), "allAboutMe", "All About Me")); // personal info from the Notebook tab (or blank)
+    usOffer(ctx, words);   // UNITSPELL: the week's words (Spelling, else My Words) may share the unit page
     unitPackPages(ctx, wn, UNIT_INSERT_THEMES.lucy, "1st Grade").forEach(function (p) { parts.push(p); });   // UNITPACK
-    spellNbPages(ctx, UNIT_INSERT_THEMES.lucy).forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE
+    if (!usShared(ctx)) spellNbPages(ctx, UNIT_INSERT_THEMES.lucy).forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE · UNITSPELL: not when its words are on the unit page
     days.forEach(function (day, i) {
       var dateStr = dates[day] || "";
       var blend = (i < blends.length) ? blends[i] : blends[blends.length - 1];
@@ -13706,7 +14274,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       else if (day === "friday") parts.push(nbTag(ctx, luPageCreative(wn), day, "Creative page"));
     });
     parts.push(nbTag(ctx, luPageEndOfWeek(wn, weekDates, blends, subtraction, days, tasks, math), "last", "End of week"));   // LU_MATH
-    luMyWordsPages(ctx, words, wn).forEach(function (p) { parts.push(nbTagXp(ctx, p, "myWords", "My Words")); });   // LU_WORDS: after End of Week, so the day/back pairs don't move
+    if (!usShared(ctx)) luMyWordsPages(ctx, words, wn).forEach(function (p) { parts.push(nbTagXp(ctx, p, "myWords", "My Words")); });   // LU_WORDS: after End of Week, so the day/back pairs don't move · UNITSPELL: not when its words are on the unit page
     var wpk = luMyWordsPages(ctx, words, wn).length ? wpWeek(words, wn) : null; if (wpk) parts.push(nbTagXp(ctx, wpLuPage(wn, weekDates, wpk), "myWords", "Word play"));   // WORDPLAY: right after My Words, in the weeks My Words prints (else nothing)
     // NBLADREAD3: a write-first day's page (pg.wf — only NBLADREAD3 sets it) goes through lr3Push: its choices on the back, a Notes pad first if needed
     if (lread) lread.pages.forEach(function (pg) { if (pg.wf) lr3Push(ctx, parts, { pages: [pg], look: lread.look }, pg.day); else parts.push(nbTag(ctx, lrPage(wn, pg.day, dates[pg.day] || "", pg.x), pg.day, "Read and answer")); });   // NBLADREAD: after End of Week + My Words, so every pair stays put
@@ -15142,6 +15710,106 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     return Object.assign({}, c, { dark: l.pal.dark, band: nthBand(l.pal) });
   };
   // NBLOOKCARD_END
+  // LOOKFUN_START — 🎉 more looks, and a daily page that joins in, for the 📚 1st–2nd grade notebook (Andrew 2026-12-23: "i think 1st
+  // grade and 2nd grade need more themes in comparison to prek and kindergarden its less fun"). Side by side, a Pre-K / K page is
+  // coloured boxes, a mascot that cheers ("Roar! New week") and the look's pictures in the work; a 1st–2nd library page with a look
+  // on was a dark header, a banner, three small pictures and white boxes, and the shelf held seven kids' looks. Two parts:
+  //  • eight more looks on the kids' shelf (1st–2nd and 3rd–4th, so a child who moves up keeps theirs): 🦕 Dinosaurs, 🦄 Unicorns,
+  //    🐶 Puppies, 🐱 Kittens, 🤖 Robots, 🐉 Dragons, 🚜 Trucks, 🐴 Horses — each with its own colours (held to NBLOOKS' contrast
+  //    rules; test_look_fun.js measures them) and its own banner (NBTHEME). They have no grown-up twin: at 5th–8th they are Plain.
+  //  • on the 1st–2nd daily page, with any picture look on: the morning box opens with the look's cheer, a new one each school day
+  //    ("Dive in!", "Blast off!") in place of "Good morning!"; the morning and closing boxes take the look's soft colour; and the
+  //    five plain stars at the end of the day are the look's own shape to colour in (fish, planets, bones, paws …).
+  // The fun stays at the edges of the day — the feelings box and the closing box — and out of the reading and number work, on
+  // purpose: studies of beginning readers found that pictures beside the words pull the eyes off them (Eng, Godwin & Fisher 2020).
+  // 📚 Plain, no look saved, the 3rd–8th daily pages and every other notebook print byte for byte as before. Nothing here writes
+  // anything; index.html is unchanged (the look cards and the sample sheet read the shelf). Test: test_look_fun.js.
+  var LKF_PAL = {
+    dino: { dark: "#1a2e05", main: "#4d7c0f", accent: "#d9660a", deep: "#3f6212", wash: "#f7fee7", tint: "#d9f99d", line: "#d3dcc5", pale: "#f9fbf5" },
+    unicorn: { dark: "#2e1065", main: "#7c3aed", accent: "#e8489a", deep: "#6d28d9", wash: "#f5f3ff", tint: "#ddd6fe", line: "#d8d2ea", pale: "#faf9fe" },
+    puppies: { dark: "#0f2a3d", main: "#a1570a", accent: "#d97706", deep: "#854d0e", wash: "#fefce8", tint: "#fde68a", line: "#ddd6c4", pale: "#fcfaf5" },
+    kittens: { dark: "#500724", main: "#be185d", accent: "#0f9d94", deep: "#9d174d", wash: "#fdf2f8", tint: "#fbcfe8", line: "#e6d0dc", pale: "#fdf8fa" },
+    robots: { dark: "#0f172a", main: "#0e7490", accent: "#ea580c", deep: "#155e75", wash: "#ecfeff", tint: "#a5f3fc", line: "#c9d6dc", pale: "#f7fbfc" },
+    dragons: { dark: "#450a0a", main: "#b45309", accent: "#dc2626", deep: "#92400e", wash: "#fffbeb", tint: "#fcd34d", line: "#e4d6c3", pale: "#fdfaf5" },
+    trucks: { dark: "#1c1917", main: "#a16207", accent: "#d97706", deep: "#854d0e", wash: "#fefce8", tint: "#fde047", line: "#d9d6cd", pale: "#fbfaf7" },
+    horses: { dark: "#3b1a08", main: "#92400e", accent: "#0e8fd6", deep: "#78350f", wash: "#fdf6ee", tint: "#f3d9b8", line: "#dfd3c6", pale: "#fcfaf7" }
+  };
+  var LKF_BANDS = {   // a 24×12 banner tile for each (NBTHEME's NTH_BANDS: {t} tint, {a} accent, {d} deep, {w} white)
+    dino: '<path d="M0 12 L4 4 L8 12 Z" fill="{t}"/><path d="M8 12 L12 1 L16 12 Z" fill="{w}" opacity="0.85"/><path d="M16 12 L20 4 L24 12 Z" fill="{t}"/>',
+    unicorn: '<path d="M6 1 L7.2 4.8 L11 6 L7.2 7.2 L6 11 L4.8 7.2 L1 6 L4.8 4.8 Z" fill="{w}"/><circle cx="17" cy="4" r="1.4" fill="{t}"/><circle cx="20" cy="9" r="1" fill="{w}"/>',
+    puppies: '<rect x="5" y="5" width="14" height="2" fill="{w}"/><circle cx="5" cy="4.6" r="1.7" fill="{w}"/><circle cx="5" cy="7.4" r="1.7" fill="{w}"/><circle cx="19" cy="4.6" r="1.7" fill="{w}"/><circle cx="19" cy="7.4" r="1.7" fill="{w}"/>',
+    kittens: '<ellipse cx="12" cy="8" rx="3" ry="2.4" fill="{t}"/><circle cx="8" cy="5" r="1.2" fill="{w}"/><circle cx="10.7" cy="3" r="1.2" fill="{w}"/><circle cx="13.3" cy="3" r="1.2" fill="{w}"/><circle cx="16" cy="5" r="1.2" fill="{w}"/>',
+    robots: '<rect x="2" y="3" width="6" height="6" rx="1" fill="{t}"/><rect x="8" y="5.5" width="8" height="1" fill="{w}"/><circle cx="19" cy="6" r="3" fill="none" stroke="{w}" stroke-width="1.4"/>',
+    dragons: '<path d="M0 0 A6 6 0 0 0 12 0 Z" fill="{t}"/><path d="M12 0 A6 6 0 0 0 24 0 Z" fill="{a}"/><path d="M6 6 A6 6 0 0 0 18 6" fill="none" stroke="{w}" stroke-width="1" opacity="0.8"/>',
+    trucks: '<path d="M0 12 L6 0 H12 L6 12 Z" fill="{t}"/><path d="M12 12 L18 0 H24 L18 12 Z" fill="{t}"/>',
+    horses: '<rect x="3" y="1" width="2.5" height="11" fill="{w}"/><rect x="15" y="1" width="2.5" height="11" fill="{w}"/><rect x="0" y="4" width="24" height="1.6" fill="{t}"/><rect x="0" y="8" width="24" height="1.6" fill="{t}"/>'
+  };
+  var LKF_LOOKS = [
+    { key: "lb-dino", label: "🦕 Dinosaurs", row: ["🦕", "🦖", "🌋"], pal: "dino" },
+    { key: "lb-unicorn", label: "🦄 Unicorns", row: ["🦄", "🌈", "⭐"], pal: "unicorn" },
+    { key: "lb-puppies", label: "🐶 Puppies", row: ["🐶", "🦴", "🐾"], pal: "puppies" },
+    { key: "lb-kittens", label: "🐱 Kittens", row: ["🐱", "🧶", "🐾"], pal: "kittens" },
+    { key: "lb-robots", label: "🤖 Robots", row: ["🤖", "⚙️", "🔋"], pal: "robots" },
+    { key: "lb-dragons", label: "🐉 Dragons", row: ["🐉", "🏰", "🔥"], pal: "dragons" },
+    { key: "lb-trucks", label: "🚜 Trucks", row: ["🚜", "🚧", "🚚"], pal: "trucks" },
+    { key: "lb-horses", label: "🐴 Horses", row: ["🐴", "🥕", "🌾"], pal: "horses" }
+  ];
+  // the shelf, the colours and the banners take the new looks (each waits on the block it joins, so a test that cuts one out still loads)
+  if (typeof NLK_LOOKS === "object" && typeof NLK_PAL === "object") {
+    LKF_LOOKS.forEach(function (l) {
+      NLK_PAL[l.pal] = LKF_PAL[l.pal];
+      NLK_LOOKS.push({ key: l.key, label: l.label, row: l.row.slice(), bands: NLK_YOUNG, pal: LKF_PAL[l.pal] });
+    });
+    if (typeof NTH_BANDS === "object") Object.keys(LKF_BANDS).forEach(function (k) { NTH_BANDS[k] = LKF_BANDS[k]; });
+  }
+  // each kids' look on the daily page: its five cheers (one a school day), and the shape to colour at the end of the day — the
+  // word for it and its drawing (a 24×24 outline)
+  var LKF_DAY = {
+    "lb-ocean": { say: ["Dive in!", "Keep swimming!", "Make a splash!", "Ride the wave!", "Hello, sea star!"], noun: "fish", shape: '<path d="M3 12c3-5 9-6 13-3l5-4v14l-5-4c-4 3-10 2-13-3z"/><circle cx="8" cy="11" r="0.8"/>' },
+    "lb-forest": { say: ["Into the woods!", "Hop to it!", "Climb high!", "Follow the trail!", "Wise as an owl!"], noun: "leaves", shape: '<path d="M12 2c7 4 8 10 0 17c-8-7-7-13 0-17z"/><path d="M12 7v15"/>' },
+    "lb-space": { say: ["Blast off!", "Reach for the stars!", "3, 2, 1, go!", "Zoom ahead!", "Out of this world!"], noun: "planets", shape: '<circle cx="12" cy="12" r="6"/><path d="M4.5 16.5c-3 1.5 4 0 9-3s8.5-6.5 6-6"/>' },
+    "lb-sunset": { say: ["Rise and shine!", "Roar into the day!", "Shine bright!", "Stand tall!", "Here comes the sun!"], noun: "suns", shape: '<circle cx="12" cy="12" r="5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>' },
+    "lb-berry": { say: ["Berry good morning!", "Flutter in!", "Sweet day ahead!", "Pick your best!", "You are the berry best!"], noun: "berries", shape: '<circle cx="12" cy="14" r="7"/><path d="M12 7c-1-3-3-4-5-4M12 7c1-3 3-4 5-4"/>' },
+    "lb-sports": { say: ["Game on!", "Go, team!", "Give it your best shot!", "Keep your eye on the ball!", "Go for the win!"], noun: "balls", shape: '<circle cx="12" cy="12" r="9"/><path d="M5.5 5.500c4 3 4 10 0 13M18.5 5.500c-4 3-4 10 0 13"/>' },
+    "lb-garden": { say: ["Bloom today!", "Buzz right in!", "Grow, grow, grow!", "Hello, sunshine!", "Time to blossom!"], noun: "flowers", shape: '<circle cx="12" cy="6" r="3.5"/><circle cx="17.7" cy="10.2" r="3.5"/><circle cx="15.5" cy="16.9" r="3.5"/><circle cx="8.5" cy="16.9" r="3.5"/><circle cx="6.3" cy="10.2" r="3.5"/><circle cx="12" cy="12" r="2.6"/>' },
+    "lb-dino": { say: ["Roar! New day!", "Stomp on in!", "Dino-mite!", "Big steps today!", "Roar-some work!"], noun: "eggs", shape: '<path d="M12 2c4 0 7 7 7 12a7 7 0 0 1-14 0c0-5 3-12 7-12z"/><path d="M5.5 12l3 2 3.5-2 3.5 2 3-2"/>' },
+    "lb-unicorn": { say: ["Sparkle on!", "Believe in you!", "Make some magic!", "Shine like a rainbow!", "Gallop ahead!"], noun: "hearts", shape: '<path d="M12 20.500C5 14.5 3 11.5 3 8.500a4.5 4.5 0 0 1 9-1.500a4.5 4.5 0 0 1 9 1.500c0 3-2 6-9 12z"/>' },
+    "lb-puppies": { say: ["Paws up!", "Wag your tail!", "Fetch a great day!", "Sit, stay, learn!", "Best in show!"], noun: "bones", shape: '<path d="M8 9.500a2.7 2.7 0 1 0-4 2.500a2.7 2.7 0 1 0 4 2.500h8a2.7 2.7 0 1 0 4-2.500a2.7 2.7 0 1 0-4-2.500z"/>' },
+    "lb-kittens": { say: ["Purr-fect morning!", "Pounce on it!", "Stretch and start!", "Whiskers up!", "You are the cat’s meow!"], noun: "paws", shape: '<ellipse cx="12" cy="16" rx="5" ry="4"/><circle cx="5.5" cy="10.5" r="2"/><circle cx="9.7" cy="6.5" r="2"/><circle cx="14.3" cy="6.5" r="2"/><circle cx="18.5" cy="10.5" r="2"/>' },
+    "lb-robots": { say: ["Power on!", "Beep boop, let’s go!", "Charge up!", "Gears turning!", "System ready!"], noun: "bolts", shape: '<path d="M13 2L5 13.500h6l-1 8.5 8-12h-6z"/>' },
+    "lb-dragons": { say: ["Spread your wings!", "Be brave today!", "Fire it up!", "Guard your castle!", "Soar high!"], noun: "flames", shape: '<path d="M12 2c1 5 7 6 7 13a7 7 0 0 1-14 0c0-3 2-4 2-7c2 1 4 1 5-6z"/>' },
+    "lb-trucks": { say: ["Start your engine!", "Let’s get rolling!", "Honk, honk!", "Dig right in!", "Full speed ahead!"], noun: "wheels", shape: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/>' },
+    "lb-horses": { say: ["Giddy-up!", "Trot along!", "Saddle up!", "Gallop ahead!", "Clip-clop, let’s go!"], noun: "horseshoes", shape: '<path d="M5 21V11a7 7 0 0 1 14 0v10h-4V11a3 3 0 0 0-6 0v10z"/>' }
+  };
+  // the look being built, when this is a 1st–2nd page with a kids' picture look on (NBTHEME's NTH_CUR says which look); else null
+  function lkfNow(L) {
+    var c = (typeof NTH_CUR === "undefined") ? null : NTH_CUR;
+    return (c && c.look && L && typeof lbLv === "function" && L === lbLv("1-2") && LKF_DAY[c.look.key]) ? c : null;
+  }
+  // a box in the look's soft colour (NBLOOKS paints the plain wash into the look's own)
+  function lkfTint(h) { return (typeof NLK_FROM === "object") ? h.replace("background:#fff;", "background:" + NLK_FROM.wash + ";") : h; }
+  if (typeof lbMorning === "function") {
+    var lkfMorning0 = lbMorning;
+    lbMorning = function (L) {
+      var h = lkfMorning0(L), c = lkfNow(L), a = "Good morning! Today I feel…";
+      if (!c || h.indexOf(a) < 0) return h;   // not the box this block knows: left as it is
+      var d = LKF_DAY[c.look.key], i = c.fun = (c.fun == null ? 0 : c.fun + 1);
+      h = h.replace(a, '<span style="margin-right:6px;">' + c.look.row[i % c.look.row.length] + '</span>' + d.say[i % d.say.length] + ' Today I feel…');
+      return lkfTint(h).split("border-radius:50%;border:2px solid").join("border-radius:50%;background:#fff;border:2px solid");   // the faces stay on white
+    };
+  }
+  if (typeof lbClose === "function") {
+    var lkfClose0 = lbClose;
+    lbClose = function (L) {
+      var h = lkfClose0(L), c = lkfNow(L); if (!c) return h;
+      var stars = [1, 2, 3, 4, 5].map(function () { return '<span style="font-size:24px;color:' + lbT().GL + ';">☆</span>'; }).join(" "), w = "Color the stars.";
+      if (h.indexOf(stars) < 0 || h.indexOf(w) < 0) return h;   // not the box this block knows: left as it is
+      var d = LKF_DAY[c.look.key];
+      var one = '<svg class="lkf-shape" width="30" height="30" viewBox="0 0 24 24" style="display:block;" fill="#fff" stroke="' + lbT().GM + '" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">' + d.shape + '</svg>';
+      return lkfTint(h.replace(stars, '<div style="display:flex;gap:7px;align-items:center;">' + [one, one, one, one, one].join("") + '</div>').replace(w, "Color the " + d.noun + "."));
+    };
+  }
+  // LOOKFUN_END
   // LN_LOOKA_START — the 6th-grade notebook offers its colour sets on the same look card (the one home for a look); lookOf says
   // which is on, lookPalette gives its colours, lookUnitTheme its unit-page colours in that look (the Units tab's unitPageTheme).
   Object.keys(GENERATORS).forEach(function (k) {
@@ -15377,7 +16045,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       var trim = (am && am < 5 && xpOn(ctx, "allAboutMe") && !lurPicked(ctx, "allAboutMe")) ? am : 0, lines = [];
       if (wait.length) lines.push(["🌱", "Waiting for a unit: " + wait.join("; ") + ". Start the unit on the Units tab and the page prints by itself. A page you set yourself under Extra pages always prints."]);
       if (trim) lines.push(["🙋", "All About Me shows what the 🙋 About Me path has reached (step " + trim + " of " + (typeof AM_STEPS === "object" ? AM_STEPS.length : 6) + "); the rest joins as the path moves on."]);
-      return lines.length ? { ctx: c2, am: trim, lines: lines } : null;
+      return lines.length ? { ctx: c2, am: trim, lines: lines, wait: wait } : null;   // wait: the same words, for the app's note (NBWAITNOTE)
     };
     lurBuild = function (kid, g) {
       if (!g || g.lib !== LUR_BAND || typeof g.build !== "function") return g;
@@ -15409,6 +16077,64 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     lbGuidePage = function (o) { return (LUR_CUR && LUR_CUR.lines.length) ? lurGuide0(Object.assign({}, o, { lines: o.lines.concat(LUR_CUR.lines) })) : lurGuide0(o); };
   }
   // LIBUNITRULE_END
+  // READWAIT_START — 📖 Read and answer waits for the 📖 Story Words Path (Andrew 2026-12-23, asked "Should the Read and answer page
+  // wait until Story Words is on? It prints either way now": "i think when its on"; his rule 2026-12-18: "Everything that he's
+  // learning in his notebook should be tied to a unit, and the unit should be on"). Story Words is the 1st–2nd unit that stands
+  // behind those pages (its weekly page asks its story words about the week's passages), so this is for the two notebooks 1st–2nd
+  // grade lives in: the 1st-grade notebook and the 📚 1st–2nd grade notebook. There, while the child has no Story Words card
+  // (ctx.masteryItems, the same test the Story words page uses to print), the reading ladder is held back for the build: no Read
+  // and answer pages, no answer page, no place saved, so the ladder carries on from the same passage when the unit starts. With a
+  // Story Words card, and in every other notebook and band, nothing changes (test_read_wait.js). Left alone: a ⏱ Short practice
+  // notebook (a school child's page is the ladders themselves). The 📚 notebook's parent guide says what the pages wait for.
+  // Nothing here writes anything.
+  var RDW_CUR = null, rdwBuild = null;   // the 📚 build under way that holds the pages back: true, else null
+  if (typeof GENERATORS === "object" && GENERATORS && GENERATORS.lucy) {
+    var RDW_BAND = "1-2", RDW_DECK = "Story Words";
+    var rdwUnitOn = function (ctx) {
+      return ((ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : []).some(function (it) { return it && String(it.subject || "").trim() === RDW_DECK && String(it.prompt || "").trim(); });
+    };
+    rdwBuild = function (kid, g) {
+      if (!g || typeof g.build !== "function" || !(g.lib === RDW_BAND || g.build === GENERATORS.lucy.build)) return g;
+      return Object.assign({}, g, { build: function (ctx) {
+        var r = ctx && ctx.ladders && ctx.ladders.reading;
+        if (!r || r.on !== true || rdwUnitOn(ctx) || (typeof shOn === "function" && shOn(ctx))) return g.build(ctx);
+        RDW_CUR = true;
+        try { return g.build(Object.assign({}, ctx, { ladders: Object.assign({}, ctx.ladders, { reading: Object.assign({}, r, { on: false }) }) })); } finally { RDW_CUR = null; }
+      } });
+    };
+    if (typeof lbGuidePage === "function") {
+      var rdwGuide0 = lbGuidePage;
+      lbGuidePage = function (o) {
+        return RDW_CUR ? rdwGuide0(Object.assign({}, o, { lines: o.lines.concat([["🌱", "Waiting for a unit: 📖 Read and answer (starts with the 📖 Story Words Path). Start the unit on the Units tab and the pages print by themselves, from the passage the ladder is on."]]) })) : rdwGuide0(o);
+      };
+    }
+  }
+  // READWAIT_END
+  // NBWAITNOTE_START — 🌱 what is waiting for a unit, as a list the app can show (Andrew 2026-12-23, asked "Want a short note on
+  // the Notebook tab when a page is waiting for its unit? Only the parent guide says so now": "yes sounds great"). The two blocks
+  // above hold pages back until their unit is on; on the Notebook tab their switches still read "on", and only the printed
+  // parent guide said why nothing came out. nbWaiting(kid, ctx) answers with the same words the guide prints, for the child's
+  // notebook as it would be built now: the 📚 1st–2nd notebook's calendar pages, All About Me and number question, and Read and
+  // answer in the two notebooks where it waits for the 📖 Story Words Path. [] = nothing is waiting (every other notebook, a
+  // ⏱ Short practice notebook, a child with the units on). It builds nothing and writes nothing; index.html NBWAITNOTE_WIRE
+  // draws the note.
+  var nbWaiting = function (kid, ctx) {
+    try {
+      ctx = ctx || {};
+      if (typeof pkSpec === "function" && pkSpec(kid, ctx)) return [];   // a Pre-K / K look: its own unit rule
+      var g = (typeof nbGen === "function") ? nbGen(kid, ctx) : null;
+      if (!g) return [];
+      if (g.typeOf) ctx = Object.assign({}, ctx, { nbKid: kid });   // what generate() tells a shared notebook
+      if (typeof shOn === "function" && shOn(ctx)) return [];
+      var out = [];
+      if (g.lib === "1-2" && typeof lurPlan === "function") { var P = lurPlan(kid, ctx); if (P && P.wait) out = out.concat(P.wait); }
+      var r = ctx.ladders && ctx.ladders.reading;
+      if ((g.lib === "1-2" || (typeof GENERATORS === "object" && GENERATORS.lucy && g.build === GENERATORS.lucy.build)) && r && r.on === true && typeof rdwUnitOn === "function" && !rdwUnitOn(ctx))
+        out.push("📖 Read and answer (starts with the 📖 Story Words Path)");
+      return out;
+    } catch (e) { return []; }
+  };
+  // NBWAITNOTE_END
 
   var SAFARI_PRINT_FIT =
     '<style id="ha-safari-print">@media print{' +
@@ -16027,6 +16753,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   function generate(kid, ctx) {
     // PREKLEVEL: a Pre-K notebook = the look (its own, or one set in the kid's data) + the kid's level switches; none set =
     // the kid's notebook exactly as before. Older notebooks are untouched.
+    if (typeof wpdPre === "function") ctx = wpdPre(kid, ctx);   // WEEKPAGEDAYS: a weekly page with a day → which weekly pages print, for the 📌 strip
     var sp = pkSpec(kid, ctx);
     var g = sp ? { build: function (c) { return generatePreK(c, sp.T || NB_THEMES[sp.key].theme(c, sp.L), sp.L, kid); } }
       : (nbGen(kid, ctx) || { build: generateGeneric });   // 📓 GENERICNB: any kid without a custom notebook gets the starter one · NBTYPE: or the one Mom picked
@@ -16035,6 +16762,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (juLike) juResetUnknownShapes();   // count only THIS build's unknown shapes
     if (typeof ugAppend === "function") _ugPrinted = [];   // UNITGAME
     if (sp && sp.units && typeof pksCtx === "function") ctx = pksCtx(ctx, sp.units);   // PKSTART
+    if (typeof rdwBuild === "function") g = rdwBuild(kid, g);   // READWAIT: Read and answer waits for the 📖 Story Words Path (the 1st-grade and 📚 1st–2nd notebooks)
     if (typeof lurBuild === "function") g = lurBuild(kid, g);   // LIBUNITRULE: the 📚 1st–2nd notebook's calendar, About Me and number pages follow the units that are on
     var out = g.build(ctx);
     if (typeof pksTrim === "function") out = pksTrim(kid, ctx, out, sp);   // PKSTART: only the boxes whose unit is on
@@ -16554,6 +17282,8 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     notebookTypes: nbTypeChoices,       // 📓 NBTYPE: the notebooks a child with none of their own can be given (Notebook tab)
     pageLibrary: { pages: LB_PAGES, bands: LB_BANDS, bandOf: lbBandOf, pagesFor: lbPagesFor, types: LB_TYPES, subjects: SB_SUBJECTS, writeBands: SB_WRITE_BANDS, subjectLevels: sbLevels },   // 📚 NBLIB: the page library (data; the picker reads it later)
     startUnits: pkStartInfo,            // 🌱 PKSTART: a new Pre-K / K child's daily notebook and which of its units are on
+    waitingPages: nbWaiting,            // 🌱 NBWAITNOTE: the pages that are waiting for a unit, for the Notebook tab's note
+    weekPages: (typeof weekPages === "function") ? weekPages : function () { return []; },   // 📌 WEEKPAGEDAYS: the weekly pages a child's notebook prints (Notebook tab ▸ Extra pages)
     notebookOptions: notebookOptions,   // PREKLEVEL: a kid's looks, the one on, the level switches + extra pages (Notebook tab)
     prekLevels: PK_LEVELS,
     generate: generate,
