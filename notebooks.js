@@ -9748,6 +9748,7 @@
           var its = Object.keys(L.items || {}).map(function (id) { return Object.assign({ id: id }, L.items[id]); })
             .filter(function (it) { return it && (it.text || it.pic); }).sort(ladByO);   // NBSKILL: + a picture-only item (the reasoning ladder's)
           lv[k] = { lv: k, label: L.label || ladWord(k), bank: false, items: its };
+          var stId = (typeof ladStartOf === "function") ? ladStartOf(L, its) : null; if (stId) lv[k].startId = stId;   // 🚪 NBLADSTART: where a new child starts on this rung
           order.push(k);
         } else if (banks[k]) {
           lv[k] = { lv: k, label: ladWord(k), bank: true, items: [] };
@@ -9771,6 +9772,51 @@
     if (!L || L.bank) return [];
     return opt ? L.items : L.items.filter(function (it) { return !it.opt; });
   }
+  // NBLADSTART_START — 🚪 a rung can say where a NEW child starts on it (walk as a new family 2026-12-26: a new 6th grader's
+  // first spelling question was "was / many / quik / they", a new 4th grader's "trak / chess / hand / lamp" — easier than the
+  // 3rd-grade rung's. Cause: the 4th and 6th rungs of ladders/language.json are the two built-in daily banks in their own
+  // order, and those banks open with catch-up items; her ask 2026-12-26: "lets get new families higher"). The file's level may
+  // carry start = the `o` of its first grade-level item (written by tools/gen_skill_ladders.js; today only language g4 = 61 and
+  // g6 = 26). Nothing is moved, dropped or renumbered — item ids and indexes are what they were — so a saved place means what it
+  // meant. Rules:
+  //  • a child with NO saved place on that rung starts at the start item, not the first;
+  //  • a child who climbs onto the rung from the one below lands on the start item (the catch-up items are below the rung
+  //    they just finished);
+  //  • a child ALREADY inside the catch-up items (a place saved before this, or Mom's own pick) stays exactly there and walks
+  //    on in order. A place saved by this code carries hop:1; a place without it is read the old way for the week it was saved
+  //    for (the same week built again = the same items), and the week after it only hops when none of the next rung's catch-up
+  //    items were printed yet.
+  // The engine reads these through typeof guards; with the block out a ladder walks exactly as before.
+  function ladStartOf(L, its) {   // the file's level + its items → the start item's id, or null (no start, or start = the first item)
+    var n = parseInt(L && L.start, 10); if (!(n > 0)) return null;
+    for (var j = 1; j < its.length; j++) { if ((its[j].o || 0) === n) return its[j].id; }
+    return null;
+  }
+  function ladStartAt(track, lv, opt) {   // the 0-based index a new child starts at on this rung (0 = the first item)
+    var L = track && track.levels[lv]; if (!L || L.bank || !L.startId) return 0;
+    var list = ladList(track, lv, opt);
+    for (var j = 0; j < list.length; j++) { if (list[j].id === L.startId) return j; }
+    return 0;
+  }
+  function ladHops(track) { return !!track && track.order.some(function (k) { return !!track.levels[k].startId; }); }
+  // One step on from place p (an item): the next item, and onto a new rung at its start item.
+  function ladStepHop(track, p, opt) {
+    var q = ladSettle(track, p.lv, p.i + 1, opt);
+    if (!q.stop && !q.end && q.lv !== p.lv && q.i === 0) q = { lv: q.lv, i: ladStartAt(track, q.lv, opt) };
+    return q;
+  }
+  // The place after a saved week, for ladAfter. plain = the old answer (from + the week's steps, carried over).
+  function ladAfterHop(track, c, k, opt, plain) {
+    if (!ladHops(track)) return plain;
+    if (c.hop !== 1) {   // a place saved before this: hop only when it ended exactly at the rung's end (no catch-up item printed)
+      if (!plain.stop && !plain.end && plain.lv !== c.lv && plain.i === 0) return { lv: plain.lv, i: ladStartAt(track, plain.lv, opt) };
+      return plain;
+    }
+    var p = ladSettle(track, c.lv, c.from, opt, c.opt);
+    for (var s = 0; s < k && !p.stop && !p.end; s++) p = ladStepHop(track, p, opt);
+    return p;
+  }
+  // NBLADSTART_END
   // Every rung, for the level picker: { lv, label, bank, count (with the optional stage when opt), optional (how many optional) }.
   function ladderLevels(track, opt) {
     if (!track) return [];
@@ -9812,6 +9858,7 @@
     var o = (typeof cur.opt === "boolean") ? cur.opt : f >= ladList(track, cur.lv, false).length;   // no opt saved: inside the optional stage = it was on
     var r = { week: w, lv: cur.lv, from: f, adv: (a == null || a < 0) ? 0 : a, opt: o };
     var ld = ladLead(track, cur.lead); if (ld) r.lead = ld;   // 🎛 NBADJUST4
+    if (cur.hop === 1) r.hop = 1;   // 🚪 NBLADSTART: saved by the code that knows the rungs' start items
     return r;
   }
   // 🎛 NBADJUST4 (Mom's Advanced adjust, the 2026-12-15 pick "Same as letters": mid-week, with the days already done kept):
@@ -9830,7 +9877,8 @@
   }
   function ladAfter(track, c, opt) {   // the place after cursor c's week (its lead items aren't steps of the walk)
     var k = c.lead ? Math.max(0, c.adv - c.lead.length) : c.adv;
-    return ladSettle(track, c.lv, c.from + k, opt, c.opt);
+    var plain = ladSettle(track, c.lv, c.from + k, opt, c.opt);
+    return (typeof ladAfterHop === "function") ? ladAfterHop(track, c, k, opt, plain) : plain;   // 🚪 NBLADSTART
   }
   // The next unprinted place (for the card's "up next"): just after the saved week's items, or the start of the level.
   function ladderWhere(track, state) {
@@ -9838,7 +9886,7 @@
     if (!track) return null;
     var c = ladCur(track, state.cur), p;
     if (c) p = ladAfter(track, c, !!state.opt);   // 🎛 NBADJUST4: the lead (if any) isn't part of the walk
-    else if (state.lv && track.levels[state.lv]) p = ladSettle(track, state.lv, 0, !!state.opt);
+    else if (state.lv && track.levels[state.lv]) p = ladSettle(track, state.lv, (typeof ladStartAt === "function") ? ladStartAt(track, state.lv, !!state.opt) : 0, !!state.opt);   // 🚪 NBLADSTART
     else return null;
     return ladPlace(track, p, !!state.opt, !!c);
   }
@@ -9860,11 +9908,13 @@
     wk = ladInt(String(wk == null ? "" : wk).replace(/\D/g, "")) || 1;
     n = ladInt(n); if (!(n > 0)) n = LADDER_PER_WEEK[track.kind] || 1;
     var opt = !!state.opt, c = ladCur(track, state.cur), p;
+    var hops = (typeof ladHops === "function") && ladHops(track);   // 🚪 NBLADSTART: this ladder has a rung with a start item
+    var hop = hops && (!c || wk !== c.week || c.hop === 1);   // the week a place was saved for, saved before this → walked the old way
     if (c) {
       if (wk === c.week) p = ladSettle(track, c.lv, c.from, opt, c.opt);
       else if (wk > c.week) p = ladAfter(track, c, opt);   // 🎛 NBADJUST4
-      else p = ladSettle(track, c.lv, Math.max(0, c.from - n * (c.week - wk)), opt, c.opt);
-    } else if (state.lv && track.levels[state.lv]) p = ladSettle(track, state.lv, 0, opt);
+      else p = ladSettle(track, c.lv, Math.max((hops && c.hop === 1 && c.from >= ladStartAt(track, c.lv, opt)) ? ladStartAt(track, c.lv, opt) : 0, c.from - n * (c.week - wk)), opt, c.opt);   // 🚪 NBLADSTART: an earlier week never walks back into the catch-up items
+    } else if (state.lv && track.levels[state.lv]) p = ladSettle(track, state.lv, hops ? ladStartAt(track, state.lv, opt) : 0, opt);   // 🚪 NBLADSTART
     else return out;
     var start = p, lead = (c && c.lead && wk === c.week) ? c.lead : null;   // 🎛 NBADJUST4: the done days' items first
     if (lead) lead.forEach(function (e) {
@@ -9874,13 +9924,14 @@
     while (out.items.length < n && !p.stop && !p.end) {
       var list = ladList(track, p.lv, opt), L = track.levels[p.lv];
       out.items.push({ lv: p.lv, label: L.label, i: p.i, num: p.i + 1, of: list.length, id: list[p.i].id, item: list[p.i] });
-      p = ladSettle(track, p.lv, p.i + 1, opt);
+      p = hop ? ladStepHop(track, p, opt) : ladSettle(track, p.lv, p.i + 1, opt);   // 🚪 NBLADSTART
     }
     if (out.items.length < n && p.stop) out.stop = { lv: p.stop, label: track.levels[p.stop].label, bank: true };
     if (out.items.length < n && p.end) out.end = true;
     out.cursor = start.stop ? { week: wk, lv: start.stop, from: 0, adv: 0, opt: opt }
       : { week: wk, lv: start.lv, from: start.i, adv: out.items.length, opt: opt };
     if (lead && !start.stop) out.cursor.lead = lead;   // 🎛 NBADJUST4: kept, so the same week built again is the same
+    if (hop) out.cursor.hop = 1;   // 🚪 NBLADSTART
     return out;
   }
   // ── Placement: a printed check, two levels, written on paper; it writes nothing and never moves the kid's level or place. ──
@@ -21966,7 +22017,18 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       (hint ? '<span style="position:absolute;left:10px;bottom:6px;font-size:10px;color:' + LB_MUTED + ';">' + hint + '</span>' : '') + '</div>';
   }
   function bbLine(h) { return '<div style="border-bottom:1.5px solid ' + lbT().GL + ';height:' + h + 'px;"></div>'; }
-  // a maze as one drawing: the walls of lnMakeMaze's grid, ▶ at the start and ★ at the end
+  // a maze as one drawing: the walls of lnMakeMaze's grid, a triangle in the first square and a star in the last
+  // BBMAZEMARK_START — the start and end marks are drawn shapes, not letters (her ask 2026-12-26: "a maze's start arrow and end star
+  // print under the maze, not inside it, so a child can't see where to begin"). They were ▶ and ★ written as text inside the drawing;
+  // emojiToImages swapped the ▶ for a picture tag inside the drawing, and a picture tag cannot live there: when the page was read
+  // again the picture fell out under the maze and took the ★ with it (every 📚 library maze: 1st–2nd Thursday, 5th–8th Monday and
+  // Wednesday). A shape has no letter in it, so nothing can swap it. The line under the maze shows the same two shapes.
+  function bbMazeMark(kind, cx, cy, r) {
+    var pts = [], f = function (n) { return Math.round(n * 100) / 100; };
+    if (kind === "start") pts = [[cx - r * 0.75, cy - r], [cx + r, cy], [cx - r * 0.75, cy + r]];
+    else for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.45 : r * 1.1; pts.push([cx + q * Math.cos(a), cy + q * Math.sin(a)]); }
+    return '<polygon class="bb-maze-' + kind + '" points="' + pts.map(function (p) { return f(p[0]) + "," + f(p[1]); }).join(" ") + '" fill="' + lbT().GM + '"/>';
+  }
   function bbMaze(cols, rows, seed, px) {
     var g = lnMakeMaze(cols, rows, seed), d = "", w = cols * px, h = rows * px;
     for (var y = 0; y < rows; y++) for (var x = 0; x < cols; x++) {
@@ -21974,11 +22036,15 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       if (!g[y][x].W) d += "M" + (x * px) + " " + (y * px) + "v" + px;
     }
     d += "M0 " + h + "h" + w + "M" + w + " 0v" + h;
-    var mark = function (cx, cy, t) { return '<text x="' + (cx * px + px / 2) + '" y="' + (cy * px + px / 2) + '" font-size="' + Math.round(px * 0.6) + '" text-anchor="middle" dominant-baseline="central" fill="' + lbT().GM + '">' + t + '</text>'; };
+    var mark = function (cx, cy, kind) { return bbMazeMark(kind, cx * px + px / 2, cy * px + px / 2, px * 0.28); };
     return '<svg class="bb-maze" viewBox="-2 -2 ' + (w + 4) + ' ' + (h + 4) + '" width="' + (w + 4) + '" height="' + (h + 4) + '" style="display:block;">' +
-      '<path d="' + d + '" fill="none" stroke="' + LB_INK + '" stroke-width="2" stroke-linecap="square"/>' + mark(0, 0, "▶") + mark(cols - 1, rows - 1, "★") + '</svg>';
+      '<path d="' + d + '" fill="none" stroke="' + LB_INK + '" stroke-width="2" stroke-linecap="square"/>' + mark(0, 0, "start") + mark(cols - 1, rows - 1, "end") + '</svg>';
   }
-  function bbMazeKey() { return '<div style="font-size:10px;color:' + LB_MUTED + ';margin-top:4px;">▶ = start &nbsp;&nbsp; ★ = end</div>'; }
+  function bbMazeKey() {
+    var pic = function (kind) { return '<svg class="bb-maze-key" viewBox="0 0 12 12" width="11" height="11" style="display:inline-block;vertical-align:-1px;">' + bbMazeMark(kind, 6, 6, 4.6) + '</svg>'; };
+    return '<div style="font-size:10px;color:' + LB_MUTED + ';margin-top:4px;">' + pic("start") + ' = start &nbsp;&nbsp; ' + pic("end") + ' = end</div>';
+  }
+  // BBMAZEMARK_END
   function bbDots(pts, size) {
     var cx = 0, cy = 0; pts.forEach(function (p) { cx += p[0] / pts.length; cy += p[1] / pts.length; });
     var s = pts.map(function (p, i) {
@@ -25204,6 +25270,15 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     } catch (e) { out = null; }
     _emjCache[ch] = out; return out;
   }
+  // EMJDRAWSAFE_START — text inside a drawing is left as it is (her ask 2026-12-26, the maze marks that printed under the maze). A
+  // picture tag (<img>) is not allowed inside an <svg> drawing: the browser moves it out when the page is read again, and what came
+  // after it in the drawing goes with it. So a letter in a drawing (or in a math formula) stays a letter; only the words of the page
+  // itself are swapped. Words in a box of page text set inside a drawing (foreignObject) are page text, and are still swapped.
+  function _emjInDrawing(t) {
+    var p = t && t.parentNode, ns = p && p.namespaceURI;
+    return !!ns && ns !== "http://www.w3.org/1999/xhtml";
+  }
+  // EMJDRAWSAFE_END
   function emojiToImages(html) {
     if (!html || !_emjRx || typeof document === "undefined" || typeof DOMParser === "undefined") return html;
     if (!_emjRxOne.test(html)) return html;
@@ -25214,6 +25289,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       var nodes = [];
       while (walker.nextNode()) {
         var t = walker.currentNode, pn = t.parentNode && t.parentNode.nodeName;
+        if (_emjInDrawing(t)) continue;   // EMJDRAWSAFE
         if (pn !== "STYLE" && pn !== "SCRIPT" && _emjRxOne.test(t.nodeValue)) nodes.push(t);
       }
       if (!nodes.length) return html;
