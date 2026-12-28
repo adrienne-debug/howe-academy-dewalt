@@ -50,6 +50,9 @@
 //   A from-others present never counts in Mom's money or lists (items() leaves it out; tally() too). Its status is kept, unused.
 //   GIFTTUNE: it DOES count as a gift for that kid — "N presents · 🎁 M from others" on the People row, their page, Dad's rows, and
 //   ⚖️ Even's gift count / "gifts behind" (never its dollars).
+// GIFTCLOSE (Adrienne's ask 2026-12-27) — 🏁 wrap up a holiday and budget the next one; see GIFTCLOSE_START and closeout.js:
+//   gifts/occasions/<oid>.wrap {act?, extra?, again?, change?, left?, at?} · .season = <the plan in 🎉 Seasons & Events it goes with> or "-" (none) ·
+//   on the one it starts: .from = <oid> · .act = the budget for activities
 // Totals are COMPUTED here, never stored (the esa.js rule). A gift for several people splits its cost evenly between them and
 // counts once for each (🤝). Every write = one set/update/remove of ONE record (+ a log line). Nothing here touches schedules.
 (function(){
@@ -168,11 +171,11 @@ function occHead(o){
     '<button class="gf-tool gf-hdb" onclick="gfOccEdit()">✏️</button></div><div class="gf-bd">'+bar(T)+'<div class="gf-line">'+sumLine(T)+'</div>'+
     '<div class="gf-line" style="color:#475569">'+T.count+' present'+(T.count===1?'':'s')+(T.count?' · '+counts(T):'')+'</div>'+
     dadSeesLine(o)+   // GIFTS_DAD: 👨 Dad sees: …
-    (o.closed?'<div class="gf-line" style="color:#64748b">📜 Past — ✏️ and untick Done to reopen it.</div>':'')+'</div></div>';   // GIFTS_OCC
+    (o.closed&&!clCard(o)/* GIFTCLOSE: its own card says it, with Reopen */?'<div class="gf-line" style="color:#64748b">📜 Past — ✏️ and untick Done to reopen it.</div>':'')+'</div></div>';   // GIFTS_OCC
 }
 function daysTo(iso){const a=new Date(today()+"T12:00:00"),b=new Date(String(iso)+"T12:00:00");const d=Math.round((b-a)/864e5);return isNaN(d)?"":d>1?d+" days to go":d===1?"tomorrow":d===0?"today":"";}
 function peopleView(o){
-  let h=occHead(o)+stashCard(o);   // STASH: presents on hold, offered to this holiday
+  let h=occHead(o)+clCard(o)/* GIFTCLOSE */+stashCard(o);   // STASH: presents on hold, offered to this holiday
   const star=occStar(o);   // GIFTS_OCC: a birthday's person first and open; everyone else folds under "Others giving or getting"
   if(star)h+=starCard(o,star)+othersBtn(o,star);
   const P=people().filter(p=>p.id!==star);
@@ -574,6 +577,43 @@ function splitClean(f){   // her split, only for the people still picked, only w
   if(!any)return null;const vals=f.pids.map(x=>out[x]);return vals.every(v=>Math.abs(v-vals[0])<1e-9)?null:out;
 }
 // SPLITTAGS_END
+// GIFTCLOSE_START — 🏁 Wrap up a holiday and budget the next one (Adrienne's ask 2026-12-27: "a phase to closeout a holiday and use it to
+// prepare a budget for the next holiday"). The steps are closeout.js, a lazy file; here only its card under a holiday's header, its loader and
+// what it may use. Mom only, never on a device the kids use, never on Dad's side. It has no database call of its own: every write goes through
+// write() here  or seasons.js's apply().
+let clLoading=false;
+function kidsDev(){try{return typeof kidsDevice==="function"&&kidsDevice();}catch(e){return false;}}   // no such switch in this copy yet: always false
+function giveMom(){try{return typeof momHere==="function"&&!!momHere()&&!(typeof _kioskD==="function"&&_kioskD());}catch(e){return false;}}
+function saveUp(id,up){const it=gfData.items[id];Object.keys(up).forEach(k=>{if(up[k]==null)delete it[k];else it[k]=up[k];});write("gifts/items/"+id,up,"update");}
+function shSame(x,o){const sort=x=>[x.kind||"other",x.kind==="birthday"?x.for||"":"",(x.kind||"other")==="other"?slug(String(x.name||"").replace(/\d+/g,"")):""].join("|");return sort(x)===sort(o);}
+function notBought(it){return (it.status||"idea")==="idea"&&num(it.paid)==null;}   // still only an idea
+function clSecs(o){const S=secsOf(o);if(!S.length)return null;const r={};S.forEach((s,i)=>{r[s.id]={emoji:s.emoji||"🎁",name:s.name||"Gifts",order:i};});return r;}   // the sections of an earlier holiday, for a new one (a section's paper stays behind)
+function clMom(){return giveMom()&&!kidsDev();}
+function clCard(o){
+  if(!clMom())return "";
+  if(!window.coCard){if(o.closed||o.from||(isIso(o.date)&&o.date<today()))clLoad();return "";}   // fetched only once there is something for it to show
+  try{return window.coCard({oid:o.id});}catch(e){try{console.error("closeout",e);}catch(x){}return "";}
+}
+function clLoad(){
+  if(window.coCard||clLoading)return;clLoading=true;
+  const s=document.createElement("script");let gh=false;try{gh=/github\.io$/.test(location.hostname);}catch(e){}
+  s.src=gh?("closeout.js?v="+Date.now()):"closeout.js";
+  s.onload=()=>{clLoading=false;try{if(tab==="moms-plan"&&mpSubView==="gifts"&&!gfEdit)gfDraw();}catch(e){}};
+  s.onerror=()=>{setTimeout(()=>{clLoading=false;},60000);};
+  document.head.appendChild(s);
+}
+function clPut(up){   // {"occasions/x/closed":true, …} under gifts/ → the list here, then ONE update
+  Object.keys(up).forEach(p=>{const a=p.split("/");let o=gfData;
+    for(let i=0;i<a.length-1;i++){if(o[a[i]]==null||typeof o[a[i]]!=="object"){if(up[p]==null)return;o[a[i]]={};}o=o[a[i]];}
+    if(up[p]==null)delete o[a[a.length-1]];else o[a[a.length-1]]=JSON.parse(JSON.stringify(up[p]));});
+  write("gifts",up,"update");
+}
+window._gfClose={ok:clMom,ready:()=>{if(!clMom())return false;gfListen();return gfLoaded;},occs,occ,items,live,num,money,esc,plan,secs:clSecs,people,groups,person,names,pidsOf,occTot,groupTot,secsOf,today,toast,log,put:clPut,get:p=>p.split("/").reduce((o,k)=>o==null?null:o[k],gfData),notBought,
+  newId:base=>newId("occasions",slug(base)),same:shSame,
+  open:oid=>{if(occ(oid)){gfOcc=oid;try{HA_LS.setItem("ha_gf_occ",oid);}catch(e){}gfView="people";gfEdit=null;}},repaint:()=>{try{if(tab==="moms-plan"&&mpSubView==="gifts")gfDraw();}catch(e){}},
+  given:ids=>setStatus(ids,"given"),status:(id,k)=>setStatus([id],k),hold:id=>{const it=(gfData.items||{})[id];if(it&&it.occ!==GF_HOLD)saveUp(id,{occ:GF_HOLD,heldFrom:it.occ});},unhold:(id,oid)=>{const it=(gfData.items||{})[id];if(it&&it.occ===GF_HOLD)saveUp(id,{occ:oid,heldFrom:null});},
+  paid:(id,v)=>{if((gfData.items||{})[id])saveUp(id,{paid:v});}};
+// GIFTCLOSE_END
 
 function eveDone(oid,key){return !!(((gfData.eve||{})[oid]||{}).done||{})[key];}
 function eveLines(oid){const L=(((gfData.eve||{})[oid]||{}).lines)||{};return Object.keys(L).map(id=>Object.assign({id},L[id])).sort((a,b)=>(a.order||0)-(b.order||0));}
@@ -702,8 +742,10 @@ function sheetInner(){   // what's inside the pop-up (SHEETINPLACE redraws only 
 function gfStartOcc(kind,name,date,extra){   // extra (GIFTS_OCC) = {for?, budget?} — rides in the same ONE set
   kind=GF_KINDS[kind]?kind:"other";const t=today();
   if(kind==="christmas"&&!name){const y=+t.slice(0,4)+((t.slice(5)>"12-25")?1:0);name="Christmas "+y;date=y+"-12-25";}
-  const secs={};GF_KINDS[kind].secs.forEach((s,i)=>{secs[s[0]]={emoji:s[1],name:s[2],order:i};});
+  let secs={};GF_KINDS[kind].secs.forEach((s,i)=>{secs[s[0]]={emoji:s[1],name:s[2],order:i};});
+  secs=clSecs(occs().filter(x=>shSame(x,Object.assign({kind,name},extra||{}))).pop())||secs;   // GIFTCLOSE: the names she gave the sections last time
   const id=newId("occasions",slug(name));const rec=Object.assign({name,kind,date:date||"",secs,ts:Date.now()},extra||{});
+  {const p=occs().filter(x=>shSame(x,rec)&&String(x.date||"")<String(rec.date||"")).pop();if(p&&p.closed&&p.wrap&&!occs().some(x=>x.from===p.id))rec.from=p.id;}   // GIFTCLOSE: last time's notes and ideas show on it
   node("occasions")[id]=rec;write("gifts/occasions/"+id,rec,"set");log("Started "+name);
   gfOcc=id;try{HA_LS.setItem("ha_gf_occ",id);}catch(e){}gfView="people";gfDraw();
 }
@@ -1553,6 +1595,7 @@ window._gfDadTest={shareMode,shareRaw,shareAny,sharedPeople,dadIds,dadOccs,dadIt
 //   🎀 wrap    the 7 days before an occasion: presents here and not wrapped → 🎀 To wrap
 //   ⏰ early   bought early: a return window that ends BEFORE the occasion (plan §3.6 "anything bought before November gets a nudge if
 //              its normal return window ends before the 25th") — once it's 7 days off it moves to the ⏰ return line → 🧾 Receipts
+//   🏁 close   GIFTCLOSE: 2 to 30 days after a holiday that isn't wrapped up yet → its page
 //   🔎 hidden  Jan 2–10 after a Christmas: presents bought but never marked given — "still hidden?" (55% of parents find one later) → 📍 Where
 // The SAME lines show at the top of Gifts and in 🔴 NOW on Mom's Day ▸ 🏡 Home Base: index.html never reads gifts/ itself (plan §3.7) —
 // it asks window.giftNowLines(), which answers [] for anyone but Mom and on Dad's TV (?kiosk=dad), starts the gifts/ listener only for
@@ -1561,8 +1604,9 @@ window._gfDadTest={shareMode,shareRaw,shareAny,sharedPeople,dadIds,dadOccs,dadIt
 // inside Gifts. Her rule 2026-11-20 ("reword the santa section in case a kid sees it … so the reminders don't pop up saying it"):
 // no reminder ever names a section either (no "Santa") — only counts and neutral words (presents, orders, ideas, to wrap).
 // Data: only gifts/occasions/<oid>.orderBy, inside the occasion sheet's ONE update.
+const CL_FROM=2, CL_TO=30;   // GIFTCLOSE: the 🏁 line shows from 2 days after a holiday, for a month
 const REM_DAYS=7, REM_EVE_HOUR=17, REM_ORDER_BY="12-15";
-const REM_KINDS=["eve","return","late","orderby","wrap","early","hidden"];   // most urgent first
+const REM_KINDS=["eve","return","late","orderby","wrap","early","hidden","close"];   // most urgent first
 const REM_WD=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], REM_MO=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 let gfNowWant=false;   // Home Base asked for its lines → repaint it once when gifts/ first arrives
 function isIso(v){return /^\d{4}-\d{2}-\d{2}$/.test(String(v||""));}
@@ -1614,6 +1658,8 @@ function giftReminders(t,hour){
     // 🔎 Jan 2–10 after Christmas: bought, never marked given
     if(o.kind==="christmas"&&isIso(o.date)&&o.date<t&&md>="01-02"&&md<="01-10"&&+t.slice(0,4)===+o.date.slice(0,4)+1&&inHouse.length)
       add("hidden",o,inHouse.length,"where","🔎 "+plural(inHouse.length,"present")+" never got marked given — still hidden?");
+    // 🏁 GIFTCLOSE: over, and not wrapped up yet (a birthday only has the card on its own page)
+    if(open&&dd!=null&&dd<=-CL_FROM&&dd>=-CL_TO&&o.kind!=="birthday"&&L.length)add("close",o,1,"people","🏁 "+(occWord(o)==="the day"?"Your last holiday":word)+" is over. Wrap it up and budget the next one");
   });
   return out.sort((a,b)=>REM_KINDS.indexOf(a.kind)-REM_KINDS.indexOf(b.kind)||String(a.date).localeCompare(String(b.date)));
 }
@@ -1629,7 +1675,7 @@ function gfRemGo(view,oid,quiet){   // a reminder tapped (here, or on Home Base 
   if(!quiet){gfDraw();try{window.scrollTo(0,0);}catch(e){}}
 }
 function remCard(){   // top of the Gifts page, above the occasions + views
-  if(!gfLoaded)return "";const R=giftReminders(today());if(!R.length)return "";
+  if(!gfLoaded)return "";const R=giftReminders(today()).filter(r=>r.kind!=="close"||r.occ!==curOcc());/* GIFTCLOSE: its card is right there */if(!R.length)return "";
   if(typeof document!=="undefined"&&document.getElementById&&!document.getElementById("gf-rem-style")){try{const s=document.createElement("style");s.id="gf-rem-style";s.textContent=REM_CSS;document.head.appendChild(s);}catch(e){}}
   const many=occs().filter(o=>!o.closed).length>1,cur=curOcc();
   return '<div class="gf-card gf-rem"><div class="gf-bd">'+R.map(r=>'<button class="gf-remrow'+(r.view===gfView&&r.occ===cur?" on":"")+'" onclick="gfRemGo(\''+esc(r.view)+'\',\''+esc(r.occ)+'\')"><span class="gf-pn">'+esc(r.text)+
