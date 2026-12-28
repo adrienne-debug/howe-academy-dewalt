@@ -29,6 +29,7 @@ window.HA_FAMILY = {
   },
 
   // All four are school-age (180-day attendance, standard drills track).
+  quickFeedback: true,   // 💬 QUICKFB: the New tag, the two-tap ask and Send feedback on Mom's Day (quickfb.js)
   roster: [
     {id:"taylor",   name:"Taylor",   color:"#1e3a5f", badge:"#dbeafe", schoolAge:true,
      notebook:{template:null,    gradeLabel:"7th"}},   // no 7th-grade template exists yet
