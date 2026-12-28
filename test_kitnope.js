@@ -71,5 +71,6 @@ console.log("6. what Claude is told");
 
 console.log("7. housekeeping");
 { const b = SRC.slice(SRC.indexOf("// KITNOPE_START"), SRC.indexOf("// KITNOPE_END")); ok("no write without the dry-run check", (b.match(/db\.ref|\.ref\(/g) || []).length === (b.match(/\bd\.ref\(|\bb\.ref\(/g) || []).length && !/[^p]db\.ref/.test(b)); }
+{ const fs = require("fs"), path = require("path"), n = f => fs.readFileSync(path.join(__dirname, f), "utf8").split("(?<").length - 1; ok("nothing an older iPad can't read: a (?<=…) there would stop the whole app from opening", n("index.html") === 0 && n("mealplan.js") === 0); }
 console.log("\n" + P_ + " passed, " + F_ + " failed"); process.exit(F_ ? 1 : 0);
 })();
