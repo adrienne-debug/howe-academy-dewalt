@@ -16,6 +16,7 @@ window.HA_FAMILY = {
   familyName: "Dewalt Family",
   // no sitterName → the sitter tab is hidden for this family
   windowText: "School day",   // first-boot schedule-window banner; real hours are set in-app
+  mealPlanner: true,   // 📅 Plan weeks of meals, on the Meals page (2026-12-28)
 
   firebase: {
     apiKey:"AIzaSyDCQSbxOmwTK36cWB8fwXlNxks-lzseW00",
